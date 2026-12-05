@@ -6,11 +6,11 @@
     <!-- Only the app's own scripts run: its files, and the script below named
          by its hash. Written by tools/bundle.js; first, since it only covers
          what comes after it. -->
-    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-zmOxWxllqScjJ47K9YIsThamJXWwjvZv/dpQwZFvgwI=' 'sha256-ydXW44xIXW7phlwX5wSf/VwrSSGPTICHIFBHScZlm8A='; object-src 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-zmOxWxllqScjJ47K9YIsThamJXWwjvZv/dpQwZFvgwI=' 'sha256-p9tSqcbrT18N7pMCHUGUdO8NC9lmyYkzzZV3qDWVYQc='; object-src 'none'; base-uri 'none'" />
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
     <meta name="app-version" content="v17" />
-    <meta name="app-build" content="f612ba22" />
+    <meta name="app-build" content="bd343f66" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -4173,7 +4173,7 @@ const FR = {
 'count.spends': '{count} {count|compte|comptes}',
 'count.boards': '{count} {count|tableau d’idées|tableaux d’idées}',
 'count.none': 'rien en cours',
-'overview.nothing': 'Rien en cours. Commencez par une liste, un sondage ou une partie.',
+'overview.nothing': 'Rien en cours. Touchez + pour commencer : une liste, un sondage, une partie.',
 'lists.leftToDo': '{count} {count|ligne|lignes} à faire',
 'lists.late': '{count} en retard',
 'polls.date': 'La date retenue',
@@ -4210,7 +4210,7 @@ const FR = {
 'agenda.dated': 'Lignes datées',
 'events.title': 'Événements',
 'events.seeAgenda': 'L’agenda',
-'events.noneHome': 'Aucun événement prévu. Créez-en un, ou laissez un sondage retenir une date.',
+'events.noneHome': 'Aucun événement prévu. Touchez + pour en créer un, ou laissez un sondage retenir une date.',
 'events.more': '… et {count} {count|autre|autres} dans l’agenda.',
 'events.deciding': '{count} {count|sondage cherche|sondages cherchent} encore un jour.',
 'event.forWhich': 'Pour un événement ?',
@@ -4500,7 +4500,7 @@ const FR = {
 'news.wordsMore': '{name} : « {text} » (+{count})',
 'news.reacts': '{count} {count|réaction|réactions}',
 'group.seeAll': 'Tout voir',
-'group.nothing': 'Rien en cours dans ce groupe.',
+'group.nothing': 'Rien en cours dans ce groupe. Touchez + pour y créer quelque chose.',
 'group.who': 'Voir qui doit quoi',
 'spends.new': 'Nouveau compte',
 'spends.settled': 'Soldés',
@@ -5523,7 +5523,7 @@ const EN = {
 'count.spends': '{count} {count|account|accounts}',
 'count.boards': '{count} {count|idea board|idea boards}',
 'count.none': 'nothing going on',
-'overview.nothing': 'Nothing on the go. Start with a list, a poll or a game.',
+'overview.nothing': 'Nothing on the go. Tap + to start: a list, a poll, a game.',
 'lists.leftToDo': '{count} {count|line|lines} left',
 'lists.late': '{count} overdue',
 'polls.date': 'The day settled on',
@@ -5560,7 +5560,7 @@ const EN = {
 'agenda.dated': 'Lines with a day',
 'events.title': 'Events',
 'events.seeAgenda': 'Agenda',
-'events.noneHome': 'No event planned. Create one, or let a poll settle on a date.',
+'events.noneHome': 'No event planned. Tap + to create one, or let a poll settle on a date.',
 'events.more': '… and {count} more in the agenda.',
 'events.deciding': '{count} {count|poll is|polls are} still looking for a day.',
 'event.forWhich': 'For an event?',
@@ -5850,7 +5850,7 @@ const EN = {
 'news.wordsMore': '{name}: “{text}” (+{count})',
 'news.reacts': '{count} {count|reaction|reactions}',
 'group.seeAll': 'See all',
-'group.nothing': 'Nothing going on in this group.',
+'group.nothing': 'Nothing going on in this group. Tap + to create something in it.',
 'group.who': 'See who owes what',
 'spends.new': 'New account',
 'spends.settled': 'Settled',
@@ -20932,9 +20932,6 @@ deciding.length
              </button>`
 : ''
 }
-      <div class="row">
-        <button type="button" class="button button--small button--new" data-goto="#/agenda/new">+ ${escapeHtml(t('events.new'))}</button>
-      </div>
     </section>`;
 }
 function pendingHtml(shown = new Set()) {
@@ -21250,12 +21247,6 @@ return `
 function groupBoardHtml(group) {
 const counts = groupCounts(state, group.id);
 const fresh = groupNewsCount(group);
-const tile = (value, label, goto) => `
-    <button type="button" class="tile" data-group-tile="${escapeHtml(group.id)}" data-tile-goto="${goto}"
-            aria-label="${escapeHtml(`${group.name} — ${value} ${label}`)}">
-      <span class="tile__value">${value}</span>
-      <span class="tile__label">${escapeHtml(label)}</span>
-    </button>`;
 return `
     <div class="card stack stack--tight">
       <div class="spread">
@@ -21269,15 +21260,8 @@ group.admits === false
 : `<span class="pill">${escapeHtml(t('dash.gate'))}</span>`
 }
       </div>
-      <div class="tiles">
-        ${tile(counts.lists, t('tab.lists'), '#/lists')}
-        ${tile(counts.polls, t('tab.polls'), '#/polls')}
-        ${tile(counts.games, t('tab.games'), '#/games')}
-        ${tile(counts.spends, t('tab.spends'), '#/spends')}
-        ${tile(counts.boards, t('tab.ideas'), '#/ideas')}
-      </div>
       <p class="muted small">
-        ${escapeHtml(t('dash.peopleCount', { count: counts.people }))}${
+        ${escapeHtml(countsText(counts))} · ${escapeHtml(t('dash.peopleCount', { count: counts.people }))}${
 counts.at ? ` · ${escapeHtml(formatDate(counts.at))}` : ''
 }${counts.late ? ` · <span class="late">${escapeHtml(t('lists.late', { count: counts.late }))}</span>` : ''}${
 fresh ? ` · <span class="pill">${escapeHtml(t('news.badge', { count: fresh }))}</span>` : ''
@@ -21541,9 +21525,6 @@ return `
     <p class="muted small">
       ${escapeHtml(t('dash.peopleCount', { count: counts.people }))} · ${escapeHtml(countsText(counts))}
     </p>
-    <button type="button" class="button button--primary button--block" data-create-menu>
-      + ${escapeHtml(t('create.title'))}
-    </button>
     ${rosterFirst ? roster : ''}
     ${groupNewsHtml(group)}
     ${sections || `<p class="muted small">${escapeHtml(t('group.nothing'))}</p>`}

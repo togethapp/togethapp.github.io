@@ -50,7 +50,7 @@ check('retour d’une liste tout juste créée : pas le formulaire', true);
 await page.goto(`${B}#/groups`);
 await page.waitForSelector('.group-link');
 await page.click('.group-link');
-await page.waitForSelector('[data-create-menu]');
+await page.waitForSelector('.section h2');
 check('la page du groupe nomme ses sections par type',
   (await page.locator('.section h2', { hasText: 'Listes' }).count()) === 1
   && (await page.locator('.section h2', { hasText: 'Sondages' }).count()) === 1
@@ -99,8 +99,10 @@ check('gardé pour moi : dans aucun groupe', spend && !spend.groupId && !spend.s
 
 /* --- les compteurs du groupe comptent tout ------------------------------- */
 await page.goto(`${B}#/groups`);
-await page.waitForSelector('.tiles');
-check('une case Idées sur la carte du groupe', (await page.locator('.tile', { hasText: 'Idées' }).count()) === 1);
+await page.waitForSelector('.group-link');
+check('la carte du groupe dit ce qu’il contient en une ligne, sans cases',
+  (await page.locator('.card', { hasText: 'Mifa' }).first().textContent()).includes('1 liste')
+  && (await page.locator('#view .tile').count()) === 0);
 
 check('aucune erreur', errors.length === 0, errors.join(' | '));
 await browser.close();
