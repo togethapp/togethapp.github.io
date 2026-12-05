@@ -98,7 +98,7 @@ function comingHtml() {
 }
 
 /**
- * The events coming, first on Home: an event is what most of the rest is for —
+ * The events coming, on Home right under what waits for you: an event is what most of the rest is for —
  * the list of what to bring, the account, the polls, the ideas. Each card says
  * where those stand; the event's page holds them all. Polls still looking for
  * a day are counted, one tap from the agenda where they are decided.
@@ -1094,21 +1094,20 @@ export function overviewView() {
     ${flashHtml()}
     ${kindsHtml('overview')}
     ${groupChipsHtml()}
-    ${holoPlaceHtml()}
     ${nothingYet ? `<p class="lead">${escapeHtml(t('overview.what'))}</p>` : ''}
 
     ${accountNeededHtml()}
 
     ${installReminderHtml()}
 
-    ${eventsHtml()}
-
-    ${unblockedHtml()}
-
     <section class="section">
       <div class="section__head"><h2>${escapeHtml(t('forYou.title'))}</h2></div>
       ${forYouHtml(forYou)}
     </section>
+
+    ${eventsHtml()}
+
+    ${unblockedHtml()}
 
     ${
       coming
@@ -1126,7 +1125,9 @@ export function overviewView() {
              ${pending}
            </section>`
         : ''
-    }`;
+    }
+
+    ${holoPlaceHtml()}`;
 }
 
 

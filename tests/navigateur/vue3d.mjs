@@ -1,5 +1,5 @@
 /**
- * La vue d'ensemble en 3D, en tête de l'Accueil : chaque groupe une étoile,
+ * La vue d'ensemble en 3D, en bas de l'Accueil : chaque groupe une étoile,
  * ses éléments en orbite, ce qui est rattaché à un événement autour de lui.
  * Aucune personne dans le ciel. Elle se dessine, un doigt la tourne sans
  * empêcher de faire défiler la page, toucher un point dit ce que c'est et
@@ -90,11 +90,13 @@ const tabs = (await page.locator('.tab').allTextContents()).map((s) => s.trim())
 check('toujours quatre onglets', tabs.join(' / ') === 'Accueil / Agenda / Groupes / Réglages', tabs.join(' / '));
 check('la vue est sur l’Accueil', (await page.locator('.tab[aria-current]').textContent()).trim() === 'Accueil');
 const order = await page.evaluate(() => {
-  const kinds = document.querySelector('.segmented--kinds');
+  const waiting = document.getElementById('for-you')?.closest('section')
+    || [...document.querySelectorAll('#view h2')].find((h) => h.textContent.trim() === 'Ce qui vous attend');
   const holo = document.getElementById('holo');
-  return Boolean(kinds.compareDocumentPosition(holo) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const first = document.querySelector('#view .section');
+  return Boolean(waiting && first.contains(waiting) && holo === document.getElementById('view').lastElementChild);
 });
-check('sous la rangée des sortes, en tête', order);
+check('« Ce qui vous attend » en tête, la vue en bas', order);
 const readout = (await page.locator('.holo__readout').textContent()).trim();
 check('les nombres', readout === '6 éléments · 2 groupes · 1 lien', readout);
 check('le dessin est fait', (await inked(page)) > 5000);
@@ -104,7 +106,7 @@ check('chaque élément et chaque groupe est dans le ciel',
   labels.join(', '));
 check('aucune personne dans le ciel', !labels.some((name) => people.includes(name)), labels.join(', '));
 check('7 points en tout : 3 étoiles, 6 éléments… et pas un de plus', labels.length === 9, String(labels.length));
-if (SHOTS) await page.screenshot({ path: `${SHOTS}/vue3d-accueil.png` });
+if (SHOTS) await page.screenshot({ path: `${SHOTS}/vue3d-accueil.png`, fullPage: true });
 
 // Ça tourne tout seul.
 const a = await page.locator('#holo-canvas').screenshot();

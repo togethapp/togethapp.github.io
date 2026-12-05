@@ -14300,21 +14300,20 @@ return `
     ${flashHtml()}
     ${kindsHtml('overview')}
     ${groupChipsHtml()}
-    ${holoPlaceHtml()}
     ${nothingYet ? `<p class="lead">${escapeHtml(t('overview.what'))}</p>` : ''}
 
     ${accountNeededHtml()}
 
     ${installReminderHtml()}
 
-    ${eventsHtml()}
-
-    ${unblockedHtml()}
-
     <section class="section">
       <div class="section__head"><h2>${escapeHtml(t('forYou.title'))}</h2></div>
       ${forYouHtml(forYou)}
     </section>
+
+    ${eventsHtml()}
+
+    ${unblockedHtml()}
 
     ${
 coming
@@ -14332,7 +14331,9 @@ pending
              ${pending}
            </section>`
 : ''
-}`;
+}
+
+    ${holoPlaceHtml()}`;
 }
 function forYouItems() {
 const items = [];

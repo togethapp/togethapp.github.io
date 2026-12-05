@@ -233,7 +233,7 @@
 'holo.kind.game': 'Partie',
 'tab.all': 'Tout',
 'home.kinds': 'Que montrer',
-'forYou.title': 'Pour vous',
+'forYou.title': 'Ce qui vous attend',
 'forYou.nothing': 'Rien ne vous attend. Tranquille.',
 'forYou.noName': 'Votre prénom, et l’app vous montrera ici ce qui vous attend :',
 'forYou.vote': 'votre réponse est attendue',
