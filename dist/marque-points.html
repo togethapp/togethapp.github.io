@@ -6,11 +6,11 @@
     <!-- Only the app's own scripts run: its files, and the script below named
          by its hash. Written by tools/bundle.js; first, since it only covers
          what comes after it. -->
-    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-zmOxWxllqScjJ47K9YIsThamJXWwjvZv/dpQwZFvgwI=' 'sha256-pwttYeZL+JMW5/4dvL1H5P39MvLBXgAa8GnMEGnd1gs='; object-src 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-zmOxWxllqScjJ47K9YIsThamJXWwjvZv/dpQwZFvgwI=' 'sha256-aVC4lpMeDPqTrjxApXXiDTN+7nmdKfXcLsCeyT/05qg='; object-src 'none'; base-uri 'none'" />
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
     <meta name="app-version" content="v17" />
-    <meta name="app-build" content="8c28c7b6" />
+    <meta name="app-build" content="db10d253" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -1182,6 +1182,16 @@ a { color: inherit; }
 .button--ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--accent); }
 .button--ghost:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); border-color: transparent; }
 .button--block { width: 100%; }
+/* « + » beside a field: the colour, but not lit like the one thing to do. */
+.button--add {
+  min-width: 44px;
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: var(--accent-soft);
+  box-shadow: none;
+  color: var(--accent);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
 .button--small { min-height: 36px; padding: 0 12px; font-size: 0.85rem; }
 
 /* ---------------------------------------------------------------- inputs --- */
@@ -2029,7 +2039,7 @@ table.scores .meta-cell { color: var(--muted); }
   padding: 6px 12px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  background: transparent;
   color: var(--text);
   font: inherit;
   font-size: 0.85rem;
@@ -2770,6 +2780,22 @@ body:not(.solo) .view {
 
 /* Sharing, under a document's title: the one action it is made for. */
 .share-bar > .button { flex: 1 1 auto; }
+
+/* A document's everyday actions, at its foot: words in the colour, not a
+   row of boxes that would look like the buttons inside the page. */
+.actions > .row,
+.actions__more > .row { gap: 2px 4px; margin-left: -10px; }
+.actions .button {
+  min-height: 40px;
+  padding: 0 10px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+.actions .button--danger { color: var(--bad); }
+.actions .button:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 10%, transparent); border-color: transparent; }
 
 /* A document's rare actions, folded away until asked for. */
 .actions__more { margin-top: 10px; }
@@ -12399,7 +12425,7 @@ return `
       <label class="visually-hidden" for="new-choice">${escapeHtml(t('polls.addChoice'))}</label>
       <div class="row row--tight">
         <input type="text" id="new-choice" placeholder="${escapeHtml(t(seeksDay(poll) ? 'polls.dayPlaceholder' : 'polls.otherPlaceholder'))}" autocomplete="off" />
-        <button type="submit" class="button button--primary" aria-label="${escapeHtml(t('polls.addChoice'))}">+</button>
+        <button type="submit" class="button button--add" aria-label="${escapeHtml(t('polls.addChoice'))}">+</button>
       </div>
       ${
 event
@@ -13659,7 +13685,7 @@ return `
       <label class="visually-hidden" for="new-line">${escapeHtml(t('lists.addLine'))}</label>
       <div class="row row--tight">
         <input type="text" id="new-line" placeholder="${escapeHtml(t('lists.addLine'))}" autocomplete="off" />
-        <button type="submit" class="button button--primary">+</button>
+        <button type="submit" class="button button--add">+</button>
       </div>
     </form>
 
@@ -14066,7 +14092,7 @@ fixed
 : `<div class="row row--tight">
                  <input type="text" id="person-new" placeholder="${escapeHtml(t('lists.addPerson'))}"
                         aria-label="${escapeHtml(t('lists.addPerson'))}" autocomplete="off" />
-                 <button type="button" class="button button--primary" id="person-add" aria-label="${escapeHtml(t('lists.addPerson'))}">+</button>
+                 <button type="button" class="button button--add" id="person-add" aria-label="${escapeHtml(t('lists.addPerson'))}">+</button>
                </div>
                <p class="late small" id="person-problem" aria-live="polite" hidden></p>`
 }

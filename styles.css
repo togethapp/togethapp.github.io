@@ -1147,6 +1147,16 @@ a { color: inherit; }
 .button--ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--accent); }
 .button--ghost:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); border-color: transparent; }
 .button--block { width: 100%; }
+/* « + » beside a field: the colour, but not lit like the one thing to do. */
+.button--add {
+  min-width: 44px;
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: var(--accent-soft);
+  box-shadow: none;
+  color: var(--accent);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
 .button--small { min-height: 36px; padding: 0 12px; font-size: 0.85rem; }
 
 /* ---------------------------------------------------------------- inputs --- */
@@ -1994,7 +2004,7 @@ table.scores .meta-cell { color: var(--muted); }
   padding: 6px 12px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  background: transparent;
   color: var(--text);
   font: inherit;
   font-size: 0.85rem;
@@ -2735,6 +2745,22 @@ body:not(.solo) .view {
 
 /* Sharing, under a document's title: the one action it is made for. */
 .share-bar > .button { flex: 1 1 auto; }
+
+/* A document's everyday actions, at its foot: words in the colour, not a
+   row of boxes that would look like the buttons inside the page. */
+.actions > .row,
+.actions__more > .row { gap: 2px 4px; margin-left: -10px; }
+.actions .button {
+  min-height: 40px;
+  padding: 0 10px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+.actions .button--danger { color: var(--bad); }
+.actions .button:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 10%, transparent); border-color: transparent; }
 
 /* A document's rare actions, folded away until asked for. */
 .actions__more { margin-top: 10px; }
