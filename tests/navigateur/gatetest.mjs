@@ -153,10 +153,10 @@ await gui.locator('.details .knock', { hasText: 'Alice' }).locator('[data-cut]')
 await gui.waitForSelector('dialog[open] .button--danger, dialog[open] #confirm-yes, dialog[open] button', { timeout: 5000 });
 check('sans lien de retour, la question n’en parle pas',
   !/lien de retour/.test(await gui.locator('dialog[open]').textContent()));
-const confirm = gui.locator('dialog[open] button', { hasText: 'Couper' });
+const confirm = gui.locator('dialog[open] button', { hasText: 'Retirer du groupe' });
 await confirm.first().click();
 await gui.waitForSelector('.banner', { timeout: 15000 });
-check('couper un appareil le met dehors', /dehors/.test(await gui.locator('.banner').textContent()),
+check('couper un appareil le met dehors', /ne fait plus partie du groupe/.test(await gui.locator('.banner').textContent()),
   await gui.locator('.banner').textContent());
 
 await alice.reload();
@@ -175,27 +175,27 @@ const claireKey = await claire.evaluate(
 );
 check('un membre peut relire sa clé', (await claire.locator('[data-show-key]').count()) === 1);
 check('et l’app lui dit que chaque appareil a la sienne, et de la garder',
-  /propre clé/.test(await claire.locator('.section', { has: claire.locator('#group-name') }).textContent())
-    && /Gardez la vôtre/.test(await claire.locator('.section', { has: claire.locator('#group-name') }).textContent()));
+  /clé de secours/.test(await claire.locator('.section', { has: claire.locator('#group-name') }).textContent())
+    && /Gardez votre clé/.test(await claire.locator('.section', { has: claire.locator('#group-name') }).textContent()));
 
 // Ce que sa clé dit d'elle-même : elle ne fait entrer personne.
 await claire.click('[data-show-key]');
 await claire.waitForSelector('dialog[open] button');
-await claire.locator('dialog[open] button', { hasText: 'Voir ma clé' }).first().click();
+await claire.locator('dialog[open] button', { hasText: 'Clé de secours' }).first().click();
 await claire.waitForSelector('#export-dialog[open]', { timeout: 15000 });
 const saidToClaire = await claire.locator('#export-hint').textContent();
 check('sa clé annonce qu’elle ne fait entrer personne',
-  /ne fait entrer personne/.test(saidToClaire) && /propre clé/.test(saidToClaire), saidToClaire.slice(0, 90));
+  /n’accepte pas les demandes/.test(saidToClaire) && /propre à cet appareil/.test(saidToClaire), saidToClaire.slice(0, 90));
 await claire.click('#export-close');
 
 // Et celle du portier annonce le contraire.
 await gui.click('[data-show-key]');
 await gui.waitForSelector('dialog[open] button');
-await gui.locator('dialog[open] button', { hasText: 'Voir ma clé' }).first().click();
+await gui.locator('dialog[open] button', { hasText: 'Clé de secours' }).first().click();
 await gui.waitForSelector('#export-dialog[open]', { timeout: 15000 });
 const saidToGui = await gui.locator('#export-hint').textContent();
 check('celle du portier annonce qu’elle fait entrer',
-  /fait entrer/.test(saidToGui) && /donner la porte/.test(saidToGui), saidToGui.slice(-90));
+  /admin/.test(saidToGui) && /gère le groupe/.test(saidToGui), saidToGui.slice(-90));
 await gui.click('#export-close');
 check('et les deux clés sont bien différentes',
   (await gui.evaluate(() => JSON.parse(localStorage.getItem('marque-points:prefs:v1')).groups[0].key))
@@ -218,7 +218,7 @@ await gui.reload();
 await gui.waitForSelector('.group', { timeout: 15000 });
 await gui.waitForTimeout(1000);
 check('le portier n’a rien à accepter pour cela',
-  /Personne n’attend/.test(await gui.locator('.group').textContent()),
+  /Aucune demande/.test(await gui.locator('.group').textContent()),
   await gui.locator('.group').textContent().then((t) => t.replace(/\s+/g, ' ').slice(0, 90)));
 
 /* --- désigner qui fait entrer, depuis l'app -------------------------------- */
@@ -232,10 +232,10 @@ check('chaque appareil a un bouton pour lui donner la porte',
   (await claireRow.locator('[data-admits]').count()) === 1,
   await claireRow.textContent());
 await claireRow.locator('[data-admits]').click();
-await gui.locator('dialog[open] button', { hasText: 'Peut faire entrer' }).first().click();
+await gui.locator('dialog[open] button', { hasText: 'Nommer admin' }).first().click();
 await gui.waitForSelector('.banner', { timeout: 15000 });
 check('le portier peut désigner un autre appareil depuis l’app',
-  /peut désormais faire entrer/.test(await gui.locator('.banner').textContent()),
+  /cet appareil est admin/.test(await gui.locator('.banner').textContent()),
   await gui.locator('.banner').textContent());
 
 // Claire, rechargée, voit la porte
@@ -250,10 +250,10 @@ check('et l’appareil désigné voit les demandes à son tour',
 await gui.click('.group .details summary');
 await gui.waitForTimeout(800);
 await gui.locator('.details .knock', { hasText: 'Claire' }).locator('[data-admits]').click();
-await gui.locator('dialog[open] button', { hasText: 'Ne plus faire entrer' }).first().click();
+await gui.locator('dialog[open] button', { hasText: 'Retirer admin' }).first().click();
 // Le message précédent vit quatre secondes : on attend celui-ci, pas n'importe lequel.
 await gui.waitForFunction(
-  () => /ne fait plus entrer/.test(document.querySelector('.banner')?.textContent || ''),
+  () => /n’est plus admin/.test(document.querySelector('.banner')?.textContent || ''),
   null, { timeout: 15000 },
 );
 check('et le lui retirer', true, await gui.locator('.banner').textContent());
@@ -277,9 +277,9 @@ await gui.locator('.details .knock', { hasText: 'Claire' }).locator('[data-cut]'
 await gui.waitForSelector('dialog[open] button', { timeout: 5000 });
 const cutQuestion = await gui.locator('dialog[open]').textContent();
 check('couper son dernier appareil dit que son lien de retour part aussi',
-  /dernier de cette personne/.test(cutQuestion) && /lien de retour est coupé aussi/.test(cutQuestion), cutQuestion.trim().slice(0, 90));
-await gui.locator('dialog[open] button', { hasText: 'Couper' }).first().click();
-await gui.waitForFunction(() => /dehors/.test(document.querySelector('.banner')?.textContent || ''), null, { timeout: 15000 });
+  /dernier de cette personne/.test(cutQuestion) && /lien de retour cesse aussi de servir/.test(cutQuestion), cutQuestion.trim().slice(0, 90));
+await gui.locator('dialog[open] button', { hasText: 'Retirer du groupe' }).first().click();
+await gui.waitForFunction(() => /ne fait plus partie du groupe/.test(document.querySelector('.banner')?.textContent || ''), null, { timeout: 15000 });
 
 const later = await device('Claire, plus tard', { hash: backLink });
 await later.waitForSelector('#back-go', { timeout: 15000 });

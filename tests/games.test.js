@@ -71,7 +71,7 @@ test('translations interpolate, and fall back to the key when unknown', () => {
   setLanguage('fr');
   assert.equal(t('home.rounds', { count: 2 }), '2 manches');
   assert.equal(t('home.rounds', { count: 0 }), '0 manche', 'French: zero takes the singular');
-  assert.equal(t('forYou.knocks', { count: 1 }), '1 personne demande à entrer');
+  assert.equal(t('forYou.knocks', { count: 1 }), '1 personne demande à rejoindre');
   setLanguage('en');
   assert.equal(t('home.rounds', { count: 2 }), '2 rounds');
   assert.equal(t('home.rounds', { count: 1 }), '1 round');

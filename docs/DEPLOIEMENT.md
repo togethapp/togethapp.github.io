@@ -2727,7 +2727,7 @@ déjà envoyés continuent de fonctionner, avant comme après.
 
 **Le tout premier appareil** n'a personne pour l'inviter : il part de la clé que
 vous venez de copier. Dans l'app, onglet **Groupes** → **Entrer, inviter, gérer** → dépliez
-*Je n'ai pas de code, mais une clé* → collez → **Entrer**.
+*J'ai une clé de secours* → collez → **Rejoindre**.
 
 C'est cette clé — et elle seule — qui **fait entrer les autres**. Gardez-la sur
 votre appareil : les clés distribuées ensuite voient tout et partagent, mais
@@ -2750,7 +2750,7 @@ Code : 556237
 1. Ouvre le lien : https://votre-compte.github.io/Code/#/join/556237/Mifa
 2. Installe l'app : iPhone (Safari) → Partager → « Sur l'écran d'accueil ».
    Android (Chrome) → ⋮ → « Installer l'application ».
-3. Dans l'app : Groupes → Entrer dans un groupe → colle le nom et le code.
+3. Dans l'app : Groupes → Rejoindre un groupe → colle le nom et le code.
 
 Valable 2 jours.
 ```
@@ -2765,7 +2765,7 @@ sélectionner — dans la case du nom *ou* dans celle du code : l'app y lit le n
 du groupe et les six chiffres, et remplit les deux. Elle ajoute son prénom,
 touche **Entrer**, et rien ne s'ouvre : la demande arrive chez vous.
 
-Dans votre onglet **Groupes** (et en tête de l'Accueil, sous *Pour vous*), sous *On frappe*, elle apparaît avec ce prénom :
+Dans votre onglet **Groupes** (et en tête de l'Accueil, sous *Pour vous*), sous *Demandes*, elle apparaît avec ce prénom :
 **Accepter** ou **Refuser**.
 
 Accepté, l'appareil d'en face s'en aperçoit tout seul (sa page regarde, et
@@ -2836,9 +2836,9 @@ select id, label, admits, created_at from public.marque_points_group_key
 delete from public.marque_points_group_key where id = 'ID_DE_LA_LIGNE';
 ```
 
-**Pour désigner qui fait entrer, l'app suffit** : Groupes → le groupe → *Qui est
-dans le groupe* → **Peut faire entrer** sur la ligne voulue, et **Ne plus faire
-entrer** pour le retirer. Il faut faire entrer soi-même pour l'accorder, et la
+**Pour désigner qui fait entrer (« admin » dans l'app), l'app suffit** : Groupes →
+le groupe → *Membres* → **Nommer admin** sur la ligne voulue, et **Retirer admin**
+pour le retirer. Il faut faire entrer soi-même pour l'accorder, et la
 dernière clé qui admet ne se retire pas.
 
 Depuis l'éditeur SQL, si vous préférez :
@@ -3153,7 +3153,7 @@ groupe (sans groupe, il n'y a rien à aller chercher). L'app le dit elle-même, 
 Deux façons de la faire entrer :
 
 - **sur votre propre téléphone, le plus simple** : *Groupes* → *Entrer, inviter, gérer* →
-  dépliez *Je n'ai pas de code, mais une clé* → collez la clé de Mifa → **Entrer**.
+  dépliez *J'ai une clé de secours* → collez la clé de Mifa → **Rejoindre**.
   Vos deux installations tiennent alors la même clé, et toutes deux peuvent
   accepter les demandes ;
 - **sinon** : depuis l'app, écrivez votre prénom et **Demander**, puis acceptez la
@@ -3176,7 +3176,7 @@ app vide et conclut, non sans raison, qu'elle n'y arrive pas.
 1. **poser l'app d'abord**, depuis le lien ouvert dans Safari : Partager →
    *Sur l'écran d'accueil* ;
 2. **l'ouvrir depuis l'écran d'accueil** ; elle est vide, c'est normal ;
-3. dedans, *Groupes* → *Entrer dans un groupe* → recopier **le nom du groupe et
+3. dedans, *Groupes* → *Rejoindre un groupe* → recopier **le nom du groupe et
    les six chiffres** lus sur la page d'invitation, plus son prénom.
 
 Il n'y a alors **qu'une seule demande** à accepter, et c'est la bonne
@@ -3184,9 +3184,9 @@ installation qui entre.
 
 **Si la personne est déjà entrée depuis le navigateur**, le code peut être
 dépensé — une invitation pour une seule personne ne vaut qu'une demande. Elle
-passe alors par sa clé : dans le navigateur, *Groupes* → son groupe → **Voir ma
-clé**, puis dans l'app posée, *Je n'ai pas de code, mais une clé* → coller →
-**Entrer**. Ses deux installations tiennent la même clé, ce qui est sans
+passe alors par sa clé : dans le navigateur, *Groupes* → son groupe → **Clé de
+secours**, puis dans l'app posée, *J'ai une clé de secours* → coller →
+**Rejoindre**. Ses deux installations tiennent la même clé, ce qui est sans
 inconvénient : une clé désigne une personne, pas un appareil.
 
 **Et si vous retirez puis remettez l'app sur l'écran d'accueil ?** Vous ne
@@ -3266,7 +3266,7 @@ retenir : quand vous acceptez quelqu'un, le jeton *de son appareil* devient *sa*
 clé — la vôtre ne bouge pas et ne lui est jamais montrée. Sa clé à lui voit et
 partage, mais **ne fait entrer personne** : la base refuse (« cette cle ne fait pas
 entrer ») s'il essaie de lire les demandes, d'accepter, de lister les appareils ou
-d'en couper un. *Voir ma clé*, sur son téléphone, lui montre la sienne, et le
+d'en couper un. *Clé de secours*, sur son téléphone, lui montre la sienne, et le
 dialogue le lui dit en clair.
 
 La seule façon pour quelqu'un d'autre de pouvoir accepter du monde serait que vous
