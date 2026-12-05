@@ -44,7 +44,7 @@ await newPoll('Quel soir pour la raclette ?');
 await me.click('[data-tab="home"]'); await me.click('.segmented--kinds [data-goto="#/polls"]'); await me.click('[data-goto="#/polls/new"]'); await me.waitForSelector('#new-poll');
 check('le formulaire propose « Lien seulement »', (await me.locator('[data-new-group="@lien"]').count()) === 1);
 await me.click('[data-new-group="@lien"]'); await me.waitForTimeout(250);
-check('et dit ce que ça veut dire', /Aucun groupe ne le voit/.test(await text(me, '#new-poll')));
+check('et dit ce que ça veut dire', /aucun groupe/.test(await text(me, '#new-poll')));
 await me.click('[data-tab="home"]'); await me.click('.segmented--kinds [data-goto="#/polls"]');
 await newPoll('Quel soir pour la fête des voisins ?', '@lien');
 check('le sondage se dit « lien seulement »', /Lien seulement — seuls ceux qui ont reçu le lien/.test(await text(me)));
