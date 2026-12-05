@@ -1,9 +1,10 @@
 # 🃏 Together
 
-Quatre onglets et un « + », une seule app. **Accueil** : en tête, une vue
-d'ensemble en 3D (chaque groupe une étoile, ses éléments en orbite, ce qui
-est rattaché à un événement autour de lui comme une lune ; sans les
-personnes), puis les événements qui viennent, ce qui vous attend, ce qui est en cours — et, d'une rangée *Tout · Listes · Sondages
+Quatre onglets et un « + », une seule app. **Accueil** : en tête, ce qui
+vous attend, puis les événements qui viennent, ce qui est en cours et, en
+bas, une vue d'ensemble en 3D (chaque groupe une étoile, ses éléments en
+orbite, ce qui est rattaché à un événement autour de lui comme une lune ;
+sans les personnes) — et, d'une rangée *Tout · Listes · Sondages
 · Jeux · Comptes · Idées*, chaque sorte en entier : des **listes** à cocher
 et à répartir, des **sondages** pour trancher une date ou un choix, un compteur
 de points pour Papayoo et une vingtaine d'autres **parties**, des **comptes** de
@@ -502,7 +503,7 @@ Avec plusieurs groupes, l'app ne mélange plus tout.
   Ils répondent à une question — quoi, quand, avec qui — plutôt que de ranger
   par sorte ; les sortes sont la rangée du haut de l'Accueil, et leurs
   adresses (`#/lists`, `#/polls`, `#/games`, `#/spends`) marchent toujours.
-- **Pour vous**, sous les événements, sur l'Accueil : les sondages où votre prénom n'a pas
+- **Ce qui vous attend**, en tête de l'Accueil : les sondages où votre prénom n'a pas
   répondu, les lignes qui vous sont confiées (en retard d'abord), vos achats
   cochés que personne n'a encore notés dans un compte (« 2 achats à noter dans
   « Compte du week-end » »), l'argent que vous devez, les sondages que vous
@@ -578,7 +579,7 @@ compris ceux qui n'ont pas l'app (les enfants, les grands-parents). Ensuite :
   pas dans la liste reçoit la liste, à toucher ; sur la page du groupe, « Je
   suis : » le change. C'est un prénom **par groupe** — « Papa » en famille,
   « Gui » avec les copains ; celui des Réglages reste celui de l'appareil hors
-  groupe. « Pour vous », « Je suis » d'un sondage, le payeur proposé et les
+  groupe. « Ce qui vous attend », « Je suis » d'un sondage, le payeur proposé et les
   réactions suivent ce prénom-là dans les éléments du groupe.
 - **On coche, on n'écrit plus** : une liste, un sondage, un événement ou un
   compte du groupe prend ses personnes parmi ces prénoms (avec « Tout le

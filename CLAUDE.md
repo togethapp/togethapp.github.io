@@ -117,8 +117,8 @@ guide en français.
   `data-decor`, `data-season`, `data-theme` lus par les variables en tête de
   `styles.css` (contrastes ≥ 4,5:1 partout, fonds compris :
   `tests/contrast.test.js`).
-  En tête de l'Accueil, la vue d'ensemble 3D (`holo.js`, `view-holo.js`),
-  sans personnes.
+  En tête de l'Accueil, « Ce qui vous attend » puis les événements (décembre
+  2026) ; la vue d'ensemble 3D (`holo.js`, `view-holo.js`), sans personnes, en bas.
 - **Ce qui est supprimé ne revient pas** : table `marque_points_gone` ; l'app
   retire sa copie quand la base répond « document supprime ».
 

@@ -4087,7 +4087,7 @@ const FR = {
 'holo.kind.game': 'Partie',
 'tab.all': 'Tout',
 'home.kinds': 'Que montrer',
-'forYou.title': 'Pour vous',
+'forYou.title': 'Ce qui vous attend',
 'forYou.nothing': 'Rien ne vous attend. Tranquille.',
 'forYou.noName': 'Votre prénom, et l’app vous montrera ici ce qui vous attend :',
 'forYou.vote': 'votre réponse est attendue',
@@ -5437,7 +5437,7 @@ const EN = {
 'holo.kind.game': 'Game',
 'tab.all': 'All',
 'home.kinds': 'What to show',
-'forYou.title': 'For you',
+'forYou.title': 'Waiting for you',
 'forYou.nothing': 'Nothing is waiting on you. All quiet.',
 'forYou.noName': 'Your first name, and the app will show you here what is waiting on you:',
 'forYou.vote': 'your answer is awaited',
@@ -21683,21 +21683,20 @@ return `
     ${flashHtml()}
     ${kindsHtml('overview')}
     ${groupChipsHtml()}
-    ${holoPlaceHtml()}
     ${nothingYet ? `<p class="lead">${escapeHtml(t('overview.what'))}</p>` : ''}
 
     ${accountNeededHtml()}
 
     ${installReminderHtml()}
 
-    ${eventsHtml()}
-
-    ${unblockedHtml()}
-
     <section class="section">
       <div class="section__head"><h2>${escapeHtml(t('forYou.title'))}</h2></div>
       ${forYouHtml(forYou)}
     </section>
+
+    ${eventsHtml()}
+
+    ${unblockedHtml()}
 
     ${
 coming
@@ -21715,7 +21714,9 @@ pending
              ${pending}
            </section>`
 : ''
-}`;
+}
+
+    ${holoPlaceHtml()}`;
 }
 function forYouItems() {
 const items = [];

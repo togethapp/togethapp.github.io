@@ -6,11 +6,11 @@
     <!-- Only the app's own scripts run: its files, and the script below named
          by its hash. Written by tools/bundle.js; first, since it only covers
          what comes after it. -->
-    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-zmOxWxllqScjJ47K9YIsThamJXWwjvZv/dpQwZFvgwI=' 'sha256-aVC4lpMeDPqTrjxApXXiDTN+7nmdKfXcLsCeyT/05qg='; object-src 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-zmOxWxllqScjJ47K9YIsThamJXWwjvZv/dpQwZFvgwI=' 'sha256-ydXW44xIXW7phlwX5wSf/VwrSSGPTICHIFBHScZlm8A='; object-src 'none'; base-uri 'none'" />
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
     <meta name="app-version" content="v17" />
-    <meta name="app-build" content="db10d253" />
+    <meta name="app-build" content="f612ba22" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -4145,7 +4145,7 @@ const FR = {
 'holo.kind.game': 'Partie',
 'tab.all': 'Tout',
 'home.kinds': 'Que montrer',
-'forYou.title': 'Pour vous',
+'forYou.title': 'Ce qui vous attend',
 'forYou.nothing': 'Rien ne vous attend. Tranquille.',
 'forYou.noName': 'Votre prénom, et l’app vous montrera ici ce qui vous attend :',
 'forYou.vote': 'votre réponse est attendue',
@@ -5495,7 +5495,7 @@ const EN = {
 'holo.kind.game': 'Game',
 'tab.all': 'All',
 'home.kinds': 'What to show',
-'forYou.title': 'For you',
+'forYou.title': 'Waiting for you',
 'forYou.nothing': 'Nothing is waiting on you. All quiet.',
 'forYou.noName': 'Your first name, and the app will show you here what is waiting on you:',
 'forYou.vote': 'your answer is awaited',
@@ -21741,21 +21741,20 @@ return `
     ${flashHtml()}
     ${kindsHtml('overview')}
     ${groupChipsHtml()}
-    ${holoPlaceHtml()}
     ${nothingYet ? `<p class="lead">${escapeHtml(t('overview.what'))}</p>` : ''}
 
     ${accountNeededHtml()}
 
     ${installReminderHtml()}
 
-    ${eventsHtml()}
-
-    ${unblockedHtml()}
-
     <section class="section">
       <div class="section__head"><h2>${escapeHtml(t('forYou.title'))}</h2></div>
       ${forYouHtml(forYou)}
     </section>
+
+    ${eventsHtml()}
+
+    ${unblockedHtml()}
 
     ${
 coming
@@ -21773,7 +21772,9 @@ pending
              ${pending}
            </section>`
 : ''
-}`;
+}
+
+    ${holoPlaceHtml()}`;
 }
 function forYouItems() {
 const items = [];

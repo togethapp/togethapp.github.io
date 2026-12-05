@@ -233,7 +233,7 @@
 'holo.kind.game': 'Game',
 'tab.all': 'All',
 'home.kinds': 'What to show',
-'forYou.title': 'For you',
+'forYou.title': 'Waiting for you',
 'forYou.nothing': 'Nothing is waiting on you. All quiet.',
 'forYou.noName': 'Your first name, and the app will show you here what is waiting on you:',
 'forYou.vote': 'your answer is awaited',
