@@ -44,9 +44,9 @@ const newPoll = async (question) => {
 /* --- 1. sans groupe choisi : le formulaire le dit ------------------------- */
 await newPoll('Quel soir pour la raclette ?');
 const formText = (await page.locator('#new-poll').textContent()).replace(/\s+/g, ' ');
-check('le formulaire dit où ça ira', /N’ira dans aucun groupe/.test(formText), formText.slice(-140));
+check('le formulaire dit où ça ira', /Dans aucun groupe/.test(formText), formText.slice(-140));
 check('et propose chaque groupe', (await page.locator('[data-new-group]').count()) === 4);
-check('et ce que ça coûte', /les pastilles de groupe le masqueront/.test(formText));
+check('et ce que ça coûte', /personne d’autre ne le verra/.test(formText));
 
 await page.click('#new-poll button[type=submit]');
 await page.waitForSelector('.votes', { timeout: 15000 });
