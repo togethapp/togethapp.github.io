@@ -89,7 +89,7 @@ check('et ne déborde pas sur l’écran des parties',
 const watching = await device('veille');
 await watching.waitForSelector('.group');
 await watching.waitForTimeout(800);
-check('personne n’attend au départ', /Personne n’attend/.test(await watching.locator('.group').textContent()));
+check('personne n’attend au départ', /Aucune demande/.test(await watching.locator('.group').textContent()));
 await call('marque_points_ask', {
   p_name: 'Mifa', p_code: invitation.code, p_who: 'Tardive', p_label: 'navigateur',
 });

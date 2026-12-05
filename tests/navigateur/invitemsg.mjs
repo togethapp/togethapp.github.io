@@ -50,7 +50,7 @@ check('et le code, en clair', Boolean(code), code || 'aucun');
 check('et le lien', /#\/join\/\d{6}\/Mifa/.test(message));
 check('il dit d’installer depuis Safari', /iPhone \(Safari\) → Partager → « Sur l’écran d’accueil »/.test(message));
 check('et l’équivalent Android', /Android \(Chrome\) → ⋮ → « Installer l’application »/.test(message));
-check('il dit quoi faire une fois dans l’app', /Entrer dans un groupe → colle le nom et le code/.test(message));
+check('il dit quoi faire une fois dans l’app', /Rejoindre un groupe → colle le nom et le code/.test(message));
 check('et combien de temps ça vaut', /Valable 2 jours\./.test(message), (message.match(/Valable.*/) || [''])[0]);
 check('il tient en peu de lignes', message.split('\n').length <= 14, String(message.split('\n').length));
 await mine.click('#export-close');

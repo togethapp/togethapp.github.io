@@ -107,7 +107,7 @@ await tab.goto('http://localhost:8099/#/groups');
 await tab.waitForSelector('[data-show-key]');
 await tab.click('[data-show-key]');
 await tab.waitForSelector('dialog[open] .button--danger, dialog[open] button');
-await tab.locator('dialog[open] button', { hasText: 'Voir ma clé' }).first().click();
+await tab.locator('dialog[open] button', { hasText: 'Clé de secours' }).first().click();
 await tab.waitForSelector('#export-dialog[open]', { timeout: 15000 });
 check('un appareil peut relire la clé qu’il détient',
   (await tab.inputValue('#export-text')) === 'la-cle-famille',

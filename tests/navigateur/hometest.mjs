@@ -50,7 +50,7 @@ check('elle dit de la poser d’abord', /posez-la d’abord/i.test(text), text.s
 check('elle dit pourquoi : un stockage à part', /propre stockage/.test(text));
 check('elle dit qu’un lien ne s’y ouvre pas', /lien s’ouvre toujours dans le navigateur/.test(text));
 check('elle donne le nom du groupe et le code à recopier', /Mifa/.test(text) && /123456/.test(text), text.slice(-160));
-check('et la solution de repli, si le code a servi', /Voir ma clé/.test(text));
+check('et la solution de repli, si le code a servi', /Clé de secours/.test(text));
 
 await details.locator('#join-copy-code').click();
 await guest.waitForSelector('#export-dialog[open]', { timeout: 15000 });
@@ -72,7 +72,7 @@ const member = await device('membre', { key: 'la-cle-famille' });
 await member.waitForSelector('[data-show-key]');
 const overview = (await member.locator('#view').textContent()).replace(/\s+/g, ' ');
 check('on est prévenu avant de poser l’app', /s’ouvrira vide/.test(overview));
-check('avec la manœuvre : prendre sa clé', /Voir ma clé/.test(overview) && /pas de code, mais une clé/.test(overview));
+check('avec la manœuvre : prendre sa clé', /Clé de secours/.test(overview) && /J’ai une clé de secours/.test(overview));
 
 const memberInstalled = await device('membre posé', { key: 'la-cle-famille', standalone: true });
 await memberInstalled.waitForSelector('[data-show-key]');
