@@ -242,8 +242,8 @@ tout ce qu'on prépare pour lui.
 
 - **Il ouvre l'Accueil** : la section *Événements* montre les trois plus
   proches, chacun avec où en est ce qui s'y rattache (« Ce qu'on apporte :
-  2 sur 5 · 120 € · 1 sondage »), les sondages qui cherchent encore un jour, et
-  *+ Nouvel événement*.
+  2 sur 5 · 120 € · 1 sondage ») et les sondages qui cherchent encore un jour ;
+  on en crée un par le « + » du bas.
 - **Sa page rassemble tout** ce qui est fait pour lui, rangé par sorte :
   listes, sondages, parties, comptes, idées. Le contenu vient d'abord, le
   réglage de la date ensuite ; le jour s'affiche sous le titre.
@@ -511,10 +511,14 @@ Avec plusieurs groupes, l'app ne mélange plus tout.
   frappent à la porte d'un groupe que vous ouvrez. Sans prénom (Réglages), l'Accueil le dit. Pile au
   milieu, à cheval sur la barre, un **« + »** crée une liste, un sondage, un
   événement, une partie ou un compte, depuis n'importe quelle page ; il dit
-  dans quel groupe la chose ira (modifiable sur le formulaire).
-- L'onglet **Groupes** ouvre sur un bloc par groupe : combien de listes, de
-  sondages, de parties, de comptes et de tableaux d'idées y sont en cours. Chaque chiffre est un bouton — il ouvre l'onglet
-  correspondant, déjà réglé sur ce groupe. Le nom du groupe ouvre **sa page**
+  dans quel groupe la chose ira (modifiable sur le formulaire), celui de la
+  page quand on est sur un groupe. C'est le seul chemin pour créer depuis
+  l'Accueil et la page d'un groupe : ni « + Nouvel événement » ni « + Créer »
+  en double.
+- L'onglet **Groupes** ouvre sur un bloc par groupe, qui dit en une ligne ce
+  qui y est en cours (« 2 listes · 1 sondage »). Deux chemins seulement vers
+  les choses : par sorte, tous groupes confondus, depuis la rangée de
+  l'Accueil ; par groupe, depuis le groupe. Le nom du groupe ouvre **sa page**
   (`#/group/<id>`) : tout ce qui y est en cours, sur une seule page — ce qui
   vient, les listes, les sondages, les parties, les comptes à solder, les
   idées — chaque section titrée par sa sorte, avec « Tout voir » vers

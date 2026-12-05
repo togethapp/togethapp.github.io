@@ -128,9 +128,6 @@ function eventsHtml() {
              </button>`
           : ''
       }
-      <div class="row">
-        <button type="button" class="button button--small button--new" data-goto="#/agenda/new">+ ${escapeHtml(t('events.new'))}</button>
-      </div>
     </section>`;
 }
 
@@ -480,8 +477,10 @@ function meHtml() {
 }
 
 /**
- * The overview's group boards: what each group has on the go, in numbers that
- * are also the way in — tapping one opens that tab, already on that group.
+ * The overview's group boards: what each group has on the go, said in a line.
+ * The way in is the group itself — its page holds everything of the group; the
+ * kinds, all groups together, are Home's row. The boards once had a tile per
+ * kind too, a third road to the same lists.
  */
 function byGroupHtml() {
   const held = groupsByName();
@@ -499,12 +498,6 @@ function byGroupHtml() {
 function groupBoardHtml(group) {
   const counts = groupCounts(state, group.id);
   const fresh = groupNewsCount(group);
-  const tile = (value, label, goto) => `
-    <button type="button" class="tile" data-group-tile="${escapeHtml(group.id)}" data-tile-goto="${goto}"
-            aria-label="${escapeHtml(`${group.name} — ${value} ${label}`)}">
-      <span class="tile__value">${value}</span>
-      <span class="tile__label">${escapeHtml(label)}</span>
-    </button>`;
   return `
     <div class="card stack stack--tight">
       <div class="spread">
@@ -520,15 +513,8 @@ function groupBoardHtml(group) {
             : `<span class="pill">${escapeHtml(t('dash.gate'))}</span>`
         }
       </div>
-      <div class="tiles">
-        ${tile(counts.lists, t('tab.lists'), '#/lists')}
-        ${tile(counts.polls, t('tab.polls'), '#/polls')}
-        ${tile(counts.games, t('tab.games'), '#/games')}
-        ${tile(counts.spends, t('tab.spends'), '#/spends')}
-        ${tile(counts.boards, t('tab.ideas'), '#/ideas')}
-      </div>
       <p class="muted small">
-        ${escapeHtml(t('dash.peopleCount', { count: counts.people }))}${
+        ${escapeHtml(countsText(counts))} · ${escapeHtml(t('dash.peopleCount', { count: counts.people }))}${
           counts.at ? ` · ${escapeHtml(formatDate(counts.at))}` : ''
         }${counts.late ? ` · <span class="late">${escapeHtml(t('lists.late', { count: counts.late }))}</span>` : ''}${
           fresh ? ` · <span class="pill">${escapeHtml(t('news.badge', { count: fresh }))}</span>` : ''
@@ -847,9 +833,6 @@ export function groupView(group) {
     <p class="muted small">
       ${escapeHtml(t('dash.peopleCount', { count: counts.people }))} · ${escapeHtml(countsText(counts))}
     </p>
-    <button type="button" class="button button--primary button--block" data-create-menu>
-      + ${escapeHtml(t('create.title'))}
-    </button>
     ${rosterFirst ? roster : ''}
     ${groupNewsHtml(group)}
     ${sections || `<p class="muted small">${escapeHtml(t('group.nothing'))}</p>`}

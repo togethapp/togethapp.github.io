@@ -94,17 +94,18 @@ const openTab = async (tab) => {
 /* ---- 1. l'onglet Groupes, groupe par groupe ----------------------------- */
 
 await page.click('[data-tab="groups"]');
-await page.waitForSelector('.tiles');
-const boards = page.locator('.card', { has: page.locator('.tiles') });
+await page.waitForSelector('.group-link');
+const boards = page.locator('.card', { has: page.locator('.group-link') });
 check('un bloc par groupe dans l’onglet Groupes', (await boards.count()) === 2, `${await boards.count()}`);
 
-const mifaBoard = page.locator('.card', { hasText: 'Mifa' }).filter({ has: page.locator('.tiles') }).first();
-const mifaNumbers = await mifaBoard.locator('.tile__value').allTextContents();
-check('Mifa : 2 listes, 1 sondage, 0 partie, 0 compte, 0 idée', mifaNumbers.join(',') === '2,1,0,0,0', mifaNumbers.join(','));
+const mifaBoard = boards.filter({ hasText: 'Mifa' }).first();
+const mifaText = (await mifaBoard.textContent()).replace(/\s+/g, ' ');
+check('Mifa : 2 listes, 1 sondage, dit en une ligne', mifaText.includes('2 listes · 1 sondage ·'), mifaText);
+check('pas de case par rubrique : le groupe s’ouvre, pas l’onglet', (await page.locator('#view .tiles').count()) === 0);
 
-const copainsBoard = page.locator('.card', { hasText: 'Copains du mardi' }).filter({ has: page.locator('.tiles') }).first();
-const copainsNumbers = await copainsBoard.locator('.tile__value').allTextContents();
-check('Copains : 1 liste, 0 sondage, 1 partie en cours', copainsNumbers.join(',') === '1,0,1,0,0', copainsNumbers.join(','));
+const copainsBoard = boards.filter({ hasText: 'Copains du mardi' }).first();
+const copainsText = (await copainsBoard.textContent()).replace(/\s+/g, ' ');
+check('Copains : 1 liste, 1 partie en cours', copainsText.includes('1 liste · 1 partie ·'), copainsText);
 
 check('le groupe dont on tient la porte est signalé',
   (await mifaBoard.locator('.pill').textContent()).includes('porte'),
@@ -112,9 +113,13 @@ check('le groupe dont on tient la porte est signalé',
 check('l’autre se dit simplement membre',
   (await copainsBoard.textContent()).includes('membre'));
 
-/* ---- 3. une case de chiffre ouvre l'onglet, déjà filtré ----------------- */
+/* ---- 3. depuis le groupe, « Tout voir » ouvre l'onglet, déjà filtré ------ */
 
-await mifaBoard.locator('.tile').first().click();
+await mifaBoard.locator('.group-link').click();
+await page.waitForSelector('.section h2');
+check('la page du groupe n’a plus son propre « Créer » : le « + » du bas suffit',
+  (await page.locator('#view [data-create-menu]').count()) === 0);
+await page.locator('.section', { hasText: 'Listes' }).locator('[data-group-tile]').click();
 await page.waitForSelector('.chip');
 check('on est bien dans Listes', (await page.evaluate(() => location.hash)) === '#/lists',
   await page.evaluate(() => location.hash));

@@ -13491,9 +13491,6 @@ deciding.length
              </button>`
 : ''
 }
-      <div class="row">
-        <button type="button" class="button button--small button--new" data-goto="#/agenda/new">+ ${escapeHtml(t('events.new'))}</button>
-      </div>
     </section>`;
 }
 function pendingHtml(shown = new Set()) {
@@ -13809,12 +13806,6 @@ return `
 function groupBoardHtml(group) {
 const counts = groupCounts(state, group.id);
 const fresh = groupNewsCount(group);
-const tile = (value, label, goto) => `
-    <button type="button" class="tile" data-group-tile="${escapeHtml(group.id)}" data-tile-goto="${goto}"
-            aria-label="${escapeHtml(`${group.name} — ${value} ${label}`)}">
-      <span class="tile__value">${value}</span>
-      <span class="tile__label">${escapeHtml(label)}</span>
-    </button>`;
 return `
     <div class="card stack stack--tight">
       <div class="spread">
@@ -13828,15 +13819,8 @@ group.admits === false
 : `<span class="pill">${escapeHtml(t('dash.gate'))}</span>`
 }
       </div>
-      <div class="tiles">
-        ${tile(counts.lists, t('tab.lists'), '#/lists')}
-        ${tile(counts.polls, t('tab.polls'), '#/polls')}
-        ${tile(counts.games, t('tab.games'), '#/games')}
-        ${tile(counts.spends, t('tab.spends'), '#/spends')}
-        ${tile(counts.boards, t('tab.ideas'), '#/ideas')}
-      </div>
       <p class="muted small">
-        ${escapeHtml(t('dash.peopleCount', { count: counts.people }))}${
+        ${escapeHtml(countsText(counts))} · ${escapeHtml(t('dash.peopleCount', { count: counts.people }))}${
 counts.at ? ` · ${escapeHtml(formatDate(counts.at))}` : ''
 }${counts.late ? ` · <span class="late">${escapeHtml(t('lists.late', { count: counts.late }))}</span>` : ''}${
 fresh ? ` · <span class="pill">${escapeHtml(t('news.badge', { count: fresh }))}</span>` : ''
@@ -14100,9 +14084,6 @@ return `
     <p class="muted small">
       ${escapeHtml(t('dash.peopleCount', { count: counts.people }))} · ${escapeHtml(countsText(counts))}
     </p>
-    <button type="button" class="button button--primary button--block" data-create-menu>
-      + ${escapeHtml(t('create.title'))}
-    </button>
     ${rosterFirst ? roster : ''}
     ${groupNewsHtml(group)}
     ${sections || `<p class="muted small">${escapeHtml(t('group.nothing'))}</p>`}
