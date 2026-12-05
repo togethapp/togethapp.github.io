@@ -5691,7 +5691,7 @@ return `
       <label class="visually-hidden" for="new-choice">${escapeHtml(t('polls.addChoice'))}</label>
       <div class="row row--tight">
         <input type="text" id="new-choice" placeholder="${escapeHtml(t(seeksDay(poll) ? 'polls.dayPlaceholder' : 'polls.otherPlaceholder'))}" autocomplete="off" />
-        <button type="submit" class="button button--primary" aria-label="${escapeHtml(t('polls.addChoice'))}">+</button>
+        <button type="submit" class="button button--add" aria-label="${escapeHtml(t('polls.addChoice'))}">+</button>
       </div>
       ${
 event
@@ -6951,7 +6951,7 @@ return `
       <label class="visually-hidden" for="new-line">${escapeHtml(t('lists.addLine'))}</label>
       <div class="row row--tight">
         <input type="text" id="new-line" placeholder="${escapeHtml(t('lists.addLine'))}" autocomplete="off" />
-        <button type="submit" class="button button--primary">+</button>
+        <button type="submit" class="button button--add">+</button>
       </div>
     </form>
 
@@ -7358,7 +7358,7 @@ fixed
 : `<div class="row row--tight">
                  <input type="text" id="person-new" placeholder="${escapeHtml(t('lists.addPerson'))}"
                         aria-label="${escapeHtml(t('lists.addPerson'))}" autocomplete="off" />
-                 <button type="button" class="button button--primary" id="person-add" aria-label="${escapeHtml(t('lists.addPerson'))}">+</button>
+                 <button type="button" class="button button--add" id="person-add" aria-label="${escapeHtml(t('lists.addPerson'))}">+</button>
                </div>
                <p class="late small" id="person-problem" aria-live="polite" hidden></p>`
 }

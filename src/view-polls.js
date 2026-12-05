@@ -625,7 +625,7 @@ function addChoiceHtml(poll) {
       <label class="visually-hidden" for="new-choice">${escapeHtml(t('polls.addChoice'))}</label>
       <div class="row row--tight">
         <input type="text" id="new-choice" placeholder="${escapeHtml(t(seeksDay(poll) ? 'polls.dayPlaceholder' : 'polls.otherPlaceholder'))}" autocomplete="off" />
-        <button type="submit" class="button button--primary" aria-label="${escapeHtml(t('polls.addChoice'))}">+</button>
+        <button type="submit" class="button button--add" aria-label="${escapeHtml(t('polls.addChoice'))}">+</button>
       </div>
       ${
         event
