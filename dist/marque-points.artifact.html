@@ -3554,6 +3554,9 @@ body.playing .view { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px
    tabs (data-nav, set by renderMoving in app.js). */
 @media (prefers-reduced-motion: no-preference) {
   #view { view-transition-name: page; }
+  /* A transition name makes #view its own layer, which would keep the 3D view,
+     full screen, under the bars, its own exit button hidden behind them. */
+  body.holo-open #view { view-transition-name: none; }
   /* A tap during the slide reaches the new page rather than nothing. */
   ::view-transition { pointer-events: none; }
   ::view-transition-old(root),
