@@ -225,10 +225,15 @@ for (const lang of ['fr', 'en']) {
       if (lang === 'fr') {
         const covered = await page.evaluate(async () => {
           const out = [];
+          // The screen slides in: what is still moving is not where it will be.
+          await Promise.all(document.getAnimations()
+            .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity)
+            .map((one) => one.finished.catch(() => {})));
           const all = [...document.querySelectorAll('#view button, #view a[href], #view input, #view select, #view textarea, #view summary')]
             .filter((node) => {
               const box = node.getBoundingClientRect();
-              return box.width > 0 && box.height > 0 && getComputedStyle(node).visibility !== 'hidden'
+              // checkVisibility: also what a closed <details> holds, laid out but not shown.
+              return box.width > 0 && box.height > 0 && node.checkVisibility({ visibilityProperty: true, opacityProperty: true })
                 && !node.closest('[hidden], dialog') && !node.matches('.swipe__delete, .visually-hidden, [type=hidden]');
             });
           for (const node of all) {
