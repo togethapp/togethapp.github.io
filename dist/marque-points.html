@@ -6,11 +6,11 @@
     <!-- Only the app's own scripts run: its files, and the script below named
          by its hash. Written by tools/bundle.js; first, since it only covers
          what comes after it. -->
-    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-zmOxWxllqScjJ47K9YIsThamJXWwjvZv/dpQwZFvgwI=' 'sha256-k63NNfElo/MVSLuGToiscBbUja10HhSiLUtMVflvRf0='; object-src 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-zmOxWxllqScjJ47K9YIsThamJXWwjvZv/dpQwZFvgwI=' 'sha256-raBTwmvC12Io7z8rnUz17hnFrDj2mqiUQpw60gndvVM='; object-src 'none'; base-uri 'none'" />
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
     <meta name="app-version" content="v17" />
-    <meta name="app-build" content="aad29d1b" />
+    <meta name="app-build" content="081d126d" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -5051,6 +5051,7 @@ const FR = {
 'polls.dateByHand': 'Fixer la date à la main',
 'polls.retainHint': 'En tête : « {choice} » ({yes} sur {total}). Le retenir clôt le sondage.',
 'polls.retainTie': 'Égalité en tête : choisissez le jour à retenir. Il ira dans les agendas et le sondage sera clos.',
+'polls.retainFar': 'À vérifier : « {choice} » tombe le {day}, car le {plain} ne correspond pas. Sinon, fixez la date à la main.',
 'polls.retain': 'Retenir {day}',
 'polls.choicesPlaceholder': 'Raclette\nFondue\nPizzas',
 'polls.peopleHint': 'À qui on demande',
@@ -6403,6 +6404,7 @@ const EN = {
 'polls.dateByHand': 'Set the day by hand',
 'polls.retainHint': 'Leading: “{choice}” ({yes} of {total}). Keeping it closes the poll.',
 'polls.retainTie': 'A tie at the top: pick the day to keep. It goes in the agendas and the poll closes.',
+'polls.retainFar': 'Check: “{choice}” falls on {day}, as {plain} does not match. If not, set the day by hand.',
 'polls.retain': 'Keep {day}',
 'polls.choicesPlaceholder': 'Raclette\nFondue\nPizzas',
 'polls.peopleHint': 'Who is asked',
@@ -8602,10 +8604,14 @@ const before = beforeWord && weekdayOfWord(beforeWord) < 0 ? monthOfWord(beforeW
 const month = after >= 0 ? after : before;
 if (month >= 0) return pick(month, day, year);
 if (weekday >= 0) {
+let nearest = null;
 for (let ahead = 0; ahead < 4; ahead += 1) {
 const first = new Date(start.getFullYear(), start.getMonth() + ahead, 1);
 const date = realDay(first.getFullYear(), first.getMonth(), day);
-if (fits(date) && date.getDay() === weekday) return { date: isoDay(date), at };
+if (!fits(date)) continue;
+nearest ||= date;
+if (date.getDay() !== weekday) continue;
+return nearest === date ? { date: isoDay(date), at } : { date: isoDay(date), at, skipped: isoDay(nearest) };
 }
 return null;
 }
@@ -12566,6 +12572,14 @@ return `
       <p class="small">${escapeHtml(
 kept.length > 1 ? t('polls.retainTie') : t('polls.retainHint', { choice: choiceLabel(kept[0].row.option), yes: kept[0].row.yes, total }),
 )}</p>
+      ${kept
+.filter(({ day }) => day.skipped)
+.map(
+({ row, day }) => `<p class="small" data-retain-far>${escapeHtml(
+t('polls.retainFar', { choice: choiceLabel(row.option), day: formatDayLong(day.date), plain: formatDayLong(day.skipped) }),
+)}</p>`,
+)
+.join('')}
       <div class="row">
         ${kept
 .map(

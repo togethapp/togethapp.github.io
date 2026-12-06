@@ -672,6 +672,14 @@ function retainHtml(poll) {
       <p class="small">${escapeHtml(
         kept.length > 1 ? t('polls.retainTie') : t('polls.retainHint', { choice: choiceLabel(kept[0].row.option), yes: kept[0].row.yes, total }),
       )}</p>
+      ${kept
+        .filter(({ day }) => day.skipped)
+        .map(
+          ({ row, day }) => `<p class="small" data-retain-far>${escapeHtml(
+            t('polls.retainFar', { choice: choiceLabel(row.option), day: formatDayLong(day.date), plain: formatDayLong(day.skipped) }),
+          )}</p>`,
+        )
+        .join('')}
       <div class="row">
         ${kept
           .map(

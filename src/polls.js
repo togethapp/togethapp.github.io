@@ -546,7 +546,8 @@ const realDay = (year, month, day) => {
  * `from` — the day the poll was asked, not the day it is read, so a poll
  * settled a month later still means the evening everyone voted for. A weekday
  * with a number and no month (« Vendredi 12 ») is the next month in which the
- * 12th is a Friday, within three months. A bare number means nothing: « 2 pizzas » is not a day.
+ * 12th is a Friday, within three months — with `skipped`, the nearer 12th,
+ * when that one is not a Friday. A bare number means nothing: « 2 pizzas » is not a day.
  */
 export function dayOfChoice(text, from = new Date()) {
   const source = String(text || '').toLowerCase();
@@ -604,11 +605,17 @@ export function dayOfChoice(text, from = new Date()) {
     const month = after >= 0 ? after : before;
     if (month >= 0) return pick(month, day, year);
     if (weekday >= 0) {
-      // Near enough to be meant: three months ahead at most.
+      // Near enough to be meant: three months ahead at most. When the first
+      // coming 12th is not a Friday, the day found lies months away — perhaps
+      // not what was meant: `skipped` names that nearer 12th, so it can be said.
+      let nearest = null;
       for (let ahead = 0; ahead < 4; ahead += 1) {
         const first = new Date(start.getFullYear(), start.getMonth() + ahead, 1);
         const date = realDay(first.getFullYear(), first.getMonth(), day);
-        if (fits(date) && date.getDay() === weekday) return { date: isoDay(date), at };
+        if (!fits(date)) continue;
+        nearest ||= date;
+        if (date.getDay() !== weekday) continue;
+        return nearest === date ? { date: isoDay(date), at } : { date: isoDay(date), at, skipped: isoDay(nearest) };
       }
       return null;
     }
