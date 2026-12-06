@@ -53,7 +53,7 @@ check('mais toujours pas les clés de groupe', !JSON.stringify(exported).include
 
 // --- nouveau téléphone : le groupe ramène le sondage, pas le droit
 const neuf = await device('Gui-neuf', { me: 'Gui', groups: [MIFA] });
-await neuf.click('#sync'); await neuf.waitForTimeout(1500);
+await neuf.locator('#sync').dispatchEvent('click'); await neuf.waitForTimeout(1500);
 await neuf.evaluate((id) => { location.hash = `#/poll/${id}`; }, pollId);
 await neuf.waitForSelector('.votes', { timeout: 15000 });
 check('sur le nouveau téléphone, sans sauvegarde, plus de clôture possible', (await neuf.locator('#poll-close').count()) === 0);

@@ -1340,5 +1340,4 @@
 'hint.agenda': 'No date yet? A poll finds one.',
 'hint.spend': 'The Balances tab says who pays back whom.',
 'hint.list': 'One line per thing to do or bring. The + at the end of a line says who’s taking it.',
-'theme.toggle': 'Night / light',
 };

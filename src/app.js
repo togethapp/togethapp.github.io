@@ -904,24 +904,15 @@ function bindChrome() {
     target.focus();
   });
   document.getElementById('create')?.addEventListener('click', openCreateMenu);
-  // Night or light, from any page; the settings say the same, so on that page
-  // they are drawn again to show it. See view-look.js for the rest.
   document.getElementById('search-open')?.addEventListener('click', () => navigate('#/search'));
   document.getElementById('profile-open')?.addEventListener('click', () => navigate('#/settings'));
-  document.getElementById('theme-toggle').addEventListener('click', () => {
-    state.prefs = { ...state.prefs, theme: lookIsDark() ? 'light' : 'dark' };
-    savePrefs(state.prefs);
-    applyLook();
-    if (route().name === 'settings') render();
-  });
 
-  // One button for "bring me what the others have done", on every screen: the
-  // tabs each show their own list, and a list is not refreshed by looking at it.
+  // "Bring me what the others have done", on every screen: pulling the page
+  // down presses this hidden button (swipe.js), which says when it is done.
   document.getElementById('sync').addEventListener('click', async (event) => {
     const button = event.currentTarget;
     if (button.disabled) return;
     button.disabled = true;
-    button.classList.add('icon-button--busy');
     let taken = 0;
     let failed = false;
     try {
@@ -931,7 +922,7 @@ function bindChrome() {
       failed = true;
     }
     button.disabled = false;
-    button.classList.remove('icon-button--busy');
+    button.dispatchEvent(new Event('synced'));
     flash(failed ? t('sync.failed') : taken ? t('sync.done', { count: taken }) : t('sync.nothing'),
       failed ? 'error' : 'info');
     render();
@@ -1168,7 +1159,7 @@ function draw() {
   const kept = keptScrolls();
   // Nothing to fetch without a database, or before this device is in a group.
   const sync = document.getElementById('sync');
-  if (sync) sync.hidden = !(state.remote && groups().length);
+  sync?.toggleAttribute('data-ready', Boolean(state.remote && groups().length));
   if (current.name === 'lists') {
     stopWatching();
     view.innerHTML = listsView();

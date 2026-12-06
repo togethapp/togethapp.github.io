@@ -168,7 +168,10 @@ await tabA.fill('#group-name', 'Copains du mardi');
 await tabA.fill('#group-code', other.code);
 await tabA.click('#group-join');
 await tabA.waitForSelector('[data-check]', { timeout: 15000 });
-await tabB.click('#theme-toggle').catch(() => tabB.click('[data-theme-toggle]')).catch(() => {});
+// (Nuit / clair n'est plus dans la barre du haut : par les Réglages, sans recharger l'onglet.)
+await tabB.evaluate(() => { location.hash = '#/settings'; });
+await tabB.waitForSelector('[data-pick-theme="light"]');
+await tabB.click('[data-pick-theme="light"]');
 await tabB.waitForTimeout(600);
 const kept = await tabA.evaluate(() => JSON.parse(localStorage.getItem('marque-points:prefs:v1')));
 check('un autre onglet qui écrit un réglage n’emporte ni les clés ni la demande',

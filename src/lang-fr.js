@@ -1369,5 +1369,4 @@ export const FR = {
   'hint.agenda': 'Pas encore de date ? Un sondage la trouve.',
   'hint.spend': 'L’onglet Soldes dit qui rembourse qui.',
   'hint.list': 'Une ligne par chose à faire ou à prendre. Le + au bout d’une ligne dit qui s’en charge.',
-  'theme.toggle': 'Nuit / clair',
 };

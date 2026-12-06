@@ -88,8 +88,9 @@ web, aucune dépendance, aucun build.
 - **Ce qui est poussé ailleurs arrive ici tout seul** : en ouvrant l'app et
   chaque fois qu'on y revient, elle va chercher ce que le groupe a partagé
   depuis — Safari et l'app de l'écran d'accueil sont deux appareils, et ne se
-  parlent que par la base. Le bouton **⟳** de la barre du haut le fait sur
-  commande et dit combien d'éléments sont arrivés.
+  parlent que par la base. Dans l'app installée, tirer la page vers le bas le
+  fait sur commande et dit combien d'éléments sont arrivés (pas de bouton
+  « actualiser » dans la barre du haut, comme dans les apps du téléphone).
 - **Et pendant qu'on regarde, aussitôt** : la base annonce chaque écriture sur
   Supabase Realtime (déclencheur `marque_points_live`) — une annonce vide, sur
   le canal du document et sur celui de son groupe, dont le nom est tiré au

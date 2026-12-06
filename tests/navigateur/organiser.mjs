@@ -36,7 +36,7 @@ const pollId = await gui.evaluate(() => location.hash.split('/')[2]);
 
 // --- Claire, membre de Mifa
 const claire = await device('Claire', { me: 'Claire', groups: [{ ...MIFA, admits: false }] });
-await claire.click('#sync'); await claire.waitForTimeout(1500);
+await claire.locator('#sync').dispatchEvent('click'); await claire.waitForTimeout(1500);
 await claire.evaluate((id) => { location.hash = `#/poll/${id}`; }, pollId);
 await claire.waitForSelector('.votes', { timeout: 15000 });
 const claireSees = await claire.locator(OWNER_ONLY).count();
@@ -56,7 +56,7 @@ await gui.evaluate(() => document.querySelector('#poll-date-by-hand')?.setAttrib
 await gui.click('#poll-date-save'); await gui.waitForTimeout(600);
 await gui.click('#poll-close'); await gui.waitForTimeout(600);
 
-await claire.click('#sync'); await claire.waitForTimeout(1500);
+await claire.locator('#sync').dispatchEvent('click'); await claire.waitForTimeout(1500);
 const text = (await claire.locator('#view').textContent()).replace(/\s+/g, ' ');
 check('Claire lit la date retenue', /Date retenue : sam\. 10 oct\. · 19:00/.test(text), text.slice(0, 200));
 check('et peut l’ajouter à son agenda', (await claire.locator('#poll-ics').count()) === 1);
@@ -73,7 +73,7 @@ await claire.evaluate(async (id) => {
   });
 }, pollId);
 await gui.reload(); await gui.waitForSelector('.votes');
-await gui.click('#sync').catch(() => {}); await gui.waitForTimeout(1500);
+await gui.locator('#sync').dispatchEvent('click').catch(() => {}); await gui.waitForTimeout(1500);
 const guiText = (await gui.locator('h1').textContent()).trim();
 check('la base garde ce que l’organisateur a réglé', guiText === 'Quel soir pour la raclette ?' && (await gui.inputValue('#poll-day')) === '2026-10-10',
   `${guiText} / ${await gui.inputValue('#poll-day')}`);
