@@ -1071,6 +1071,7 @@ export const FR = {
   'polls.dateByHand': 'Fixer la date à la main',
   'polls.retainHint': 'En tête : « {choice} » ({yes} sur {total}). Le retenir clôt le sondage.',
   'polls.retainTie': 'Égalité en tête : choisissez le jour à retenir. Il ira dans les agendas et le sondage sera clos.',
+  'polls.retainFar': 'À vérifier : « {choice} » tombe le {day}, car le {plain} ne correspond pas. Sinon, fixez la date à la main.',
   'polls.retain': 'Retenir {day}',
   'polls.choicesPlaceholder': 'Raclette\nFondue\nPizzas',
   'polls.peopleHint': 'À qui on demande',

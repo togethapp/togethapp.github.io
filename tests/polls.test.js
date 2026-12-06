@@ -370,6 +370,12 @@ test('a choice that names a day is read back as that day', () => {
   assert.deepEqual(dayOfChoice('ven 2 oct 19:30', from), { date: '2026-10-02', at: '19:30' });
 });
 
+test('a weekday and a number that skip the coming month say which day they skipped', () => {
+  const from = new Date(2026, 11, 6); // Sunday 6 December 2026: the 12th is a Saturday
+  assert.deepEqual(dayOfChoice('Vendredi 12', from), { date: '2027-02-12', at: null, skipped: '2026-12-12' });
+  assert.deepEqual(dayOfChoice('Samedi 12', from), { date: '2026-12-12', at: null });
+});
+
 test('a picked day is written as words the poll reads back', () => {
   const now = new Date(2026, 8, 26);
   assert.equal(choiceOfDay('2026-10-13', 'fr', now), 'Mardi 13 octobre');

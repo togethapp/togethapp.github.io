@@ -1938,10 +1938,14 @@ const before = beforeWord && weekdayOfWord(beforeWord) < 0 ? monthOfWord(beforeW
 const month = after >= 0 ? after : before;
 if (month >= 0) return pick(month, day, year);
 if (weekday >= 0) {
+let nearest = null;
 for (let ahead = 0; ahead < 4; ahead += 1) {
 const first = new Date(start.getFullYear(), start.getMonth() + ahead, 1);
 const date = realDay(first.getFullYear(), first.getMonth(), day);
-if (fits(date) && date.getDay() === weekday) return { date: isoDay(date), at };
+if (!fits(date)) continue;
+nearest ||= date;
+if (date.getDay() !== weekday) continue;
+return nearest === date ? { date: isoDay(date), at } : { date: isoDay(date), at, skipped: isoDay(nearest) };
 }
 return null;
 }
@@ -5735,6 +5739,14 @@ return `
       <p class="small">${escapeHtml(
 kept.length > 1 ? t('polls.retainTie') : t('polls.retainHint', { choice: choiceLabel(kept[0].row.option), yes: kept[0].row.yes, total }),
 )}</p>
+      ${kept
+.filter(({ day }) => day.skipped)
+.map(
+({ row, day }) => `<p class="small" data-retain-far>${escapeHtml(
+t('polls.retainFar', { choice: choiceLabel(row.option), day: formatDayLong(day.date), plain: formatDayLong(day.skipped) }),
+)}</p>`,
+)
+.join('')}
       <div class="row">
         ${kept
 .map(
