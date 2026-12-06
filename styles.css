@@ -3467,8 +3467,10 @@ body.holo-open { overflow: hidden; }
 .arcade__board {
   display: block;
   width: 100%;
-  max-width: min(480px, calc((100dvh - 360px) * 19 / 21));
-  min-width: 240px;
+  /* Small enough that the arrows stay on screen: a swipe on the game steers,
+     so the page cannot be scrolled down to them. */
+  max-width: min(480px, calc((100dvh - 440px) * 19 / 21));
+  min-width: 170px;
   height: auto;
   aspect-ratio: 19 / 21;
   border-radius: var(--radius);
@@ -3480,7 +3482,7 @@ body.holo-open { overflow: hidden; }
 }
 .arcade__board--snake {
   aspect-ratio: 1 / 1;
-  max-width: min(480px, calc(100dvh - 360px));
+  max-width: min(480px, calc(100dvh - 440px));
 }
 .arcade__status { min-height: 1.3em; margin: 0; font-weight: 650; text-align: center; }
 .arcade-pad {

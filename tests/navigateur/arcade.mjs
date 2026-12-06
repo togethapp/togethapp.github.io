@@ -223,6 +223,17 @@ check('une adresse de jeu inconnue ramène aux Jeux', await (async () => {
   return page.evaluate(() => location.hash === '#/games');
 })());
 
+// A swipe on the game steers, so the page cannot be scrolled to the arrows:
+// on a small phone (iPhone SE, 8) they must already be on screen.
+await page.setViewportSize({ width: 375, height: 667 });
+for (const game of ['glouton', 'snake']) {
+  await page.goto(`${B}#/arcade/${game}`);
+  await page.waitForSelector(`#arcade-board[data-arcade="${game}"]`);
+  await page.waitForTimeout(200);
+  const low = await page.evaluate(() => Math.max(...[...document.querySelectorAll('.arcade-pad button')].map((b) => b.getBoundingClientRect().bottom)));
+  check(`${game} : sur un petit téléphone, les flèches tiennent à l’écran`, low <= 667, `${Math.round(low)}px`);
+}
+
 check('aucune erreur de script', errors.length === 0, errors.join(' | '));
 await browser.close();
 

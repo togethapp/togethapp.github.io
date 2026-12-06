@@ -1091,7 +1091,8 @@ tests/sql/verifier.sh --depuis <commit>   # la mise à jour d'une base plus anci
 Parmi les suites du navigateur, **`audit`** fait le tour de tous les écrans
 avec les règles que chacun doit suivre, pour que les incohérences se trouvent
 là plutôt qu'à l'usage : aucune erreur ni texte cassé (clé de traduction brute,
-« undefined »), rien qui déborde sur un petit téléphone, aucun mot français
+« undefined »), rien qui déborde sur un petit téléphone, rien qui recouvre ce qui se touche
+(les barres du haut et du bas comprises), aucun mot français
 dans l'app en anglais, un titre et un « Retour » hors des onglets, un seul
 titre principal (`h1`) par écran — caché sur les onglets, il guide les lecteurs
 d'écran — repris par le titre de la fenêtre, « Retour » qui ramène d'où l'on
