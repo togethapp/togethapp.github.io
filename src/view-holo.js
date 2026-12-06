@@ -39,7 +39,9 @@ const HOLO_KINDS = ['event', 'activity', 'poll', 'list', 'spend', 'board', 'game
 /** The height of the glass table under the sky. */
 const HOLO_FLOOR = -0.62;
 
-const HOLO_FONT = 'ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace';
+// The style's own face (styles.css, `--hud`): plain sans by default, the
+// console's monospace capitals having gone with the old hologram.
+const HOLO_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 /**
  * How the sky is turned and what is picked, kept here rather than in
@@ -234,6 +236,9 @@ export function bindHolo() {
   };
   const hue = token('--holo-hue', HOLO_COLOURS.group);
   const deep = token('--holo-deep', '#03060d');
+  const face = root.getPropertyValue('--hud').trim();
+  const font = face && !face.includes('var(') ? face : HOLO_FONT;
+  const upper = root.getPropertyValue('--hud-case').trim() === 'uppercase';
   const colours = { ...HOLO_COLOURS, group: hue, outside: holoMix(HOLO_COLOURS.outside, hue, 0.25) };
   const starlight = holoMix('#ffffff', hue, 0.2);
   const ink = holoMix('#ffffff', hue, 0.15);
@@ -264,7 +269,7 @@ export function bindHolo() {
   // it must be shown.
   let taken = [];
   const tag = (text, x, y, { colour, border, size = 10, width, alpha = 1, must = false }) => {
-    context.font = `600 ${size}px ${HOLO_FONT}`;
+    context.font = `600 ${size}px ${font}`;
     const wide = context.measureText(text).width + 12;
     const high = size + 8;
     let left = x;
@@ -528,7 +533,7 @@ export function bindHolo() {
       const { node } = one;
       const dim = lit && !lit.has(node.id) ? 0.35 : 1;
       if (node.star) {
-        const text = holoLabel(node).toUpperCase();
+        const text = upper ? holoLabel(node).toUpperCase() : holoLabel(node);
         const words = text.length > 18 ? `${text.slice(0, 17)}…` : text;
         const x = one.x + one.radius + 14;
         const y = one.y - one.radius - 8;

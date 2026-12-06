@@ -8,7 +8,7 @@
 import {
   appVersion, countsText, escapeHtml, everything, flash, flashHtml, forEventText, formatDate, gameCardHtml,
   gameTitle, groupChipsHtml, isBusy, kindsHtml, navigate, render, route, state, view, whenText,
-  backButtonHtml, faceHtml,
+  backButtonHtml, faceHtml, kindMarkHtml,
 } from './app.js';
 import { dayNow, groupCounts, inGroup, isLive, isOver, peopleIn, personFile, topEventOf, upcomingEvents } from './dashboard.js';
 import { getLanguage, t } from './i18n.js';
@@ -197,7 +197,8 @@ function pendingHtml(shown = new Set()) {
   return `<div class="game-list">${lines
     .map(
       (line) => `
-        <button type="button" class="game-card" data-goto="${escapeHtml(line.goto)}">
+        <button type="button" class="game-card${kindMarkHtml(line.goto) ? ' game-card--marked' : ''}" data-goto="${escapeHtml(line.goto)}">
+          ${kindMarkHtml(line.goto)}
           <span class="game-card__title">${escapeHtml(line.title)}</span>
           <span class="game-card__meta">${escapeHtml(line.meta)}</span>
         </button>`,
@@ -1233,7 +1234,8 @@ function forYouItems() {
 
 function forYouHtml({ items, noName }) {
   const rows = items.map((item) => `
-    <button type="button" class="game-card" data-goto="${escapeHtml(item.goto)}">
+    <button type="button" class="game-card${kindMarkHtml(item.goto) ? ' game-card--marked' : ''}" data-goto="${escapeHtml(item.goto)}">
+      ${kindMarkHtml(item.goto)}
       <span class="game-card__title">
         ${escapeHtml(item.title)}
         ${item.late ? `<span class="pill pill--late">${escapeHtml(item.late)}</span>` : ''}

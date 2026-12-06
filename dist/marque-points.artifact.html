@@ -1473,6 +1473,30 @@ input[type='time']::-webkit-date-and-time-value { text-align: left; }
 .game-card__meta { color: var(--muted); font-size: 0.82rem; }
 /* The event a card belongs to: the thread that ties it to the rest. */
 .game-card__event { color: var(--accent); font-weight: 600; }
+/* A Home card led by the mark of its kind (app.js, kindMarkHtml): a list, a
+   poll, an account, a game each in its own colour, beside the words. */
+.game-card--marked { grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: center; }
+.game-card--marked > :not(.kind-mark) { grid-column: 2; }
+.kind-mark {
+  --kind: var(--accent);
+  grid-row: 1 / span 2;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--kind) 14%, transparent);
+  fill: none;
+  stroke: var(--kind);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.kind-mark .hint__fill { fill: var(--kind); }
+.kind-mark--lists { --kind: var(--accent-green); }
+.kind-mark--polls { --kind: var(--accent-blue); }
+.kind-mark--spends { --kind: var(--accent-amber); }
+.kind-mark--games { --kind: var(--accent-violet); }
+.kind-mark--ideas { --kind: var(--accent-pink); }
 .game-card--on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), 0 0 18px var(--glow); }
 .event-when { margin: 2px 0 0; }
 
@@ -3090,7 +3114,8 @@ body:not(.solo) .view {
 
 
 /* --- Home's 3D view ---------------------------------------------------------
- * A hologram on dark glass, whatever the theme: a screen within the page.
+ * A hologram on dark glass, whatever the theme: a screen within the page,
+ * in the style's own face and case (plain words by default, not a console's).
  * The canvas draws the sky; the words around it are HTML, crisp and read
  * aloud. On the page a finger sliding up or down scrolls (pan-y); full
  * screen, every gesture belongs to the sky.
@@ -3106,7 +3131,7 @@ body:not(.solo) .view {
   background: radial-gradient(120% 90% at 50% -10%, color-mix(in srgb, var(--holo-hue) 18%, var(--holo-ground)) 0%, var(--holo-ground) 45%, var(--holo-deep) 100%);
   box-shadow: 0 10px 30px rgb(0 0 0 / 30%), inset 0 0 50px color-mix(in srgb, var(--holo-hue) 6%, transparent);
   color: var(--holo-ink);
-  font-family: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+  font-family: var(--hud);
 }
 
 /* Its place, while the 3D view is fetched (view-home.js): as tall as it will be. */
@@ -3183,8 +3208,8 @@ body:not(.solo) .view {
   min-width: 0;
   font-size: 0.66rem;
   font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  letter-spacing: var(--hud-spacing);
+  text-transform: var(--hud-case);
   text-shadow: 0 0 8px color-mix(in srgb, var(--holo-hue) 60%, transparent);
   white-space: nowrap;
 }
@@ -3242,8 +3267,8 @@ body:not(.solo) .view {
   justify-content: space-between;
   gap: 12px;
   font-size: 0.62rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: var(--hud-spacing);
+  text-transform: var(--hud-case);
   color: color-mix(in srgb, var(--holo-ink) 78%, transparent);
   pointer-events: none;
 }
@@ -3254,8 +3279,8 @@ body:not(.solo) .view {
   padding-left: 15px;
   font-size: 0.58rem;
   line-height: 1.45;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: var(--hud-spacing);
+  text-transform: var(--hud-case);
   color: color-mix(in srgb, var(--holo-ink) 55%, transparent);
 }
 
@@ -3285,8 +3310,8 @@ body:not(.solo) .view {
 .holo__kind {
   font-size: 0.6rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: var(--hud-spacing);
+  text-transform: var(--hud-case);
   color: var(--holo-kind, var(--holo-hue));
 }
 
@@ -3322,8 +3347,8 @@ body:not(.solo) .view {
   font: inherit;
   font-size: 0.7rem;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--hud-spacing);
+  text-transform: var(--hud-case);
   cursor: pointer;
 }
 
@@ -3367,8 +3392,8 @@ body:not(.solo) .view {
   flex-wrap: wrap;
   gap: 6px 14px;
   font-size: 0.62rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: var(--hud-spacing);
+  text-transform: var(--hud-case);
   color: color-mix(in srgb, var(--holo-ink) 80%, transparent);
   pointer-events: none;
 }
@@ -20010,7 +20035,7 @@ game: '#ffe45c',
 };
 const HOLO_KINDS = ['event', 'activity', 'poll', 'list', 'spend', 'board', 'game'];
 const HOLO_FLOOR = -0.62;
-const HOLO_FONT = 'ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace';
+const HOLO_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const holoState = {
 yaw: 0.6, pitch: 0.5, zoom: 1, clock: 0, still: null, picked: null, full: false, introAt: null, instance: 0,
 sprites: null, stars: null,
@@ -20171,6 +20196,9 @@ return /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
 };
 const hue = token('--holo-hue', HOLO_COLOURS.group);
 const deep = token('--holo-deep', '#03060d');
+const face = root.getPropertyValue('--hud').trim();
+const font = face && !face.includes('var(') ? face : HOLO_FONT;
+const upper = root.getPropertyValue('--hud-case').trim() === 'uppercase';
 const colours = { ...HOLO_COLOURS, group: hue, outside: holoMix(HOLO_COLOURS.outside, hue, 0.25) };
 const starlight = holoMix('#ffffff', hue, 0.2);
 const ink = holoMix('#ffffff', hue, 0.15);
@@ -20193,7 +20221,7 @@ context.drawImage(sprite, x - size / 2, y - size / 2, size, size);
 };
 let taken = [];
 const tag = (text, x, y, { colour, border, size = 10, width, alpha = 1, must = false }) => {
-context.font = `600 ${size}px ${HOLO_FONT}`;
+context.font = `600 ${size}px ${font}`;
 const wide = context.measureText(text).width + 12;
 const high = size + 8;
 let left = x;
@@ -20432,7 +20460,7 @@ for (const one of named) {
 const { node } = one;
 const dim = lit && !lit.has(node.id) ? 0.35 : 1;
 if (node.star) {
-const text = holoLabel(node).toUpperCase();
+const text = upper ? holoLabel(node).toUpperCase() : holoLabel(node);
 const words = text.length > 18 ? `${text.slice(0, 17)}…` : text;
 const x = one.x + one.radius + 14;
 const y = one.y - one.radius - 8;
@@ -20958,7 +20986,8 @@ return shown.size ? '' : `<p class="muted small">${escapeHtml(t('overview.nothin
 return `<div class="game-list">${lines
 .map(
 (line) => `
-        <button type="button" class="game-card" data-goto="${escapeHtml(line.goto)}">
+        <button type="button" class="game-card${kindMarkHtml(line.goto) ? ' game-card--marked' : ''}" data-goto="${escapeHtml(line.goto)}">
+          ${kindMarkHtml(line.goto)}
           <span class="game-card__title">${escapeHtml(line.title)}</span>
           <span class="game-card__meta">${escapeHtml(line.meta)}</span>
         </button>`,
@@ -21827,7 +21856,8 @@ return { items };
 }
 function forYouHtml({ items, noName }) {
 const rows = items.map((item) => `
-    <button type="button" class="game-card" data-goto="${escapeHtml(item.goto)}">
+    <button type="button" class="game-card${kindMarkHtml(item.goto) ? ' game-card--marked' : ''}" data-goto="${escapeHtml(item.goto)}">
+      ${kindMarkHtml(item.goto)}
       <span class="game-card__title">
         ${escapeHtml(item.title)}
         ${item.late ? `<span class="pill pill--late">${escapeHtml(item.late)}</span>` : ''}
@@ -25252,6 +25282,12 @@ ideas: '<path d="M24 40c-4-3.2-7-7.6-7-13a15 15 0 0 1 30 0c0 5.4-3 9.8-7 13v5H24
 agenda: '<rect x="10" y="14" width="44" height="40" rx="6"/><path d="M10 25h44M22 9v9M42 9v9"/>'
 + '<path d="M32 31l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
 };
+const KIND_OF_ROUTE = { list: 'lists', poll: 'polls', spend: 'spends', game: 'games', board: 'ideas' };
+function kindMarkHtml(goto) {
+const kind = KIND_OF_ROUTE[(/^#\/([a-z]+)\//.exec(goto || '') || [])[1]];
+if (!kind) return '';
+return `<svg class="kind-mark kind-mark--${kind}" viewBox="0 0 64 64" aria-hidden="true">${HINT_ART[kind]}</svg>`;
+}
 function hintHtml(art, text) {
 return `
     <div class="hint">

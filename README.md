@@ -160,7 +160,8 @@ web, aucune dépendance, aucun build.
   aurore, la saison (pétales, lucioles, feuilles, neige) ou des confettis,
   immobile si le téléphone demande moins d'animations —, nuit (par défaut) ou
   clair — aussi au bouton rond du haut. Gardé sur l'appareil, appliqué avant le
-  premier affichage. La vue 3D de l'Accueil prend la nuit du style (chaude en
+  premier affichage. La vue 3D de l'Accueil prend la nuit, la police et la casse
+  du style (texte simple par défaut, chaude en
   Classique, violette en Astronomie…). Les parties sont enregistrées dans le
   navigateur, et exportables en JSON pour sauvegarder ou changer d'appareil.
 - **Ce qui se voit d'un coup d'œil** : la flèche ‹ avant le titre ramène d'où
@@ -508,7 +509,10 @@ Avec plusieurs groupes, l'app ne mélange plus tout.
   cochés que personne n'a encore notés dans un compte (« 2 achats à noter dans
   « Compte du week-end » »), l'argent que vous devez, les sondages que vous
   organisez où tout le monde a répondu (« à vous de conclure »), et les personnes qui
-  frappent à la porte d'un groupe que vous ouvrez. Sans prénom (Réglages), l'Accueil le dit. Pile au
+  frappent à la porte d'un groupe que vous ouvrez. Sans prénom (Réglages), l'Accueil le dit.
+  Sur l'Accueil, chaque carte (« Ce qui vous attend », « En cours ») porte
+  l'icône de sa sorte dans une couleur à elle : liste en vert, sondage en
+  bleu, compte en ambre, partie en violet (`kindMarkHtml`, `.kind-mark`). Pile au
   milieu, à cheval sur la barre, un **« + »** crée une liste, un sondage, un
   événement, une partie ou un compte, depuis n'importe quelle page ; il dit
   dans quel groupe la chose ira (modifiable sur le formulaire), celui de la

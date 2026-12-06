@@ -607,6 +607,20 @@ const HINT_ART = {
 };
 
 /**
+ * The kind of a thing at a glance, before its name on a Home card: the help's
+ * drawing, small, in a colour of its own per kind (styles.css, `.kind-mark`),
+ * so that a list, a poll, an account and a game no longer look alike. The kind
+ * is read from where the card goes; anything else gets no mark.
+ */
+const KIND_OF_ROUTE = { list: 'lists', poll: 'polls', spend: 'spends', game: 'games', board: 'ideas' };
+
+export function kindMarkHtml(goto) {
+  const kind = KIND_OF_ROUTE[(/^#\/([a-z]+)\//.exec(goto || '') || [])[1]];
+  if (!kind) return '';
+  return `<svg class="kind-mark kind-mark--${kind}" viewBox="0 0 64 64" aria-hidden="true">${HINT_ART[kind]}</svg>`;
+}
+
+/**
  * A word of help where a page would otherwise be a dark field: an empty tab,
  * a tab with only one or two things on it, an account with a first expense.
  * What the page is for, or what to do next, beside a light drawing; the call
