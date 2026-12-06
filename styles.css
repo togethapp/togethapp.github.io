@@ -3771,3 +3771,20 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 :root:not([data-look]) .tab[aria-current="page"] { background: var(--lg-lens); box-shadow: inset 0 1px 0 var(--lg-spec); }
 :root:not([data-look]) .tab[aria-current="page"] .tab__icon { background: none; filter: none; }
 :root:not([data-look]) .tabs__new { border-color: transparent; margin-top: -24px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* -------------------------------------------------------------- profile --- */
+/*
+ * Who I am, in one place: the disc at the top right opens it (app.js,
+ * paintProfile), and the profile at the head of the settings shows the same
+ * disc, larger (view-home.js, meHtml). A silhouette until a first name is given.
+ */
+.profile-button { padding: 0; width: 40px; }
+.profile-button__face { width: 30px; height: 30px; border: 0; font-size: 0.85rem; }
+.profile-button__face:not([data-initial]),
+.profile-button__face[data-initial=""] { display: none; }
+.profile-button__face[data-initial]:not([data-initial=""]) + .profile-button__none { display: none; }
+.profile-button[aria-current="page"] { border-color: var(--accent); }
+.face--large { flex: none; width: 52px; height: 52px; border: 0; font-size: 1.3rem; }
+.profile__head { display: flex; align-items: center; gap: 12px; }
+.profile__groups { display: grid; gap: 10px; }
+.profile__group { display: grid; gap: 6px; }

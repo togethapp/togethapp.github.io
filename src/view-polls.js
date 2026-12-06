@@ -270,7 +270,7 @@ function gaugeHtml(poll) {
 
 /**
  * Who this device answers for in a poll: the name chosen under « Je suis »;
- * or, none chosen yet, this device's own first name (Réglages → Moi) when the
+ * or, none chosen yet, this device's own first name (Réglages → Mon profil) when the
  * poll asks it. Whoever made a poll is in it, and their taps on its days
  * ticked nothing until they had picked their own name.
  */

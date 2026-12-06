@@ -36,7 +36,7 @@ import {
 import { ask, bindGame, bindNewGame, gameView, makeDialog, newGameView } from './view-games.js';
 import {
   bindDocSwipes, bindEventChips, bindHome, catchUpAll, catchUpQuietly, catchUpWith, checkAllPendings, copyToGroup,
-  groupFilter, groups, groupsByName, hiddenByGroupHtml, offerMeInForms, openAttachDialog, openGatherDialog,
+  groupFilter, groups, groupsByName, hiddenByGroupHtml, myName, offerMeInForms, openAttachDialog, openGatherDialog,
   openRelateDialog, openSet, OUTSIDE_GROUPS, outsideGroups, pendingFor, pendings, putInGroup, refreshGate,
   refreshGroup, setGroupFilter, shownDocs, verifyGroups,
 } from './view-groups.js';
@@ -893,6 +893,7 @@ function bindChrome() {
   // Night or light, from any page; the settings say the same, so on that page
   // they are drawn again to show it. See view-look.js for the rest.
   document.getElementById('search-open')?.addEventListener('click', () => navigate('#/search'));
+  document.getElementById('profile-open')?.addEventListener('click', () => navigate('#/settings'));
   document.getElementById('theme-toggle').addEventListener('click', () => {
     state.prefs = { ...state.prefs, theme: lookIsDark() ? 'light' : 'dark' };
     savePrefs(state.prefs);
@@ -1063,6 +1064,33 @@ function takePrefill(current) {
 export function render() {
   draw();
   namePage();
+  paintProfile();
+}
+
+/**
+ * The profile at the top right: this device's initial on its colour, or a
+ * silhouette until a first name is given. One place says who I am — the
+ * first name, who I am in each group, the account — and this opens it.
+ */
+function paintProfile() {
+  const button = document.getElementById('profile-open');
+  if (!button) return;
+  const name = myName();
+  const face = button.querySelector('.profile-button__face');
+  if (face) {
+    face.dataset.initial = name ? Array.from(name)[0].toUpperCase() : '';
+    face.style.setProperty('--face', name ? `var(--night-${faceColour(name)})` : 'var(--surface-alt)');
+  }
+  const here = route().name === 'settings';
+  if (here) button.setAttribute('aria-current', 'page');
+  else button.removeAttribute('aria-current');
+}
+
+/** A disc with a person's initial, on their colour (styles.css, .face). */
+export function faceHtml(name, extra = '') {
+  const clean = String(name || '').trim();
+  if (!clean) return '';
+  return `<i class="face ${extra}" style="--face: var(--night-${faceColour(clean)})" data-initial="${escapeHtml(Array.from(clean)[0].toUpperCase())}" aria-hidden="true"></i>`;
 }
 
 /**

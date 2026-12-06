@@ -8,7 +8,7 @@
 import {
   appVersion, countsText, escapeHtml, everything, flash, flashHtml, forEventText, formatDate, gameCardHtml,
   gameTitle, groupChipsHtml, isBusy, kindsHtml, navigate, render, route, state, view, whenText,
-  backButtonHtml,
+  backButtonHtml, faceHtml,
 } from './app.js';
 import { dayNow, groupCounts, inGroup, isLive, isOver, peopleIn, personFile, topEventOf, upcomingEvents } from './dashboard.js';
 import { getLanguage, t } from './i18n.js';
@@ -463,17 +463,55 @@ function groupsHtml() {
  * as the first person of every new list.
  */
 function meHtml() {
+  const name = myName();
   return `
-    <section class="section">
-      <div class="section__head"><h2>${escapeHtml(t('me.title'))}</h2></div>
-      <p class="muted small">${escapeHtml(t(state.remote ? 'me.hint' : 'me.hintAlone'))}</p>
+    <section class="section card stack" id="profile">
+      <div class="profile__head">
+        ${faceHtml(name, 'face--large')}
+        <div class="stack stack--tight">
+          <h2>${escapeHtml(t('me.title'))}</h2>
+          <p class="muted small">${escapeHtml(t(state.remote ? 'me.hint' : 'me.hintAlone'))}</p>
+        </div>
+      </div>
       <div class="row row--tight">
         <input type="text" id="me-name" autocomplete="given-name" maxlength="${NAME_KEPT}"
-               value="${escapeHtml(myName())}" placeholder="${escapeHtml(t('me.placeholder'))}"
-               aria-label="${escapeHtml(t('me.title'))}" />
+               value="${escapeHtml(name)}" placeholder="${escapeHtml(t('me.placeholder'))}"
+               aria-label="${escapeHtml(t('me.placeholder'))}" />
         <button type="button" class="button" id="me-save">${escapeHtml(t('action.save'))}</button>
       </div>
+      ${meInGroupsHtml()}
     </section>`;
+}
+
+/**
+ * Who I am in each group that fixes its names, all in the profile: the same
+ * choice as « Je suis » on the group's page, gathered so nobody has to visit
+ * every group to say it.
+ */
+function meInGroupsHtml() {
+  const fixed = groupsByName().filter((group) => rosterOf(group.id).length);
+  if (!fixed.length) return '';
+  return `
+    <div class="profile__groups">
+      <p class="small">${escapeHtml(t('me.inGroups'))}</p>
+      ${fixed
+        .map((group) => {
+          const me = myNameIn(group.id);
+          return `
+            <div class="profile__group">
+              <span class="muted small">${escapeHtml(group.name)}${me ? '' : ` · <span class="late">${escapeHtml(t('me.toChoose'))}</span>`}</span>
+              <div class="row row--chips iam ${me ? '' : 'iam--needed'}" role="group" aria-label="${escapeHtml(t('me.whoIn', { name: group.name }))}">
+                ${rosterOf(group.id)
+                  .map((one) => `
+                    <button type="button" class="chip ${one === me ? 'chip--on' : ''}"
+                            data-profile-group="${escapeHtml(group.id)}" data-profile-me="${escapeHtml(one)}"
+                            aria-pressed="${one === me ? 'true' : 'false'}">${escapeHtml(one)}</button>`)
+                  .join('')}
+              </div>
+            </div>`;
+        })
+        .join('')}
+    </div>`;
 }
 
 /**
@@ -1247,9 +1285,9 @@ export function settingsView() {
   return `
     ${flashHtml()}
     ${meHtml()}
+    ${accountHtml()}
     ${languageHtml()}
     ${lookHtml()}
-    ${accountHtml()}
     ${notifyHtml()}
     ${dataHtml()}`;
 }
@@ -1349,6 +1387,12 @@ export function bindOverview() {
     const name = setMyName(view.querySelector('#me-name').value);
     flash(name ? t('me.saved', { name }) : t('me.cleared'));
     render();
+  });
+  view.querySelectorAll('[data-profile-me]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      setMyNameIn(chip.dataset.profileGroup, chip.dataset.profileMe);
+      render();
+    });
   });
   view.querySelector('#me-name')?.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter') return;

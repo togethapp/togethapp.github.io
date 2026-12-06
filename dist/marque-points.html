@@ -6,11 +6,11 @@
     <!-- Only the app's own scripts run: its files, and the script below named
          by its hash. Written by tools/bundle.js; first, since it only covers
          what comes after it. -->
-    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-zmOxWxllqScjJ47K9YIsThamJXWwjvZv/dpQwZFvgwI=' 'sha256-dPZrgfQAVcJ7HWQWhLLjiuK4PZLG2BlY2KGc1HfAv+c='; object-src 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-zmOxWxllqScjJ47K9YIsThamJXWwjvZv/dpQwZFvgwI=' 'sha256-hIw0xowyV4p1fat28XcMWhrINj1HB78x7JYY9C1Qems='; object-src 'none'; base-uri 'none'" />
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
     <meta name="app-version" content="v17" />
-    <meta name="app-build" content="5a29f09b" />
+    <meta name="app-build" content="5cdc8c85" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -3806,6 +3806,23 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 :root:not([data-look]) .tab[aria-current="page"] { background: var(--lg-lens); box-shadow: inset 0 1px 0 var(--lg-spec); }
 :root:not([data-look]) .tab[aria-current="page"] .tab__icon { background: none; filter: none; }
 :root:not([data-look]) .tabs__new { border-color: transparent; margin-top: -24px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* -------------------------------------------------------------- profile --- */
+/*
+ * Who I am, in one place: the disc at the top right opens it (app.js,
+ * paintProfile), and the profile at the head of the settings shows the same
+ * disc, larger (view-home.js, meHtml). A silhouette until a first name is given.
+ */
+.profile-button { padding: 0; width: 40px; }
+.profile-button__face { width: 30px; height: 30px; border: 0; font-size: 0.85rem; }
+.profile-button__face:not([data-initial]),
+.profile-button__face[data-initial=""] { display: none; }
+.profile-button__face[data-initial]:not([data-initial=""]) + .profile-button__none { display: none; }
+.profile-button[aria-current="page"] { border-color: var(--accent); }
+.face--large { flex: none; width: 52px; height: 52px; border: 0; font-size: 1.3rem; }
+.profile__head { display: flex; align-items: center; gap: 12px; }
+.profile__groups { display: grid; gap: 10px; }
+.profile__group { display: grid; gap: 6px; }
     </style>
     <!-- Before the first paint: the style, colour, theme and background chosen
          in the settings, and the season of the day, so the page does not
@@ -3862,6 +3879,10 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
         </button>
         <button type="button" class="icon-button" id="theme-toggle" data-i18n-title="theme.toggle">
           <svg class="icon-button__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" class="icon-button__fill"/></svg>
+        </button>
+        <button type="button" class="icon-button profile-button" id="profile-open" data-i18n-title="profile.open">
+          <i class="face profile-button__face" aria-hidden="true"></i>
+          <svg class="icon-button__icon profile-button__none" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
         </button>
       </div>
     </header>
@@ -4850,9 +4871,13 @@ const FR = {
 'Copie faite dans {name}. Les deux vivent leur vie chacune de leur côté — l’original n’a pas bougé.',
 'groups.needOne':
 'Pour partager, il faut faire partie d’un groupe : rejoignez-en un dans l’onglet Groupes.',
-'me.title': 'Moi',
-'me.hint': 'Montré au groupe, et proposé en premier quand vous créez quelque chose.',
-'me.hintAlone': 'Proposé en premier quand vous créez quelque chose.',
+'me.title': 'Mon profil',
+'me.hint': 'Votre prénom, montré au groupe et proposé quand vous créez quelque chose.',
+'me.hintAlone': 'Votre prénom, proposé quand vous créez quelque chose.',
+'me.inGroups': 'Qui vous êtes dans chaque groupe :',
+'me.whoIn': 'Qui je suis dans « {name} »',
+'me.toChoose': 'à choisir',
+'profile.open': 'Mon profil',
 'me.placeholder': 'votre prénom',
 'me.saved': 'C’est noté : {name}.',
 'me.cleared': 'Prénom effacé.',
@@ -6197,9 +6222,13 @@ const EN = {
 'groups.copiedTo':
 'Copied into {name}. The two go their own way from here — the original has not moved.',
 'groups.needOne': 'Sharing takes a group: join one in the Groups tab.',
-'me.title': 'Me',
-'me.hint': 'Shown to the group, and offered first when you create something.',
-'me.hintAlone': 'Offered first when you create something.',
+'me.title': 'My profile',
+'me.hint': 'Your first name, shown to the group and offered when you create something.',
+'me.hintAlone': 'Your first name, offered when you create something.',
+'me.inGroups': 'Who you are in each group:',
+'me.whoIn': 'Who I am in “{name}”',
+'me.toChoose': 'to choose',
+'profile.open': 'My profile',
 'me.placeholder': 'your first name',
 'me.saved': 'Noted: {name}.',
 'me.cleared': 'First name cleared.',
@@ -21220,17 +21249,49 @@ pendings().length
     </section>`;
 }
 function meHtml() {
+const name = myName();
 return `
-    <section class="section">
-      <div class="section__head"><h2>${escapeHtml(t('me.title'))}</h2></div>
-      <p class="muted small">${escapeHtml(t(state.remote ? 'me.hint' : 'me.hintAlone'))}</p>
+    <section class="section card stack" id="profile">
+      <div class="profile__head">
+        ${faceHtml(name, 'face--large')}
+        <div class="stack stack--tight">
+          <h2>${escapeHtml(t('me.title'))}</h2>
+          <p class="muted small">${escapeHtml(t(state.remote ? 'me.hint' : 'me.hintAlone'))}</p>
+        </div>
+      </div>
       <div class="row row--tight">
         <input type="text" id="me-name" autocomplete="given-name" maxlength="${NAME_KEPT}"
-               value="${escapeHtml(myName())}" placeholder="${escapeHtml(t('me.placeholder'))}"
-               aria-label="${escapeHtml(t('me.title'))}" />
+               value="${escapeHtml(name)}" placeholder="${escapeHtml(t('me.placeholder'))}"
+               aria-label="${escapeHtml(t('me.placeholder'))}" />
         <button type="button" class="button" id="me-save">${escapeHtml(t('action.save'))}</button>
       </div>
+      ${meInGroupsHtml()}
     </section>`;
+}
+function meInGroupsHtml() {
+const fixed = groupsByName().filter((group) => rosterOf(group.id).length);
+if (!fixed.length) return '';
+return `
+    <div class="profile__groups">
+      <p class="small">${escapeHtml(t('me.inGroups'))}</p>
+      ${fixed
+.map((group) => {
+const me = myNameIn(group.id);
+return `
+            <div class="profile__group">
+              <span class="muted small">${escapeHtml(group.name)}${me ? '' : ` · <span class="late">${escapeHtml(t('me.toChoose'))}</span>`}</span>
+              <div class="row row--chips iam ${me ? '' : 'iam--needed'}" role="group" aria-label="${escapeHtml(t('me.whoIn', { name: group.name }))}">
+                ${rosterOf(group.id)
+.map((one) => `
+                    <button type="button" class="chip ${one === me ? 'chip--on' : ''}"
+                            data-profile-group="${escapeHtml(group.id)}" data-profile-me="${escapeHtml(one)}"
+                            aria-pressed="${one === me ? 'true' : 'false'}">${escapeHtml(one)}</button>`)
+.join('')}
+              </div>
+            </div>`;
+})
+.join('')}
+    </div>`;
 }
 function byGroupHtml() {
 const held = groupsByName();
@@ -21865,9 +21926,9 @@ function settingsView() {
 return `
     ${flashHtml()}
     ${meHtml()}
+    ${accountHtml()}
     ${languageHtml()}
     ${lookHtml()}
-    ${accountHtml()}
     ${notifyHtml()}
     ${dataHtml()}`;
 }
@@ -21950,6 +22011,12 @@ view.querySelector('#me-save')?.addEventListener('click', () => {
 const name = setMyName(view.querySelector('#me-name').value);
 flash(name ? t('me.saved', { name }) : t('me.cleared'));
 render();
+});
+view.querySelectorAll('[data-profile-me]').forEach((chip) => {
+chip.addEventListener('click', () => {
+setMyNameIn(chip.dataset.profileGroup, chip.dataset.profileMe);
+render();
+});
 });
 view.querySelector('#me-name')?.addEventListener('keydown', (event) => {
 if (event.key !== 'Enter') return;
@@ -25466,6 +25533,7 @@ target.focus();
 });
 document.getElementById('create')?.addEventListener('click', openCreateMenu);
 document.getElementById('search-open')?.addEventListener('click', () => navigate('#/search'));
+document.getElementById('profile-open')?.addEventListener('click', () => navigate('#/settings'));
 document.getElementById('theme-toggle').addEventListener('click', () => {
 state.prefs = { ...state.prefs, theme: lookIsDark() ? 'light' : 'dark' };
 savePrefs(state.prefs);
@@ -25588,6 +25656,25 @@ if (people) state.newEventPeople = people;
 function render() {
 draw();
 namePage();
+paintProfile();
+}
+function paintProfile() {
+const button = document.getElementById('profile-open');
+if (!button) return;
+const name = myName();
+const face = button.querySelector('.profile-button__face');
+if (face) {
+face.dataset.initial = name ? Array.from(name)[0].toUpperCase() : '';
+face.style.setProperty('--face', name ? `var(--night-${faceColour(name)})` : 'var(--surface-alt)');
+}
+const here = route().name === 'settings';
+if (here) button.setAttribute('aria-current', 'page');
+else button.removeAttribute('aria-current');
+}
+function faceHtml(name, extra = '') {
+const clean = String(name || '').trim();
+if (!clean) return '';
+return `<i class="face ${extra}" style="--face: var(--night-${faceColour(clean)})" data-initial="${escapeHtml(Array.from(clean)[0].toUpperCase())}" aria-hidden="true"></i>`;
 }
 function namePage() {
 if (!view.querySelector('h1')) {
