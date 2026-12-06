@@ -5212,7 +5212,7 @@ start = null;
 pulled = 0;
 if (!installed() || event.touches.length !== 1 || window.scrollY > 0) return;
 const sync = document.getElementById('sync');
-if (!sync || sync.hidden || sync.disabled || document.body.classList.contains('playing')) return;
+if (!sync?.hasAttribute('data-ready') || sync.disabled || document.body.classList.contains('playing')) return;
 if (event.target.closest('canvas, dialog, input, textarea, select, .swipe, [data-no-pull]')) return;
 start = { x: event.touches[0].clientX, y: event.touches[0].clientY };
 }, { passive: true });
@@ -5231,9 +5231,14 @@ if (pulled > 12) show(pulled - 12);
 const end = () => {
 if (!start) return;
 start = null;
-const far = pulled - 12 >= PULL_FAR;
+const sync = document.getElementById('sync');
+if (pulled - 12 < PULL_FAR || !sync) {
 hide();
-if (far) document.getElementById('sync')?.click();
+return;
+}
+mark?.classList.add('pull--busy');
+sync.addEventListener('synced', hide, { once: true });
+sync.click();
 };
 document.addEventListener('touchend', end);
 document.addEventListener('touchcancel', () => {
@@ -16757,17 +16762,10 @@ target.focus();
 document.getElementById('create')?.addEventListener('click', openCreateMenu);
 document.getElementById('search-open')?.addEventListener('click', () => navigate('#/search'));
 document.getElementById('profile-open')?.addEventListener('click', () => navigate('#/settings'));
-document.getElementById('theme-toggle').addEventListener('click', () => {
-state.prefs = { ...state.prefs, theme: lookIsDark() ? 'light' : 'dark' };
-savePrefs(state.prefs);
-applyLook();
-if (route().name === 'settings') render();
-});
 document.getElementById('sync').addEventListener('click', async (event) => {
 const button = event.currentTarget;
 if (button.disabled) return;
 button.disabled = true;
-button.classList.add('icon-button--busy');
 let taken = 0;
 let failed = false;
 try {
@@ -16777,7 +16775,7 @@ if (showsGate()) await refreshGate();
 failed = true;
 }
 button.disabled = false;
-button.classList.remove('icon-button--busy');
+button.dispatchEvent(new Event('synced'));
 flash(failed ? t('sync.failed') : taken ? t('sync.done', { count: taken }) : t('sync.nothing'),
 failed ? 'error' : 'info');
 render();
@@ -16941,7 +16939,7 @@ setPlaying(current.name === 'arcade');
 listenLive(current);
 const kept = keptScrolls();
 const sync = document.getElementById('sync');
-if (sync) sync.hidden = !(state.remote && groups().length);
+sync?.toggleAttribute('data-ready', Boolean(state.remote && groups().length));
 if (current.name === 'lists') {
 stopWatching();
 view.innerHTML = listsView();

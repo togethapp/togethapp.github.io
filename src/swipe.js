@@ -171,9 +171,10 @@ const PULL_FAR = 72;
 /**
  * Pull the top of the page down to fetch what the others did — the gesture of
  * every phone app, which a web app installed on the home screen does not get
- * from the browser. The same as the round arrows at the top (#sync), so it is
- * offered only where they are. In a browser tab, the browser's own pull
- * (reload) is left alone.
+ * from the browser. It presses the hidden #sync button, so it is offered only
+ * where that one is ready (a database, a group); the arrow keeps turning until
+ * the fetch is done. In a browser tab, the browser's own pull (reload) is left
+ * alone.
  */
 export function bindPullToRefresh() {
   const installed = () =>
@@ -205,7 +206,7 @@ export function bindPullToRefresh() {
     pulled = 0;
     if (!installed() || event.touches.length !== 1 || window.scrollY > 0) return;
     const sync = document.getElementById('sync');
-    if (!sync || sync.hidden || sync.disabled || document.body.classList.contains('playing')) return;
+    if (!sync?.hasAttribute('data-ready') || sync.disabled || document.body.classList.contains('playing')) return;
     // What answers a finger of its own: the 3D view, a sketch, a slide, a form.
     if (event.target.closest('canvas, dialog, input, textarea, select, .swipe, [data-no-pull]')) return;
     start = { x: event.touches[0].clientX, y: event.touches[0].clientY };
@@ -227,9 +228,14 @@ export function bindPullToRefresh() {
   const end = () => {
     if (!start) return;
     start = null;
-    const far = pulled - 12 >= PULL_FAR;
-    hide();
-    if (far) document.getElementById('sync')?.click();
+    const sync = document.getElementById('sync');
+    if (pulled - 12 < PULL_FAR || !sync) {
+      hide();
+      return;
+    }
+    mark?.classList.add('pull--busy');
+    sync.addEventListener('synced', hide, { once: true });
+    sync.click();
   };
   document.addEventListener('touchend', end);
   document.addEventListener('touchcancel', () => {

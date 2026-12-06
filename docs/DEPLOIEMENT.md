@@ -2802,9 +2802,9 @@ appareils pour la base, chacun avec sa clé).
 
 > **Ce qu'un appareil du groupe va chercher, et quand.** En ouvrant l'app et
 > chaque fois qu'on y revient (depuis Safari, depuis une autre app, après un
-> écran verrouillé), il rapatrie tout seul ce que le groupe a partagé depuis. Le
-> bouton **⟳** de la barre du haut fait la même chose sur commande, depuis
-> n'importe quel onglet, et dit combien d'éléments sont arrivés. Une partie, une
+> écran verrouillé), il rapatrie tout seul ce que le groupe a partagé depuis.
+> **Tirer la page vers le bas** (app installée) fait la même chose sur commande,
+> depuis n'importe quel onglet, et dit combien d'éléments sont arrivés. Une partie, une
 > liste ou un sondage **ouvert à l'écran** se met à jour de lui-même toutes les
 > cinq secondes, sans rien toucher. Une demande sans réponse
 s'effface au bout de **sept jours** ; une réponse non lue, au bout d'un jour —
@@ -3146,8 +3146,8 @@ ajouter l'app à l'écran d'accueil et y entrer aussi — avec sa clé, c'est im
 
 Ajouter l'app à l'écran d'accueil depuis Safari crée une **installation à part** :
 ses fichiers et son stockage sont les siens. Elle s'ouvre donc vide — aucun
-groupe, et pas de bouton **⟳**, qui n'apparaît qu'une fois l'appareil dans un
-groupe (sans groupe, il n'y a rien à aller chercher). L'app le dit elle-même, dans
+groupe, et tirer la page vers le bas n'y fait rien tant que l'appareil n'est
+dans aucun groupe (il n'y a rien à aller chercher). L'app le dit elle-même, dans
 *Mes groupes*, quand elle tourne depuis l'écran d'accueil et n'appartient à rien.
 
 Deux façons de la faire entrer :
@@ -3159,8 +3159,8 @@ Deux façons de la faire entrer :
 - **sinon** : depuis l'app, écrivez votre prénom et **Demander**, puis acceptez la
   demande depuis Safari (qui tient la clé qui fait entrer).
 
-Une fois entrée, elle récupère d'elle-même ce que le groupe partage, et le **⟳**
-apparaît dans la barre du haut.
+Une fois entrée, elle récupère d'elle-même ce que le groupe partage ; tirer la
+page vers le bas le fait aussi sur commande.
 
 ### Quelqu'un que vous invitez et qui veut l'app sur son écran d'accueil
 
@@ -3275,7 +3275,7 @@ personne : la donner, c'est donner la porte. (Si c'est délibéré — un deuxi�
 adulte de la maison qui doit pouvoir accepter —, l'étape 4 montre comment
 désigner une autre clé, ce qui vaut mieux que de partager la vôtre.)
 
-> ⚠️ Avant de retirer l'app, deux précautions : **récupérez** (⟳) ou **exportez**
+> ⚠️ Avant de retirer l'app, deux précautions : **récupérez** (tirer la page vers le bas) ou **exportez**
 > (*Données*) ce qui n'a jamais été partagé, car cela n'existe que là ; et
 > assurez-vous d'avoir la clé ailleurs. Si la seule clé qui fait entrer vivait
 > dans cette installation et que vous l'effacez, il ne reste que le bouton
@@ -3315,7 +3315,7 @@ garde-fous —, la sortie est mécanique :
 3. en dernier recours, **retirez l'app de l'écran d'accueil et rajoutez-la** :
    comparez la version affichée avant et après. Rien n'est perdu au passage, ce
    qui compte est dans la base du groupe — mais **ce qui n'a jamais été partagé
-   ne l'est pas** : servez-vous de *Tout récupérer* et du bouton ⟳ avant, ou
+   ne l'est pas** : servez-vous de *Tout récupérer* (page du groupe) avant, ou
    exportez depuis *Données*.
 
 > Ce que je n'ai pas pu éprouver : **iOS et Safari**. Les garde-fous ci-dessus

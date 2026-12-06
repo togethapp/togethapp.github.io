@@ -1414,11 +1414,6 @@ input[type='time']::-webkit-date-and-time-value { text-align: left; }
   letter-spacing: 0.12em;
 }
 
-/* The fetch button, while it is fetching. */
-.icon-button--busy {
-  animation: turning 1s linear infinite;
-}
-
 @keyframes turning {
   to {
     transform: rotate(360deg);
@@ -1426,7 +1421,7 @@ input[type='time']::-webkit-date-and-time-value { text-align: left; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .icon-button--busy {
+  .pull--busy .pull__arrow {
     animation: none;
     opacity: 0.6;
   }
@@ -2465,7 +2460,6 @@ select.field-pill {
  * sync button, and the name at the top is no longer a way home.
  */
 body.solo .tabs,
-body.solo #sync { display: none; }
 body.solo .app-bar__brand { cursor: default; }
 
 /* « Proposé par … », sous un titre : qui demande, en un coup d'œil. */
@@ -3637,6 +3631,8 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   pointer-events: none;
 }
 .pull--ready { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
+/* Let go far enough: the arrow stays and turns until the fetch is done. */
+.pull--busy .pull__arrow { display: inline-block; animation: turning 1s linear infinite; }
 
 /* --- finishing: what is on its way, where to skip to ----------------------- */
 
@@ -3837,14 +3833,8 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
         </span>
       </a>
       <div class="app-bar__actions">
-        <button type="button" class="icon-button" id="sync" data-i18n-title="sync.title" hidden>
-          <svg class="icon-button__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>
-        </button>
         <button type="button" class="icon-button" id="search-open" data-i18n-title="search.open">
           <svg class="icon-button__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
-        </button>
-        <button type="button" class="icon-button" id="theme-toggle" data-i18n-title="theme.toggle">
-          <svg class="icon-button__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" class="icon-button__fill"/></svg>
         </button>
         <button type="button" class="icon-button profile-button" id="profile-open" data-i18n-title="profile.open">
           <i class="face profile-button__face" aria-hidden="true"></i>
@@ -3852,6 +3842,10 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
         </button>
       </div>
     </header>
+    <!-- Never shown: pulling the page down presses it (swipe.js). The app
+         also fetches by itself (live, on coming back, every so often), so the
+         bar keeps no "refresh" of its own, as phone apps do. -->
+    <button type="button" id="sync" data-i18n-title="sync.title" hidden></button>
 
     <!-- At the bottom, within the thumb's reach, and always there: a phone is
          held from below. The tabs answer questions rather than sort by kind:
@@ -5249,7 +5243,6 @@ const FR = {
 'hint.agenda': 'Pas encore de date ? Un sondage la trouve.',
 'hint.spend': 'L’onglet Soldes dit qui rembourse qui.',
 'hint.list': 'Une ligne par chose à faire ou à prendre. Le + au bout d’une ligne dit qui s’en charge.',
-'theme.toggle': 'Nuit / clair',
 };
 
 // ---- src/lang-en.js --------------------------------------------------
@@ -6594,7 +6587,6 @@ const EN = {
 'hint.agenda': 'No date yet? A poll finds one.',
 'hint.spend': 'The Balances tab says who pays back whom.',
 'hint.list': 'One line per thing to do or bring. The + at the end of a line says who’s taking it.',
-'theme.toggle': 'Night / light',
 };
 
 // ---- src/i18n.js -----------------------------------------------------
@@ -11942,7 +11934,7 @@ start = null;
 pulled = 0;
 if (!installed() || event.touches.length !== 1 || window.scrollY > 0) return;
 const sync = document.getElementById('sync');
-if (!sync || sync.hidden || sync.disabled || document.body.classList.contains('playing')) return;
+if (!sync?.hasAttribute('data-ready') || sync.disabled || document.body.classList.contains('playing')) return;
 if (event.target.closest('canvas, dialog, input, textarea, select, .swipe, [data-no-pull]')) return;
 start = { x: event.touches[0].clientX, y: event.touches[0].clientY };
 }, { passive: true });
@@ -11961,9 +11953,14 @@ if (pulled > 12) show(pulled - 12);
 const end = () => {
 if (!start) return;
 start = null;
-const far = pulled - 12 >= PULL_FAR;
+const sync = document.getElementById('sync');
+if (pulled - 12 < PULL_FAR || !sync) {
 hide();
-if (far) document.getElementById('sync')?.click();
+return;
+}
+mark?.classList.add('pull--busy');
+sync.addEventListener('synced', hide, { once: true });
+sync.click();
 };
 document.addEventListener('touchend', end);
 document.addEventListener('touchcancel', () => {
@@ -25512,17 +25509,10 @@ target.focus();
 document.getElementById('create')?.addEventListener('click', openCreateMenu);
 document.getElementById('search-open')?.addEventListener('click', () => navigate('#/search'));
 document.getElementById('profile-open')?.addEventListener('click', () => navigate('#/settings'));
-document.getElementById('theme-toggle').addEventListener('click', () => {
-state.prefs = { ...state.prefs, theme: lookIsDark() ? 'light' : 'dark' };
-savePrefs(state.prefs);
-applyLook();
-if (route().name === 'settings') render();
-});
 document.getElementById('sync').addEventListener('click', async (event) => {
 const button = event.currentTarget;
 if (button.disabled) return;
 button.disabled = true;
-button.classList.add('icon-button--busy');
 let taken = 0;
 let failed = false;
 try {
@@ -25532,7 +25522,7 @@ if (showsGate()) await refreshGate();
 failed = true;
 }
 button.disabled = false;
-button.classList.remove('icon-button--busy');
+button.dispatchEvent(new Event('synced'));
 flash(failed ? t('sync.failed') : taken ? t('sync.done', { count: taken }) : t('sync.nothing'),
 failed ? 'error' : 'info');
 render();
@@ -25696,7 +25686,7 @@ setPlaying(current.name === 'arcade');
 listenLive(current);
 const kept = keptScrolls();
 const sync = document.getElementById('sync');
-if (sync) sync.hidden = !(state.remote && groups().length);
+sync?.toggleAttribute('data-ready', Boolean(state.remote && groups().length));
 if (current.name === 'lists') {
 stopWatching();
 view.innerHTML = listsView();

@@ -168,7 +168,8 @@ await tabA.fill('#group-name', 'Copains du mardi');
 await tabA.fill('#group-code', other.code);
 await tabA.click('#group-join');
 await tabA.waitForSelector('[data-check]', { timeout: 15000 });
-await tabB.click('#theme-toggle').catch(() => tabB.click('[data-theme-toggle]')).catch(() => {});
+await tabB.goto(tabB.url().replace(/#.*$/, '#/settings'));
+await tabB.click('[data-pick-theme="light"]').catch(() => {});
 await tabB.waitForTimeout(600);
 const kept = await tabA.evaluate(() => JSON.parse(localStorage.getItem('marque-points:prefs:v1')));
 check('un autre onglet qui écrit un réglage n’emporte ni les clés ni la demande',

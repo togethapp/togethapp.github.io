@@ -81,8 +81,8 @@ check('l’app de l’écran d’accueil dit qu’elle est une installation à p
   /installation à part|propre stockage/.test(section), section.replace(/\s+/g, ' ').slice(0, 120));
 check('et elle propose la clé et la demande',
   (await home.locator('#group-key').count()) === 1 && (await home.locator('#group-join').count()) === 1);
-check('le bouton ⟳ reste caché tant qu’il n’y a pas de groupe',
-  await home.locator('#sync').isHidden());
+check('tirer la page ne va rien chercher tant qu’il n’y a pas de groupe',
+  (await home.locator('#sync').getAttribute('data-ready')) === null);
 
 // une fois la clé collée, le groupe et le bouton sont là
 await home.click('.details summary');
@@ -90,7 +90,7 @@ await home.fill('#group-key', 'la-cle-famille');
 await home.click('#group-paste');
 await home.waitForSelector('[data-catch-up]', { timeout: 15000 });
 check('la clé collée fait apparaître le groupe', (await home.locator('[data-catch-up]').count()) === 1);
-check('et le bouton ⟳ avec lui', await home.locator('#sync').isVisible());
+check('et tirer la page ira chercher', (await home.locator('#sync').getAttribute('data-ready')) !== null);
 
 /* --- réinstaller : la clé se relit, et personne d'autre n'est touché ------- */
 

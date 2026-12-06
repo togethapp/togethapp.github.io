@@ -91,7 +91,7 @@ await her.locator('.votes tbody tr', { hasText: 'pétanque' }).locator('[data-dr
 await her.click('.dialog--ask[open] [data-answer="yes"]');
 await her.waitForTimeout(1200);
 check('son choix retiré disparaît chez elle', !(await choices(her)).includes('pétanque'), (await choices(her)).join(' | '));
-await gui.click('#sync').catch(() => {}); await gui.waitForTimeout(1500);
+await gui.locator('#sync').dispatchEvent('click').catch(() => {}); await gui.waitForTimeout(1500);
 check('et chez l’organisateur', !(await choices(gui)).includes('pétanque') && (await choices(gui)).includes('au parc'), (await choices(gui)).join(' | '));
 
 // Gui ajoute un choix à son tour, sur une copie qui avait déjà le sien : rien ne se perd.
@@ -109,7 +109,7 @@ await gui.click('.dialog--ask[open] [data-answer="yes"]');
 await gui.waitForTimeout(1200);
 await her.locator('.votes tbody tr').first().locator('td.votes__mine .vote').click(); // sa copie, encore avec « au parc », repart
 await her.waitForTimeout(1500);
-await gui.click('#sync').catch(() => {}); await gui.waitForTimeout(1500);
+await gui.locator('#sync').dispatchEvent('click').catch(() => {}); await gui.waitForTimeout(1500);
 check('un choix retiré par l’organisateur ne revient pas', !(await choices(gui)).includes('au parc'), (await choices(gui)).join(' | '));
 
 // La date retenue : plus rien à proposer.

@@ -57,7 +57,7 @@ await me.click('#export-close');
 
 // --- Claire, dans Mifa, qui synchronise
 const sister = await device('Claire', { me: 'Claire', groups: [{ ...MIFA, admits: false }] });
-await sister.click('#sync'); await sister.waitForTimeout(1500);
+await sister.locator('#sync').dispatchEvent('click'); await sister.waitForTimeout(1500);
 await sister.click('[data-tab="home"]'); await sister.click('.segmented--kinds [data-goto="#/polls"]'); await sister.waitForTimeout(400);
 const hers = (await sister.locator('.game-card__title').allTextContents()).map((s) => s.replace(/\s+/g, ' ').trim());
 check('Claire voit le sondage de famille', hers.some((h) => /raclette/.test(h)), hers.join(' | '));

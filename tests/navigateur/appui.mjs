@@ -138,8 +138,8 @@ await souris.addInitScript((data) => {
 }, seed);
 await souris.goto(`${B}#/poll/${raclette.id}`);
 await souris.waitForSelector('#event-parts');
-const icone = await souris.locator('#theme-toggle svg').boundingBox();
-check('l’icône du thème se voit (dessinée, pas une police)', icone && icone.width >= 16 && icone.height >= 16, JSON.stringify(icone));
+const icone = await souris.locator('#search-open svg').boundingBox();
+check('l’icône de la recherche se voit (dessinée, pas une police)', icone && icone.width >= 16 && icone.height >= 16, JSON.stringify(icone));
 const plus = souris.locator('#event-parts .game-card .press-more').first();
 check('chaque carte a son « ⋯ »', await plus.isVisible());
 await plus.click();

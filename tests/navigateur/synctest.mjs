@@ -30,16 +30,18 @@ async function device(label, { key = 'la-cle-famille', me = 'Gui', admits = true
   return page;
 }
 
-/* --- le bouton n'apparaît que quand il sert -------------------------------- */
+/* --- la barre du haut n'a pas de bouton « actualiser » ; tirer la page le fait,
+       seulement quand il y a quelque chose à aller chercher --------------------- */
 
 const alone = await device('sans groupe', { key: null });
 await alone.waitForTimeout(400);
-check('sans groupe, pas de bouton de récupération', await alone.locator('#sync').isHidden());
+check('sans groupe, rien à aller chercher', !(await alone.locator('#sync').getAttribute('data-ready') !== null));
 
 const safari = await device('safari');
 const home = await device('écran d’accueil');
-check('avec un groupe, le bouton est là', await home.locator('#sync').isVisible());
-check('et il est étiqueté', (await home.locator('#sync').getAttribute('aria-label')).length > 10,
+check('la barre du haut n’a pas de bouton « actualiser »', await home.locator('#sync').isHidden());
+check('avec un groupe, tirer la page ira chercher', (await home.locator('#sync').getAttribute('data-ready')) !== null);
+check('et le geste est étiqueté', (await home.locator('#sync').getAttribute('aria-label')).length > 10,
   await home.locator('#sync').getAttribute('aria-label'));
 
 /* --- Safari partage une liste, l'autre ne la voit pas encore -------------- */
@@ -62,7 +64,7 @@ await home.waitForTimeout(500);
 
 /* --- une touche sur le bouton, et elle est là ----------------------------- */
 
-await home.click('#sync');
+await home.locator('#sync').dispatchEvent('click');
 await home.waitForFunction(
   () => /élément|jour/.test(document.querySelector('.banner')?.textContent || ''),
   null, { timeout: 15000 },
@@ -74,7 +76,7 @@ check('et il dit ce qu’il a trouvé — la liste, ou qu’elle était déjà a
   /1 élément|Rien de nouveau/.test(await home.locator('.banner').textContent()),
   await home.locator('.banner').textContent());
 
-await home.click('#sync');
+await home.locator('#sync').dispatchEvent('click');
 await home.waitForFunction(
   () => /Rien de nouveau/.test(document.querySelector('.banner')?.textContent || ''),
   null, { timeout: 15000 },

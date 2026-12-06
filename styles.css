@@ -1412,11 +1412,6 @@ input[type='time']::-webkit-date-and-time-value { text-align: left; }
   letter-spacing: 0.12em;
 }
 
-/* The fetch button, while it is fetching. */
-.icon-button--busy {
-  animation: turning 1s linear infinite;
-}
-
 @keyframes turning {
   to {
     transform: rotate(360deg);
@@ -1424,7 +1419,7 @@ input[type='time']::-webkit-date-and-time-value { text-align: left; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .icon-button--busy {
+  .pull--busy .pull__arrow {
     animation: none;
     opacity: 0.6;
   }
@@ -2463,7 +2458,6 @@ select.field-pill {
  * sync button, and the name at the top is no longer a way home.
  */
 body.solo .tabs,
-body.solo #sync { display: none; }
 body.solo .app-bar__brand { cursor: default; }
 
 /* « Proposé par … », sous un titre : qui demande, en un coup d'œil. */
@@ -3635,6 +3629,8 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   pointer-events: none;
 }
 .pull--ready { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
+/* Let go far enough: the arrow stays and turns until the fetch is done. */
+.pull--busy .pull__arrow { display: inline-block; animation: turning 1s linear infinite; }
 
 /* --- finishing: what is on its way, where to skip to ----------------------- */
 

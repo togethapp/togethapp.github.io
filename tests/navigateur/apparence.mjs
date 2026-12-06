@@ -103,11 +103,11 @@ check('après un rechargement, le choix est là d’emblée', early.look === 'cl
 await page.waitForSelector('[data-pick-look]');
 check('et les réglages le disent', await pressed('[data-pick-look="classic"]') && await pressed('[data-pick-accent="violet"]') && await pressed('[data-pick-theme="light"]'));
 
-// Le bouton rond du haut : la nuit, et les réglages suivent.
-await page.click('#theme-toggle');
+// Nuit / clair n'est plus dans la barre du haut : un réglage, ici seulement.
+check('pas de bouton nuit / clair dans la barre du haut', (await page.locator('.app-bar #theme-toggle').count()) === 0);
+await page.click('[data-pick-theme="dark"]');
 await settle();
-check('le bouton rond repasse en nuit', (await root()).theme === 'dark' && (await token('--bg')) === '#17150f');
-check('les réglages suivent', await pressed('[data-pick-theme="dark"]'));
+check('les réglages repassent en nuit', (await root()).theme === 'dark' && (await token('--bg')) === '#17150f');
 
 await page.click('[data-pick-look="calm"]');
 await settle();

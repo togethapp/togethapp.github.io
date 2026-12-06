@@ -70,7 +70,7 @@ check('sans pouvoir la changer', (await guest.locator('#poll-sign').count()) ===
 
 // 7. un membre du groupe non plus — et la base garde celle de l'organisateur
 const claire = await device('Claire', { me: 'Claire', groups: [{ ...MIFA, admits: false }] });
-await claire.click('#sync'); await claire.waitForTimeout(1500);
+await claire.locator('#sync').dispatchEvent('click'); await claire.waitForTimeout(1500);
 const pollId = pollLinkText.match(/#\/poll\/([^/]+)/)[1];
 await claire.evaluate((id) => { location.hash = `#/poll/${id}`; }, pollId);
 await claire.waitForSelector('.votes', { timeout: 15000 });
