@@ -11,6 +11,9 @@
  * 2. Chaque fenêtre qu'un bouton ouvre : une façon visible d'en sortir, et
  *    en sortir sans valider (Échap) ne change rien à ce qui est gardé.
  * 3. « Retour » ramène là d'où l'on vient, depuis chaque page de document.
+ *
+ * Et, en français : rien ne recouvre ce qui se touche (barres du haut et du
+ * bas comprises), le bouton amené au milieu de l'écran.
  */
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -216,6 +219,32 @@ for (const lang of ['fr', 'en']) {
       if (isKindTab && width === 390) {
         if (!/^\+/.test(facts.newButton)) note('onglet sans « + Nouveau… » en tête', where);
         if (facts.cards && facts.swipes !== facts.cards) note('des cartes qui ne se suppriment pas d’un glissement', `${where} : ${facts.swipes}/${facts.cards} ${facts.loose}`);
+      }
+      // Nothing lies over what can be touched: not the bars at the top and the
+      // bottom, nor anything the screen puts on top of itself.
+      if (lang === 'fr') {
+        const covered = await page.evaluate(async () => {
+          const out = [];
+          const all = [...document.querySelectorAll('#view button, #view a[href], #view input, #view select, #view textarea, #view summary')]
+            .filter((node) => {
+              const box = node.getBoundingClientRect();
+              return box.width > 0 && box.height > 0 && getComputedStyle(node).visibility !== 'hidden'
+                && !node.closest('[hidden], dialog') && !node.matches('.swipe__delete, .visually-hidden, [type=hidden]');
+            });
+          for (const node of all) {
+            node.scrollIntoView({ block: 'center', inline: 'center' });
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+            const box = node.getBoundingClientRect();
+            const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+            const label = hit?.closest('label');
+            if (hit && (node.contains(hit) || (label && (label.contains(node) || label.htmlFor === node.id)))) continue;
+            const name = (node.innerText || node.getAttribute('aria-label') || node.placeholder || node.tagName).trim().replace(/\s+/g, ' ').slice(0, 30);
+            out.push(`« ${name} » sous ${hit ? `${hit.tagName.toLowerCase()}.${String(hit.className).split(' ')[0]}` : 'rien'}`);
+          }
+          window.scrollTo(0, 0);
+          return out;
+        });
+        if (covered.length) note('un élément à toucher recouvert par un autre', `${where} : ${covered.slice(0, 4).join(' ; ')}`);
       }
       if (page.errors.length) note('erreur JavaScript', `${where} : ${page.errors.splice(0).join(' | ')}`);
       if (facts.raw.length) note('clé de traduction affichée telle quelle', `${where} : ${facts.raw.join(', ')}`);
