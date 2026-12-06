@@ -115,9 +115,18 @@ check('le sondage de date garde l’Agenda allumé',
 /* --- Réglages ------------------------------------------------------------- */
 
 await page.click('[data-tab="settings"]');
+await page.waitForSelector('.settings-row');
+check('Réglages : une liste courte, une ligne par page',
+  (await page.locator('.settings-row').count()) >= 4
+    && (await page.locator('[data-settings-part="profile"]').textContent()).includes('Gui'));
+await page.click('[data-settings-part="profile"]');
+await page.waitForSelector('#me-name');
+check('Mon profil : le prénom, et un retour vers la liste',
+  (await page.locator('#me-name').inputValue()) === 'Gui' && await page.locator('#view [data-back]').isVisible());
+await page.click('#view [data-back]');
+await page.click('[data-settings-part="data"]');
 await page.waitForSelector('#export');
-check('Réglages : le prénom et les données',
-  (await page.locator('#me-name').inputValue()) === 'Gui' && await page.locator('#look-update, #import').first().isVisible());
+check('Données : sur leur page', await page.locator('#look-update, #import').first().isVisible());
 
 await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 await page.waitForTimeout(200);

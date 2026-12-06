@@ -20,7 +20,7 @@ let reloads = 0;
 page.on('load', () => { reloads += 1; });
 page.on('pageerror', (e) => errors.push(String(e.message)));
 
-await page.goto('http://localhost:8099/#/settings');
+await page.goto('http://localhost:8099/#/settings/data');
 await page.waitForSelector('.app-bar');
 await page.evaluate(() => navigator.serviceWorker.ready);
 await page.waitForTimeout(1500);

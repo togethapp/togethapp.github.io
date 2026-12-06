@@ -133,7 +133,7 @@ export function installReminderHtml() {
       <p class="small">${escapeHtml(t(kind === 'ios' ? 'install.reminderIos' : 'install.reminderAndroid'))}</p>
       <div class="row">
         <button type="button" class="button button--small" data-install-how="${kind}">${escapeHtml(t('install.how'))}</button>
-        <button type="button" class="button button--small button--ghost" data-goto="#/settings">${escapeHtml(t('install.signIn'))}</button>
+        <button type="button" class="button button--small button--ghost" data-goto="#/settings/account">${escapeHtml(t('install.signIn'))}</button>
         <button type="button" class="button button--small button--ghost" data-install-later>${escapeHtml(t('install.later'))}</button>
       </div>
     </section>`;

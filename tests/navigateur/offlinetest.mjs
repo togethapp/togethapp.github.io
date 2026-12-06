@@ -20,7 +20,7 @@ await page.evaluate(() => navigator.serviceWorker.ready);
 await page.waitForTimeout(1200);
 
 // --- ce qui permet de savoir, et de forcer, la mouture qu'on a
-await page.evaluate(() => { location.hash = '#/settings'; });
+await page.evaluate(() => { location.hash = '#/settings/data'; });
 await page.waitForSelector('#look-update');
 const shown = await page.locator('.section', { has: page.locator('#look-update') }).textContent();
 check('la version de l’app est affichée', /v\d+/.test(shown), shown.replace(/\s+/g, ' ').slice(-80));

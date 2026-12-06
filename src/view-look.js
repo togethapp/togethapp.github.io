@@ -130,6 +130,10 @@ export function lookHtml() {
   const shown = shownDecor();
   const season = skySeason();
   const dark = lookIsDark();
+  // The colour and the background wait behind « Couleur et fond »: the style
+  // and night or light are what most people change. Open when one is chosen,
+  // or when it was opened, so a pick does not fold it away.
+  const more = moreOpen || Boolean(accent || decor);
   const chip = (kind, value, label, on) => `
     <button type="button" class="chip ${on ? 'chip--on' : ''}" data-pick-${kind}="${escapeHtml(value)}"
             aria-pressed="${on ? 'true' : 'false'}">${escapeHtml(label)}</button>`;
@@ -164,24 +168,42 @@ export function lookHtml() {
         <div class="row row--chips" role="group" aria-label="${escapeHtml(t('look.style'))}">
           ${LOOKS.map((value) => chip('look', value, t(`look.${value}`), look === value)).join('')}
         </div>
-        <span class="muted small">${escapeHtml(t('look.colour'))}</span>
-        <div class="row row--chips tints" role="group" aria-label="${escapeHtml(t('look.colour'))}">
-          ${LOOK_ACCENTS.map(dot).join('')}
-        </div>
-        <span class="muted small" id="look-colour-name">${escapeHtml(name(tint))}</span>
-        <span class="muted small">${escapeHtml(t('look.decor'))}</span>
-        <div class="row row--chips" role="group" aria-label="${escapeHtml(t('look.decor'))}">
-          ${['', ...LOOK_DECORS].map((value) => chip('decor', value, t(`look.decor.${value || 'own'}`), decor === value)).join('')}
-        </div>
-        ${about ? `<span class="muted small" id="look-decor-about">${escapeHtml(about)}</span>` : ''}
         <span class="muted small">${escapeHtml(t('look.theme'))}</span>
         <div class="row row--chips" role="group" aria-label="${escapeHtml(t('look.theme'))}">
           ${chip('theme', 'dark', t('look.night'), dark)}
           ${chip('theme', 'light', t('look.light'), !dark)}
         </div>
+        <details class="look-more" id="look-more" ${more ? 'open' : ''}>
+          <summary>${escapeHtml(t('look.more'))}</summary>
+          <div class="stack stack--tight">
+            <span class="muted small">${escapeHtml(t('look.colour'))}</span>
+            <div class="row row--chips tints" role="group" aria-label="${escapeHtml(t('look.colour'))}">
+              ${LOOK_ACCENTS.map(dot).join('')}
+            </div>
+            <span class="muted small" id="look-colour-name">${escapeHtml(name(tint))}</span>
+            <span class="muted small">${escapeHtml(t('look.decor'))}</span>
+            <div class="row row--chips" role="group" aria-label="${escapeHtml(t('look.decor'))}">
+              ${['', ...LOOK_DECORS].map((value) => chip('decor', value, t(`look.decor.${value || 'own'}`), decor === value)).join('')}
+            </div>
+            ${about ? `<span class="muted small" id="look-decor-about">${escapeHtml(about)}</span>` : ''}
+          </div>
+        </details>
         <p class="muted small">${escapeHtml(t('look.hint'))}</p>
       </div>
     </section>`;
+}
+
+/** « Couleur et fond » opened by hand stays open while one goes on choosing. */
+let moreOpen = false;
+
+/** Réglages' line for this page: the style, and night or light. */
+export function lookSummary() {
+  return `${t(`look.${chosenLook()}`)} · ${t(lookIsDark() ? 'look.night' : 'look.light')}`;
+}
+
+/** Réglages' line for the language: its own name. */
+export function languageSummary() {
+  return LANGUAGE_NAMES[getLanguage()] || '';
 }
 
 /** One choice made: kept, applied at once, and the page redrawn to say so. */
@@ -193,6 +215,9 @@ function pickLook(change) {
 }
 
 export function bindLook(view) {
+  view.querySelector('#look-more')?.addEventListener('toggle', (event) => {
+    moreOpen = event.currentTarget.open;
+  });
   view.querySelectorAll('[data-pick-look]').forEach((button) => {
     button.addEventListener('click', () => {
       const look = button.dataset.pickLook;

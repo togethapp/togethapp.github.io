@@ -14,7 +14,7 @@ const APP = 'http://localhost:8099/';
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 const errors = [];
 
-async function device(label, prefs, { where = `${APP}#/settings`, allow = true } = {}) {
+async function device(label, prefs, { where = `${APP}#/settings/notify`, allow = true } = {}) {
   const context = await browser.newContext({ viewport: { width: 400, height: 950 }, locale: 'fr-FR', timezoneId: 'Asia/Tokyo' });
   if (allow) await context.grantPermissions(['notifications'], { origin: 'http://localhost:8099' });
   const page = await context.newPage();
@@ -62,7 +62,7 @@ await gui.evaluate(() => navigator.serviceWorker.ready);
 await gui.reload();
 await gui.waitForSelector('#notify');
 check('les Réglages ont une section Notifications, qui dit ce qui est annoncé',
-  /Notifications[\s\S]*nouveau sondage[\s\S]*date retenue[\s\S]*la veille[\s\S]*frappe/.test(await gui.locator('#notify').textContent()));
+  /Notifications[\s\S]*nouveautés[\s\S]*dates retenues[\s\S]*la veille/.test(await gui.locator('#notify').textContent()));
 await gui.click('#notify-on');
 await gui.waitForFunction(() => /Activées sur cet appareil/.test(document.querySelector('#notify')?.textContent || ''), null, { timeout: 15000 });
 check('un toucher, et c’est activé', true);
@@ -111,7 +111,7 @@ check('Zoé, sans clé, ne s’est abonnée à rien', !state.subscriptions.some(
 
 /* --- 4. Désactiver ------------------------------------------------------- */
 
-await gui.goto(`${APP}#/settings`);
+await gui.goto(`${APP}#/settings/notify`);
 await gui.waitForSelector('#notify-off');
 await gui.click('#notify-off');
 await gui.waitForSelector('#notify-on');
@@ -124,14 +124,14 @@ check('désactiver oublie l’abonnement, dans la base et dans le navigateur',
 
 const alone = await device('seul', { me: 'Léo' });
 await alone.waitForSelector('#notify');
-check('sans groupe, on dit d’entrer d’abord dans un groupe', /Entrez d’abord dans un groupe/.test(await alone.locator('#notify').textContent()));
+check('sans groupe, on dit d’entrer d’abord dans un groupe', /Rejoignez d’abord un groupe/.test(await alone.locator('#notify').textContent()));
 const blocked = await device('bloque', { me: 'Ana', groups: [MIFA] }, { allow: false });
 await blocked.waitForSelector('#notify-on');
 await blocked.evaluate(() => { Notification.requestPermission = async () => 'denied'; });
 await blocked.click('#notify-on');
 await blocked.waitForFunction(() => /permission/.test(document.querySelector('#view')?.textContent || ''), null, { timeout: 10000 });
 check('refusé par le téléphone, l’app le dit et n’abonne rien', !(await seen()).subscriptions.some((one) => one.endpoint.endsWith('/bloque')));
-const single = await device('fichier', { me: 'Gui', groups: [MIFA] }, { where: `${APP}dist/marque-points.html#/settings` });
+const single = await device('fichier', { me: 'Gui', groups: [MIFA] }, { where: `${APP}dist/marque-points.html#/settings/notify` });
 await single.waitForSelector('#notify');
 check('le fichier unique, sans service worker, dit qu’il ne reçoit pas de notifications',
   /ne reçoit pas de notifications/.test(await single.locator('#notify').textContent()));

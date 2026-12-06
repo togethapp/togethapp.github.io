@@ -85,7 +85,7 @@ check('non : rien n’est repris', !refused || JSON.parse(refused).length === 0,
 const new_ = await phone({});
 await new_.goto(`${OLD}/Code/#/settings`);
 await new_.waitForURL((url) => url.href.startsWith(APP), { timeout: 15000 });
-await new_.waitForSelector('[data-pick-look]', { timeout: 15000 });
+await new_.waitForSelector('.settings-row', { timeout: 15000 });
 check('sans rien gardé, l’ancien lien mène là où il allait', new_.url() === `${APP}#/settings`, new_.url());
 
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));

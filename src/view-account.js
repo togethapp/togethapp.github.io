@@ -352,7 +352,7 @@ export function accountNeededHtml() {
     <section class="banner banner--warn stack stack--tight account-needed">
       <p class="small">${escapeHtml(t('account.needed', { names: closed.map((group) => group.name).join(', '), count: closed.length }))}</p>
       <div class="row">
-        <button type="button" class="button button--small button--primary" data-goto="#/settings">${escapeHtml(t(account() ? 'account.sync' : 'install.signIn'))}</button>
+        <button type="button" class="button button--small button--primary" data-goto="#/settings/account">${escapeHtml(t(account() ? 'account.sync' : 'install.signIn'))}</button>
       </div>
     </section>`;
 }
@@ -370,7 +370,7 @@ export function privacyView() {
   return `
     ${flashHtml()}
     <div class="spread page-head">
-      ${backButtonHtml('#/settings')}
+      ${backButtonHtml('#/settings/account')}
       <h1>${escapeHtml(t('privacy.title'))}</h1>
     </div>
     <p class="lead">${escapeHtml(t('privacy.intro'))}</p>

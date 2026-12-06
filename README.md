@@ -12,7 +12,8 @@ dépenses (qui a payé quoi, qui rembourse qui), des tableaux d'**idées** (note
 et croquis au doigt). **Agenda** : les sondages qui
 cherchent un jour, puis ce qui vient, jour par jour, avec pour chaque
 événement sa liste et son compte. **Groupes** : vos groupes, leur page, entrer
-et inviter. **Réglages** : votre prénom, l'apparence, vos données, la version. Une page
+et inviter. **Réglages** : une liste courte (Mon profil, Compte, Apparence, Notifications,
+Langue, Données), chaque ligne ouvre sa page (`#/settings/look`…). Une page
 web, aucune dépendance, aucun build.
 
 <p>
@@ -154,7 +155,8 @@ web, aucune dépendance, aucun build.
   apparence au choix dans **Réglages → Apparence** : cinq styles (Hologramme,
   le style de l'app ; Classique, papier chaud et ambre ; Épuré, gris et plat ;
   Astronomie, un ciel de nuit — une carte du ciel en clair —, titres en
-  capitales d'atlas ; Saisons, aux couleurs de la saison du calendrier), huit
+  capitales d'atlas ; Saisons, aux couleurs de la saison du calendrier), sous « Couleur et fond »,
+  repliés tant qu'on n'y a rien choisi : huit
   couleurs, du rouge au rose (celle du style est l'une d'elles, cochée
   d'origine), un fond qui bouge — celui du style, des étoiles (avec la lune
   telle qu'elle est ce soir et une étoile filante de temps en temps), une
@@ -740,14 +742,14 @@ quelques mots.
 
 ## Remplir avec Claude
 
-*Réglages → Remplir avec Claude* copie un texte à coller dans une conversation
+*Réglages → Données → Remplir avec Claude* copie un texte à coller dans une conversation
 avec Claude (ou dans les instructions d'un projet). Claude répond ensuite à
 « une liste de courses pour la raclette » par un lien qui ouvre le formulaire
 **déjà rempli** — titre, lignes, personnes ; question et choix d'un sondage ;
 nom et monnaie d'un compte ; jour et heure d'un événement. Rien n'est créé avant
 d'avoir appuyé sur le bouton : un lien ne fait que proposer. Sur iPhone, un lien
 touché s'ouvre dans Safari, qui a son propre stockage : on le copie plutôt, et
-on le colle dans *Réglages → Ouvrir par un lien*, qui l'ouvre dans l'app.
+on le colle dans *Réglages → Données → Ouvrir par un lien*, qui l'ouvre dans l'app.
 
 Les adresses : `#/lists/new?titre=…&lignes=…&personnes=…`,
 `#/polls/new?question=…&choix=…`, `#/spends/new?titre=…&monnaie=EUR`,

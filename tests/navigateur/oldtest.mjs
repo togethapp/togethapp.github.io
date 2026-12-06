@@ -36,7 +36,7 @@ const state = await page.locator('#group-state').textContent();
 check('une base pas à jour ne fait entrer dans aucun groupe',
   !/Vous êtes dans|You are in/.test(state), state);
 
-await page.evaluate(() => { location.hash = '#/settings'; });
+await page.evaluate(() => { location.hash = '#/settings/data'; });
 await page.waitForSelector('#share-app');
 await page.click('#share-app');
 await page.waitForSelector('#share-make');
@@ -97,7 +97,7 @@ await member.selectOption('#preset', 'papayoo');
 for (const [i, n] of ['Alice', 'Bob', 'Claire'].entries()) await member.fill(`[data-name-index="${i}"]`, n);
 await member.click('#new-game button[type=submit]');
 await member.waitForSelector('#round-form');
-await member.evaluate(() => { location.hash = '#/settings'; });
+await member.evaluate(() => { location.hash = '#/settings/data'; });
 await member.waitForSelector('#share-app');
 await member.click('#share-app');
 await member.waitForSelector('#share-make');

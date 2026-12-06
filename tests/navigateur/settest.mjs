@@ -41,7 +41,7 @@ async function makeGame(page, name, scores) {
 
 const guest = await device('sans clé');
 await makeGame(guest, 'Sa partie', ['40', '60', '150']);
-await guest.evaluate(() => { location.hash = '#/settings'; });
+await guest.evaluate(() => { location.hash = '#/settings/data'; });
 await guest.waitForSelector('#share-app');
 await guest.click('#share-app');
 await guest.waitForSelector('#share-make');
@@ -65,7 +65,7 @@ await makeGame(mine, 'Mercredi', ['10', '20', '220']);
 await makeGame(mine, 'Jeudi', ['0', '30', '220']);
 check('trois parties', (await mine.locator('.game-card').count()) === 3);
 
-await mine.evaluate(() => { location.hash = '#/settings'; });
+await mine.evaluate(() => { location.hash = '#/settings/data'; });
 await mine.waitForSelector('#share-app');
 await mine.click('#share-app');
 await mine.waitForSelector('#share-make');
@@ -125,7 +125,7 @@ await other.waitForSelector('.app-bar');
 check('elles restent après rechargement', (await gamesOf(other)) === 3);
 
 // Le code se tape aussi avec des espaces, comme il se dit à voix haute.
-await mine.evaluate(() => { location.hash = '#/settings'; });
+await mine.evaluate(() => { location.hash = '#/settings/data'; });
 await mine.waitForSelector('#share-app');
 await mine.click('#share-app');
 await mine.waitForSelector('#share-make');
@@ -141,7 +141,7 @@ check('une sélection a son propre lot et son propre code',
 await mine.click('#export-close');
 
 const third = await device('app installée');
-await third.evaluate(() => { location.hash = '#/settings'; });
+await third.evaluate(() => { location.hash = '#/settings/data'; });
 await third.waitForSelector('#open-link');
 await third.click('#open-link');
 await third.fill('#link-text', `Tiens : ${someLink}`);
@@ -184,11 +184,11 @@ check('le bon code non plus, une fois bloqué',
 
 /* -------------------------------------------------------------- révocation --- */
 
-await mine.evaluate(() => { location.hash = '#/settings'; });
+await mine.evaluate(() => { location.hash = '#/settings/data'; });
 await mine.waitForSelector('#my-shares');
 check('mes partages sont mémorisés', (await mine.locator('#my-shares').textContent()).includes('2'),
   await mine.locator('#my-shares').textContent());
-await mine.evaluate(() => { location.hash = '#/settings'; });
+await mine.evaluate(() => { location.hash = '#/settings/data'; });
 await mine.waitForSelector('#my-shares');
 await mine.click('#my-shares');
 await mine.waitForSelector('.lot');

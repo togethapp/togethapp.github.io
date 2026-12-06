@@ -39,7 +39,7 @@ const pollId = await gui.evaluate(() => location.hash.split('/')[2]);
 await gui.waitForTimeout(800);
 
 // --- Réglages le rappelle, et l'export le porte
-await gui.click('[data-tab="settings"]').catch(() => gui.goto(`${PAGE}#/settings`));
+await gui.goto(`${PAGE}#/settings/data`);
 await gui.waitForSelector('#export');
 const hint = (await gui.locator('#organiser-backup').textContent().catch(() => '')).replace(/\s+/g, ' ');
 check('Réglages dit que le droit ne vit qu’ici, et comment le garder', /organisez 1 sondage/.test(hint) && /Exporter/.test(hint), hint);
@@ -59,7 +59,7 @@ await neuf.waitForSelector('.votes', { timeout: 15000 });
 check('sur le nouveau téléphone, sans sauvegarde, plus de clôture possible', (await neuf.locator('#poll-close').count()) === 0);
 
 // --- import de la sauvegarde
-await neuf.goto(`${PAGE}#/settings`); await neuf.waitForSelector('#import-file', { state: 'attached' });
+await neuf.goto(`${PAGE}#/settings/data`); await neuf.waitForSelector('#import-file', { state: 'attached' });
 await neuf.setInputFiles('#import-file', file);
 await neuf.waitForTimeout(800);
 const said = (await neuf.locator('#view').textContent()).replace(/\s+/g, ' ');
@@ -73,7 +73,7 @@ check('et la base accepte sa clôture : c’est bien le même organisateur', Boo
 
 // --- un fichier trafiqué n'écrase pas un secret déjà là
 const forged = { ...exported, organiser: { [pollId]: 'f'.repeat(32), autre: '<script>' } };
-await neuf.goto(`${PAGE}#/settings`); await neuf.waitForSelector('#import-file', { state: 'attached' });
+await neuf.goto(`${PAGE}#/settings/data`); await neuf.waitForSelector('#import-file', { state: 'attached' });
 await neuf.setInputFiles('#import-file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(forged)) });
 await neuf.waitForTimeout(500);
 const after = await neuf.evaluate(() => JSON.parse(localStorage.getItem('marque-points:prefs:v1')).organiser);

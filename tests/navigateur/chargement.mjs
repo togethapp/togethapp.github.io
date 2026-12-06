@@ -52,7 +52,7 @@ const fetched = (asked, name) => asked.some((path) => path.endsWith(`/dist/${nam
   await page.waitForSelector('#arcade-board', { timeout: 10000 });
   check('ouvrir un jeu charge l’arcade, et le jeu s’affiche', fetched(asked, 'arcade.js'));
 
-  await page.goto(`${B}#/settings`);
+  await page.goto(`${B}#/settings/lang`);
   await page.locator('[data-pick-lang="fr"]').click();
   await page.waitForFunction(() => document.querySelector('[data-tab="home"]')?.textContent.trim() === 'Accueil', null, { timeout: 10000 })
     .catch(() => {});

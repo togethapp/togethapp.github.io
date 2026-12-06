@@ -3295,7 +3295,7 @@ sans que rien ne le dise. Ce que l'app fait désormais d'elle-même :
   la copie gardée par le navigateur (GitHub Pages autorise dix minutes de
   conservation : c'était assez pour qu'une app tout juste ajoutée s'ouvre sur ce
   que Safari avait sous la main) ;
-- l'onglet **Réglages** affiche la **version** en bas, sous *Données*, avec un
+- l'onglet **Réglages** affiche la **version** dans sa page *Données*, avec un
   bouton **Chercher une mise à jour** qui dit ce qu'il a trouvé.
 
 La version se lit en deux morceaux, par exemple `v7 · ce24721c` : le premier
@@ -3308,7 +3308,7 @@ fichier du cache change avec elle.
 Si malgré cela une installation reste bloquée — c'est arrivé sur iOS avant ces
 garde-fous —, la sortie est mécanique :
 
-1. dans l'app, **Réglages → Chercher une mise à jour**, et attendez le
+1. dans l'app, **Réglages → Données → Chercher une mise à jour**, et attendez le
    rechargement ;
 2. sinon, ouvrez la page **dans Safari**, tirez vers le bas pour recharger, et
    vérifiez la version affichée ;

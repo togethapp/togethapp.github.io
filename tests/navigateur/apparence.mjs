@@ -39,8 +39,10 @@ const token = (name) => page.evaluate((n) => getComputedStyle(document.documentE
 const pressed = async (selector) => (await page.locator(selector).getAttribute('aria-pressed')) === 'true';
 const settle = () => page.waitForTimeout(150);
 
-await page.goto(`${B}#/settings`);
+await page.goto(`${B}#/settings/look`);
 await page.waitForSelector('[data-pick-look]');
+check('« Couleur et fond » replié tant que rien n’y est choisi', !(await page.locator('#look-more').evaluate((d) => d.open)));
+await page.evaluate(() => { document.querySelector('#look-more').open = true; });
 
 check('une section Apparence dans les réglages', /Apparence/.test(await page.locator('#view').textContent()));
 check('cinq styles, huit couleurs, cinq fonds, deux thèmes',
@@ -93,7 +95,7 @@ check('la barre du téléphone prend la couleur de la page',
 if (SHOTS) await page.screenshot({ path: `${SHOTS}/apparence-classique-clair-violet.png`, fullPage: true });
 
 // Après un rechargement : déjà là avant que l'app ne démarre.
-await page.goto(`${B}?n=2#/settings`, { waitUntil: 'commit' });
+await page.goto(`${B}?n=2#/settings/look`, { waitUntil: 'commit' });
 const early = await page.evaluate(() => new Promise((resolve) => {
   const read = () => ({ ...document.documentElement.dataset });
   if (document.readyState === 'loading') document.addEventListener('readystatechange', () => resolve(read()), { once: true });
@@ -101,6 +103,7 @@ const early = await page.evaluate(() => new Promise((resolve) => {
 }));
 check('après un rechargement, le choix est là d’emblée', early.look === 'classic' && early.accent === 'violet' && early.theme === 'light', JSON.stringify(early));
 await page.waitForSelector('[data-pick-look]');
+await page.evaluate(() => { document.querySelector('#look-more').open = true; });
 check('et les réglages le disent', await pressed('[data-pick-look="classic"]') && await pressed('[data-pick-accent="violet"]') && await pressed('[data-pick-theme="light"]'));
 
 // Nuit / clair n'est plus dans la barre du haut : un réglage, ici seulement.
@@ -119,8 +122,9 @@ if (SHOTS) {
   await page.goto(`${B}#/list/${liste.id}`);
   await page.waitForSelector('.lines');
   await page.screenshot({ path: `${SHOTS}/apparence-epure-liste.png` });
-  await page.goto(`${B}#/settings`);
+  await page.goto(`${B}#/settings/look`);
   await page.waitForSelector('[data-pick-look]');
+  await page.evaluate(() => { document.querySelector('#look-more').open = true; });
 }
 
 await page.click('[data-pick-accent="red"]');
@@ -170,7 +174,7 @@ await page.click('[data-pick-decor="confetti"]');
 await settle();
 check('des confettis plutôt que la saison', (await root()).decor === 'confetti' && /decor-fall/.test((await decorOf()).moving),
   JSON.stringify(await decorOf()));
-await page.goto(`${B}?n=4#/settings`, { waitUntil: 'commit' });
+await page.goto(`${B}?n=4#/settings/look`, { waitUntil: 'commit' });
 const early2 = await page.evaluate(() => new Promise((resolve) => {
   const read = () => ({ ...document.documentElement.dataset });
   if (document.readyState === 'loading') document.addEventListener('readystatechange', () => resolve(read()), { once: true });
@@ -195,8 +199,9 @@ check('l’hologramme garde sa grille, sans rien qui bouge', !(await root()).dec
 const still = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-FR', reducedMotion: 'reduce' });
 const quiet = await still.newPage();
 await quiet.addInitScript(() => localStorage.setItem('marque-points:prefs:v1', JSON.stringify({ me: 'Gui', look: 'astro' })));
-await quiet.goto(`${B}#/settings`);
+await quiet.goto(`${B}#/settings/look`);
 await quiet.waitForSelector('[data-pick-look]');
+await quiet.evaluate(() => { document.querySelector('#look-more').open = true; });
 const sky = await quiet.locator('.decor').evaluate((n) => ({
   shown: getComputedStyle(n).display !== 'none',
   moving: getComputedStyle(n, '::before').animationName,
@@ -208,8 +213,9 @@ await still.close();
 
 // Un autre onglet de l'app change le style : celui-ci suit, sans rechargement.
 const other = await context.newPage();
-await other.goto(`${B}#/settings`);
+await other.goto(`${B}#/settings/look`);
 await other.waitForSelector('[data-pick-look]');
+await other.evaluate(() => { document.querySelector('#look-more').open = true; });
 await other.click('[data-pick-look="classic"]');
 await page.waitForTimeout(400);
 check('un autre onglet change le style : celui-ci suit', (await root()).look === 'classic', JSON.stringify(await root()));
@@ -220,7 +226,7 @@ await other.close();
 // Rechargé en clair : la barre du téléphone a la bonne couleur dès l'en-tête.
 await page.click('[data-pick-theme="light"]');
 await settle();
-await page.goto(`${B}?n=3#/settings`, { waitUntil: 'commit' });
+await page.goto(`${B}?n=3#/settings/look`, { waitUntil: 'commit' });
 const bar = await page.evaluate(() => new Promise((resolve) => {
   const read = () => document.querySelector('meta[name="theme-color"]')?.getAttribute('content');
   if (document.readyState === 'loading') document.addEventListener('readystatechange', () => resolve(read()), { once: true });
@@ -231,9 +237,12 @@ await page.waitForSelector('[data-pick-theme]');
 await page.click('[data-pick-theme="dark"]');
 await settle();
 
-// En anglais, les mêmes choix — la langue se choisit juste au-dessus.
+// En anglais, les mêmes choix — la langue a sa propre page dans Réglages.
+await page.evaluate(() => { location.hash = '#/settings/lang'; });
 await page.click('[data-pick-lang="en"]');
 await settle();
+await page.evaluate(() => { location.hash = '#/settings/look'; });
+await page.waitForSelector('[data-pick-look]');
 check('en anglais', /Appearance/.test(await page.locator('#view').textContent()) && /Hologram/.test(await page.locator('#view').textContent())
   && /Astronomy/.test(await page.locator('#view').textContent()) && /Background/.test(await page.locator('#view').textContent()));
 

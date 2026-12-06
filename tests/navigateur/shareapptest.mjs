@@ -14,7 +14,7 @@ await p1.addInitScript(() => {
   navigator.share = async (data) => { window.__shared = data; };
 });
 await p1.goto(APP);
-await p1.evaluate(() => { location.hash = '#/settings'; });
+await p1.evaluate(() => { location.hash = '#/settings/data'; });
 await p1.waitForSelector('#share-app');
 await p1.click('#share-app');
 await p1.waitForTimeout(200);
@@ -44,7 +44,7 @@ const ctx2 = await browser.newContext();
 const p2 = await ctx2.newPage();
 p2.on('pageerror', (e) => errors.push(String(e)));
 await p2.addInitScript(() => { try { delete Navigator.prototype.share; } catch {} });
-await p2.goto('http://localhost:8099/dist/marque-points.html#/settings');
+await p2.goto('http://localhost:8099/dist/marque-points.html#/settings/data');
 await p2.waitForSelector('#share-app');
 await p2.click('#share-app');
 await p2.waitForSelector('#export-dialog[open]');
@@ -55,7 +55,9 @@ const hintEn = await p2.locator('#export-hint').textContent();
 check('le texte explique ce que reçoit la personne (en anglais ici)',
   hintEn.includes('their own games'), hintEn);
 await p2.click('#export-close');
+await p2.evaluate(() => { location.hash = '#/settings/lang'; });
 await p2.click('[data-pick-lang="fr"]');
+await p2.evaluate(() => { location.hash = '#/settings/data'; });
 await p2.click('#share-app');
 await p2.waitForSelector('#export-dialog[open]');
 const hintFr = await p2.locator('#export-hint').textContent();

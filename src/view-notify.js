@@ -157,6 +157,11 @@ function problemHtml() {
       ${problem.detail ? `<p class="muted small">${escapeHtml(t('notify.detail', { detail: problem.detail }))}</p>` : ''}`;
 }
 
+/** Réglages' line for this page: on or off, here. */
+export function notifySummary() {
+  return t(isOn() ? 'settings.notifyOn' : 'settings.notifyOff');
+}
+
 /** The settings section. */
 export function notifyHtml() {
   if (!state.remote) return '';
