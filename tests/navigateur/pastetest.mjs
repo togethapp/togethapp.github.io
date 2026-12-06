@@ -19,7 +19,7 @@ const ids = await a.locator('[data-score]').evaluateAll((e) => e.map((x) => x.da
 for (const [i, v] of ['40', '60', '150'].entries()) await a.fill(`[data-score="${ids[i]}"]`, v);
 await a.click('#round-form button[type=submit]');
 await a.waitForSelector('table.scores');
-await a.evaluate(() => { location.hash = '#/settings'; });
+await a.evaluate(() => { location.hash = '#/settings/data'; });
 await a.waitForSelector('#export');
 await a.click('#export');
 let exported = null;
@@ -39,7 +39,7 @@ await b.goto('http://localhost:8099/');
 await b.waitForSelector('.app-bar');
 check('B part de zéro', (await b.locator('.game-card').count()) === 0);
 
-await b.evaluate(() => { location.hash = '#/settings'; });
+await b.evaluate(() => { location.hash = '#/settings/data'; });
 await b.waitForSelector('#import-paste');
 await b.click('#import-paste');
 await b.waitForSelector('#paste-text');
@@ -57,7 +57,7 @@ check('et ses scores', /150/.test(await b.locator('table.scores tbody tr').textC
 
 // importer deux fois ne duplique pas
 await b.evaluate(() => { location.hash = '#/games'; });
-await b.evaluate(() => { location.hash = '#/settings'; });
+await b.evaluate(() => { location.hash = '#/settings/data'; });
 await b.waitForSelector('#import-paste');
 await b.click('#import-paste');
 await b.fill('#paste-text', exported);
@@ -72,7 +72,7 @@ const gamesOfB = async () => {
 check('importer deux fois ne duplique rien', (await gamesOfB()) === 1, String(await gamesOfB()));
 
 // un texte invalide est refusé proprement
-await b.evaluate(() => { location.hash = '#/settings'; });
+await b.evaluate(() => { location.hash = '#/settings/data'; });
 await b.waitForSelector('#import-paste');
 await b.click('#import-paste');
 await b.fill('#paste-text', 'ceci n’est pas du JSON');

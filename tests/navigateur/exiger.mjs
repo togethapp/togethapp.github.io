@@ -35,7 +35,7 @@ async function device(label, prefs) {
   return page;
 }
 async function signIn(page, email) {
-  await page.goto(`${B}#/settings`);
+  await page.goto(`${B}#/settings/account`);
   await page.reload();
   await page.waitForSelector('#account-email');
   await page.fill('#account-email', email);

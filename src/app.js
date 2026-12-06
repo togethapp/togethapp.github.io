@@ -368,6 +368,9 @@ const FLASH_KEPT = 4000;
 
 /* ----------------------------------------------------------------- router --- */
 
+/** The pages of Réglages, in the order its list shows them: #/settings/<part>. */
+export const SETTINGS_PARTS = ['profile', 'account', 'look', 'notify', 'lang', 'data'];
+
 export function route() {
   return routeOf(location.hash);
 }
@@ -397,7 +400,10 @@ function routeOf(address) {
   // One group, everything in it: #/group/<id>, from the overview.
   if (name === 'group' && param) return { name: 'group', id: decodeSegment(param) };
   if (name === 'groups') return { name: 'groups' };
-  if (name === 'settings' || name === 'reglages') return { name: 'settings' };
+  // Réglages is a short list; each line opens its own page: #/settings/look.
+  if (name === 'settings' || name === 'reglages') {
+    return SETTINGS_PARTS.includes(param) ? { name: 'settings', part: param } : { name: 'settings' };
+  }
   if (name === 'privacy' || name === 'confidentialite') return { name: 'privacy' };
   // What the words find, the words in the address: #/search/<words>.
   if (name === 'search' || name === 'recherche') return { name: 'search', words: param ? decodeSegment(param) : '' };
@@ -905,7 +911,7 @@ function bindChrome() {
   });
   document.getElementById('create')?.addEventListener('click', openCreateMenu);
   document.getElementById('search-open')?.addEventListener('click', () => navigate('#/search'));
-  document.getElementById('profile-open')?.addEventListener('click', () => navigate('#/settings'));
+  document.getElementById('profile-open')?.addEventListener('click', () => navigate('#/settings/profile'));
 
   // "Bring me what the others have done", on every screen: pulling the page
   // down presses this hidden button (swipe.js), which says when it is done.
@@ -1086,7 +1092,7 @@ function paintProfile() {
     face.dataset.initial = name ? Array.from(name)[0].toUpperCase() : '';
     face.style.setProperty('--face', name ? `var(--night-${faceColour(name)})` : 'var(--surface-alt)');
   }
-  const here = route().name === 'settings';
+  const here = route().part === 'profile';
   if (here) button.setAttribute('aria-current', 'page');
   else button.removeAttribute('aria-current');
 }
@@ -1414,7 +1420,7 @@ function draw() {
     bindOverview();
   } else if (current.name === 'settings') {
     stopWatching();
-    view.innerHTML = settingsView();
+    view.innerHTML = settingsView(current.part);
     bindOverview();
     bindAccount();
     bindNotify();
@@ -1907,12 +1913,14 @@ function onHashChange() {
  * coming back slides back, and moving between two of them crossfades.
  */
 const TOP_SCREENS = ['home', 'overview', 'agenda', 'groups', 'settings', 'lists', 'polls', 'spends', 'ideas', 'search', 'stats'];
-let shownScreen = route().name;
+/** A screen's name for the slide: a page of Réglages sits under the list. */
+const screenOf = (at) => (at.name === 'settings' && at.part ? 'settings-part' : at.name);
+let shownScreen = screenOf(route());
 
 /** Draw the new screen, sliding it in where the browser can and motion is welcome. */
 function renderMoving() {
   const before = shownScreen;
-  const after = route().name;
+  const after = screenOf(route());
   shownScreen = after;
   // A browser driven by a test acts within the slide, when the browser hands
   // taps to nothing: tests see the screens as they are (tests/navigateur/

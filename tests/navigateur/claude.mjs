@@ -48,7 +48,7 @@ check('un événement : le nom, le jour, l’heure',
   && (await page.inputValue('#event-hour')) === '19:30');
 
 /* ---- 3. ce qu'on donne à Claude, et le lien collé ----------------------------- */
-await page.goto(`${PAGE}?n=5#/settings`);
+await page.goto(`${PAGE}?n=5#/settings/data`);
 await page.click('#claude-guide');
 await page.waitForSelector('#export-dialog[open]');
 const guide = await page.inputValue('#export-text');

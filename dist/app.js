@@ -13137,7 +13137,7 @@ return `
     <section class="banner banner--warn stack stack--tight account-needed">
       <p class="small">${escapeHtml(t('account.needed', { names: closed.map((group) => group.name).join(', '), count: closed.length }))}</p>
       <div class="row">
-        <button type="button" class="button button--small button--primary" data-goto="#/settings">${escapeHtml(t(account() ? 'account.sync' : 'install.signIn'))}</button>
+        <button type="button" class="button button--small button--primary" data-goto="#/settings/account">${escapeHtml(t(account() ? 'account.sync' : 'install.signIn'))}</button>
       </div>
     </section>`;
 }
@@ -13151,7 +13151,7 @@ const contact = String(CONTACT || '').trim();
 return `
     ${flashHtml()}
     <div class="spread page-head">
-      ${backButtonHtml('#/settings')}
+      ${backButtonHtml('#/settings/account')}
       <h1>${escapeHtml(t('privacy.title'))}</h1>
     </div>
     <p class="lead">${escapeHtml(t('privacy.intro'))}</p>
@@ -13250,7 +13250,7 @@ return `
       <p class="small">${escapeHtml(t(kind === 'ios' ? 'install.reminderIos' : 'install.reminderAndroid'))}</p>
       <div class="row">
         <button type="button" class="button button--small" data-install-how="${kind}">${escapeHtml(t('install.how'))}</button>
-        <button type="button" class="button button--small button--ghost" data-goto="#/settings">${escapeHtml(t('install.signIn'))}</button>
+        <button type="button" class="button button--small button--ghost" data-goto="#/settings/account">${escapeHtml(t('install.signIn'))}</button>
         <button type="button" class="button button--small button--ghost" data-install-later>${escapeHtml(t('install.later'))}</button>
       </div>
     </section>`;
@@ -13372,6 +13372,7 @@ const decor = chosenDecor();
 const shown = shownDecor();
 const season = skySeason();
 const dark = lookIsDark();
+const more = moreOpen || Boolean(accent || decor);
 const chip = (kind, value, label, on) => `
     <button type="button" class="chip ${on ? 'chip--on' : ''}" data-pick-${kind}="${escapeHtml(value)}"
             aria-pressed="${on ? 'true' : 'false'}">${escapeHtml(label)}</button>`;
@@ -13396,24 +13397,36 @@ return `
         <div class="row row--chips" role="group" aria-label="${escapeHtml(t('look.style'))}">
           ${LOOKS.map((value) => chip('look', value, t(`look.${value}`), look === value)).join('')}
         </div>
-        <span class="muted small">${escapeHtml(t('look.colour'))}</span>
-        <div class="row row--chips tints" role="group" aria-label="${escapeHtml(t('look.colour'))}">
-          ${LOOK_ACCENTS.map(dot).join('')}
-        </div>
-        <span class="muted small" id="look-colour-name">${escapeHtml(name(tint))}</span>
-        <span class="muted small">${escapeHtml(t('look.decor'))}</span>
-        <div class="row row--chips" role="group" aria-label="${escapeHtml(t('look.decor'))}">
-          ${['', ...LOOK_DECORS].map((value) => chip('decor', value, t(`look.decor.${value || 'own'}`), decor === value)).join('')}
-        </div>
-        ${about ? `<span class="muted small" id="look-decor-about">${escapeHtml(about)}</span>` : ''}
         <span class="muted small">${escapeHtml(t('look.theme'))}</span>
         <div class="row row--chips" role="group" aria-label="${escapeHtml(t('look.theme'))}">
           ${chip('theme', 'dark', t('look.night'), dark)}
           ${chip('theme', 'light', t('look.light'), !dark)}
         </div>
+        <details class="look-more" id="look-more" ${more ? 'open' : ''}>
+          <summary>${escapeHtml(t('look.more'))}</summary>
+          <div class="stack stack--tight">
+            <span class="muted small">${escapeHtml(t('look.colour'))}</span>
+            <div class="row row--chips tints" role="group" aria-label="${escapeHtml(t('look.colour'))}">
+              ${LOOK_ACCENTS.map(dot).join('')}
+            </div>
+            <span class="muted small" id="look-colour-name">${escapeHtml(name(tint))}</span>
+            <span class="muted small">${escapeHtml(t('look.decor'))}</span>
+            <div class="row row--chips" role="group" aria-label="${escapeHtml(t('look.decor'))}">
+              ${['', ...LOOK_DECORS].map((value) => chip('decor', value, t(`look.decor.${value || 'own'}`), decor === value)).join('')}
+            </div>
+            ${about ? `<span class="muted small" id="look-decor-about">${escapeHtml(about)}</span>` : ''}
+          </div>
+        </details>
         <p class="muted small">${escapeHtml(t('look.hint'))}</p>
       </div>
     </section>`;
+}
+let moreOpen = false;
+function lookSummary() {
+return `${t(`look.${chosenLook()}`)} · ${t(lookIsDark() ? 'look.night' : 'look.light')}`;
+}
+function languageSummary() {
+return LANGUAGE_NAMES[getLanguage()] || '';
 }
 function pickLook(change) {
 state.prefs = { ...state.prefs, ...change };
@@ -13422,6 +13435,9 @@ applyLook();
 render();
 }
 function bindLook(view) {
+view.querySelector('#look-more')?.addEventListener('toggle', (event) => {
+moreOpen = event.currentTarget.open;
+});
 view.querySelectorAll('[data-pick-look]').forEach((button) => {
 button.addEventListener('click', () => {
 const look = button.dataset.pickLook;
@@ -14459,15 +14475,51 @@ myName() ? '' : meHtml()
     ${byGroupHtml()}
     ${groupsHtml()}`;
 }
-function settingsView() {
+function settingsView(part) {
+const pages = settingsPages();
+const page = pages.find((one) => one.part === part);
+if (!page) {
+return `
+      ${flashHtml()}
+      <nav class="settings-list" aria-label="${escapeHtml(t('tab.settings'))}">
+        ${pages
+.map(
+(one) => `
+              <a class="settings-row" href="#/settings/${one.part}" data-settings-part="${one.part}">
+                <span class="settings-row__text">
+                  <span class="settings-row__title">${escapeHtml(one.title)}</span>
+                  ${one.value ? `<span class="settings-row__value muted small">${escapeHtml(one.value)}</span>` : ''}
+                </span>
+                <svg class="settings-row__go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>
+              </a>`,
+)
+.join('')}
+      </nav>`;
+}
 return `
     ${flashHtml()}
-    ${meHtml()}
-    ${accountHtml()}
-    ${languageHtml()}
-    ${lookHtml()}
-    ${notifyHtml()}
-    ${dataHtml()}`;
+    <div class="spread page-head">
+      ${backButtonHtml('#/settings')}
+      <h1>${escapeHtml(page.title)}</h1>
+    </div>
+    <div class="settings-page">${page.html()}</div>`;
+}
+function settingsPages() {
+const name = myName();
+const session = state.remote ? account() : null;
+return [
+{ part: 'profile', title: t('me.title'), value: name || t('settings.noName'), html: meHtml },
+state.remote && {
+part: 'account',
+title: t('account.title'),
+value: session ? session.email : t('settings.noAccount'),
+html: accountHtml,
+},
+{ part: 'look', title: t('look.title'), value: lookSummary(), html: lookHtml },
+state.remote && { part: 'notify', title: t('notify.title'), value: notifySummary(), html: notifyHtml },
+{ part: 'lang', title: t('lang.title'), value: languageSummary(), html: languageHtml },
+{ part: 'data', title: t('home.data'), value: t('settings.dataValue'), html: dataHtml },
+].filter(Boolean);
 }
 function dataHtml() {
 return `
@@ -15652,6 +15704,9 @@ return `
       <p class="banner banner--warn" id="notify-problem">${escapeHtml(t(reason || PROBLEMS.failed))}</p>
       ${problem.detail ? `<p class="muted small">${escapeHtml(t('notify.detail', { detail: problem.detail }))}</p>` : ''}`;
 }
+function notifySummary() {
+return t(isOn() ? 'settings.notifyOn' : 'settings.notifyOff');
+}
 function notifyHtml() {
 if (!state.remote) return '';
 const can = support();
@@ -16381,6 +16436,7 @@ return;
 location.reload();
 }
 const FLASH_KEPT = 4000;
+const SETTINGS_PARTS = ['profile', 'account', 'look', 'notify', 'lang', 'data'];
 function route() {
 return routeOf(location.hash);
 }
@@ -16399,7 +16455,9 @@ return { name: 'person', who: personFrom(param) };
 }
 if (name === 'group' && param) return { name: 'group', id: decodeSegment(param) };
 if (name === 'groups') return { name: 'groups' };
-if (name === 'settings' || name === 'reglages') return { name: 'settings' };
+if (name === 'settings' || name === 'reglages') {
+return SETTINGS_PARTS.includes(param) ? { name: 'settings', part: param } : { name: 'settings' };
+}
 if (name === 'privacy' || name === 'confidentialite') return { name: 'privacy' };
 if (name === 'search' || name === 'recherche') return { name: 'search', words: param ? decodeSegment(param) : '' };
 if (name === 'new') return { name: 'new' };
@@ -16761,7 +16819,7 @@ target.focus();
 });
 document.getElementById('create')?.addEventListener('click', openCreateMenu);
 document.getElementById('search-open')?.addEventListener('click', () => navigate('#/search'));
-document.getElementById('profile-open')?.addEventListener('click', () => navigate('#/settings'));
+document.getElementById('profile-open')?.addEventListener('click', () => navigate('#/settings/profile'));
 document.getElementById('sync').addEventListener('click', async (event) => {
 const button = event.currentTarget;
 if (button.disabled) return;
@@ -16888,7 +16946,7 @@ if (face) {
 face.dataset.initial = name ? Array.from(name)[0].toUpperCase() : '';
 face.style.setProperty('--face', name ? `var(--night-${faceColour(name)})` : 'var(--surface-alt)');
 }
-const here = route().name === 'settings';
+const here = route().part === 'profile';
 if (here) button.setAttribute('aria-current', 'page');
 else button.removeAttribute('aria-current');
 }
@@ -17180,7 +17238,7 @@ view.innerHTML = privacyView();
 bindOverview();
 } else if (current.name === 'settings') {
 stopWatching();
-view.innerHTML = settingsView();
+view.innerHTML = settingsView(current.part);
 bindOverview();
 bindAccount();
 bindNotify();
@@ -17525,10 +17583,11 @@ commitPendingDelete();
 renderMoving();
 }
 const TOP_SCREENS = ['home', 'overview', 'agenda', 'groups', 'settings', 'lists', 'polls', 'spends', 'ideas', 'search', 'stats'];
-let shownScreen = route().name;
+const screenOf = (at) => (at.name === 'settings' && at.part ? 'settings-part' : at.name);
+let shownScreen = screenOf(route());
 function renderMoving() {
 const before = shownScreen;
-const after = route().name;
+const after = screenOf(route());
 shownScreen = after;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.webdriver;
 if (!document.startViewTransition || still || before === after || isBusy()) {

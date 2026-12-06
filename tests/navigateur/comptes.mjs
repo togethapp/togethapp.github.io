@@ -29,7 +29,7 @@ const prefsOf = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('m
 const codeFor = async (email) => (await (await fetch(`${BASE}/__code?email=${encodeURIComponent(email)}`)).json()).code;
 
 async function signIn(page) {
-  await page.goto(`${B}#/settings`);
+  await page.goto(`${B}#/settings/account`);
   await page.reload();
   await page.waitForSelector('#account-email');
   await page.fill('#account-email', EMAIL);
@@ -53,7 +53,7 @@ await gui.waitForFunction(() => /^#\/poll\//.test(location.hash));
 const poll = (await gui.evaluate(() => location.hash)).split('/')[2];
 await gui.waitForTimeout(1200);
 
-await gui.goto(`${B}#/settings`);
+await gui.goto(`${B}#/settings/account`);
 await gui.waitForSelector('#account');
 check('les réglages proposent un compte, facultatif', /Compte[\s\S]*Facultatif/.test(await gui.locator('#account').textContent()));
 await gui.fill('#account-email', 'pas-une-adresse');
@@ -118,7 +118,7 @@ check('coupé, il sort du groupe — et le compte ne l’y ramène pas', ((await
 /* --- 3. se déconnecter partout ------------------------------------------- */
 
 const session = await neuf.evaluate(() => JSON.parse(localStorage.getItem('marque-points:account:v1') || 'null'));
-await neuf.goto(`${B}#/settings`);
+await neuf.goto(`${B}#/settings/account`);
 await neuf.waitForSelector('#account-out-all');
 await neuf.click('#account-out-all');
 await neuf.click('.dialog--ask [data-answer="yes"]');
@@ -137,14 +137,14 @@ check('et les sessions du compte ne se renouvellent plus, ailleurs non plus', re
 await gui.evaluate(() => localStorage.removeItem('marque-points:account:v1'));
 await signIn(gui);
 
-await gui.goto(`${B}#/settings`);
+await gui.goto(`${B}#/settings/account`);
 await gui.waitForSelector('#account-delete');
 await gui.click('#account [data-goto="#/confidentialite"]');
 await gui.waitForFunction(() => /Confidentialité/.test(document.querySelector('#view h1')?.textContent || ''));
 const page = await gui.locator('#view').textContent();
 check('la page de confidentialité dit ce qui est gardé et comment l’effacer',
   /Sur votre appareil/.test(page) && /Si vous créez un compte/.test(page) && /Supprimer mon compte/.test(page) && /CNIL/.test(page));
-await gui.goto(`${B}#/settings`);
+await gui.goto(`${B}#/settings/account`);
 await gui.waitForSelector('#account-delete');
 await gui.click('#account-delete');
 await gui.click('.dialog--ask [data-answer="yes"]');

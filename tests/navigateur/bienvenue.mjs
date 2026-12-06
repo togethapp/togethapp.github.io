@@ -53,7 +53,7 @@ await page.waitForSelector('#spend-text');
 check('« Noter une dépense » le rouvre', (await page.locator('#add-spend').count()) === 1);
 
 // Le prénom, pas demandé à la bienvenue, se donne dans Réglages.
-await page.goto('http://localhost:8099/dist/marque-points.html#/settings');
+await page.goto('http://localhost:8099/dist/marque-points.html#/settings/profile');
 await page.fill('#me-name', 'Gui');
 await page.click('#me-save');
 await page.waitForTimeout(300);

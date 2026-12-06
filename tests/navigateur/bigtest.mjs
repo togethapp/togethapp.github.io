@@ -12,7 +12,7 @@ page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error' && !/TUNNEL|ERR_|404/.test(m.text())) errors.push(m.text()); });
 await page.goto('http://localhost:8099/dist/marque-points.html');
 await page.evaluate(() => localStorage.clear());
-await page.goto('http://localhost:8099/dist/marque-points.html#/settings');
+await page.goto('http://localhost:8099/dist/marque-points.html#/settings/lang');
 // L'autre langue, choisie dans les réglages.
 await page.click('[data-pick-lang]:not([aria-pressed="true"])');
 
@@ -94,7 +94,7 @@ check('la recherche filtre par joueur', (await page.locator('.game-card').count(
 await page.fill('#search', '');
 
 // --- QR réellement scannable (le partage de l'app vit dans Réglages)
-await page.evaluate(() => { location.hash = '#/settings'; });
+await page.evaluate(() => { location.hash = '#/settings/data'; });
 await page.waitForSelector('#share-app');
 await page.click('#share-app');
 // Le bouton ouvre d'abord le choix : app seule, avec toutes les parties, ou une sélection.

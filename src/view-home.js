@@ -21,7 +21,7 @@ import { gameStatus } from './scoring.js';
 import { balances, showAmount, spendCurrency, spendTotal } from './spends.js';
 import { sameName } from './stats.js';
 import {
-  accountHtml, accountNeededHtml, accountOfferHtml, accountToken, leaveWithAccount, syncAccount,
+  account, accountHtml, accountNeededHtml, accountOfferHtml, accountToken, leaveWithAccount, syncAccount,
 } from './view-account.js';
 import { openActivityDialog, openActivityPicker, unblockedHtml } from './view-flows.js';
 import { groupNewsCount, groupNewsHtml } from './view-news.js';
@@ -39,9 +39,9 @@ import { laterPart } from './later.js';
 import { boardCardHtml } from './view-ideas.js';
 import { installReminderHtml } from './view-install.js';
 import { askInvitationShape, groupNamed, showCalendar, showMyLink, showsGate } from './view-join.js';
-import { notifyHtml } from './view-notify.js';
+import { notifyHtml, notifySummary } from './view-notify.js';
 import { listCardHtml, listTitle } from './view-lists.js';
-import { languageHtml, lookHtml } from './view-look.js';
+import { languageHtml, languageSummary, lookHtml, lookSummary } from './view-look.js';
 import { getPoll, heldCounts, pollCardHtml, pollTitle } from './view-polls.js';
 import { eventCardHtml, money, myBalance, spendCardHtml, spendTitle } from './view-spends.js';
 
@@ -1283,15 +1283,60 @@ export function groupsView() {
 }
 
 /** The app's own settings: who this device is, and its data. */
-export function settingsView() {
+/**
+ * Réglages: a short list, one line a page, as phones' own settings do. Each
+ * line says where it stands (the name, signed in or not, the style…), so the
+ * list alone answers most questions. A page alone has its back arrow and its
+ * title; the section inside keeps its own ids, which the tests and the
+ * account's links reach.
+ */
+export function settingsView(part) {
+  const pages = settingsPages();
+  const page = pages.find((one) => one.part === part);
+  if (!page) {
+    return `
+      ${flashHtml()}
+      <nav class="settings-list" aria-label="${escapeHtml(t('tab.settings'))}">
+        ${pages
+          .map(
+            (one) => `
+              <a class="settings-row" href="#/settings/${one.part}" data-settings-part="${one.part}">
+                <span class="settings-row__text">
+                  <span class="settings-row__title">${escapeHtml(one.title)}</span>
+                  ${one.value ? `<span class="settings-row__value muted small">${escapeHtml(one.value)}</span>` : ''}
+                </span>
+                <svg class="settings-row__go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>
+              </a>`,
+          )
+          .join('')}
+      </nav>`;
+  }
   return `
     ${flashHtml()}
-    ${meHtml()}
-    ${accountHtml()}
-    ${languageHtml()}
-    ${lookHtml()}
-    ${notifyHtml()}
-    ${dataHtml()}`;
+    <div class="spread page-head">
+      ${backButtonHtml('#/settings')}
+      <h1>${escapeHtml(page.title)}</h1>
+    </div>
+    <div class="settings-page">${page.html()}</div>`;
+}
+
+/** The pages there are on this device: no account nor notifications without a shared base. */
+function settingsPages() {
+  const name = myName();
+  const session = state.remote ? account() : null;
+  return [
+    { part: 'profile', title: t('me.title'), value: name || t('settings.noName'), html: meHtml },
+    state.remote && {
+      part: 'account',
+      title: t('account.title'),
+      value: session ? session.email : t('settings.noAccount'),
+      html: accountHtml,
+    },
+    { part: 'look', title: t('look.title'), value: lookSummary(), html: lookHtml },
+    state.remote && { part: 'notify', title: t('notify.title'), value: notifySummary(), html: notifyHtml },
+    { part: 'lang', title: t('lang.title'), value: languageSummary(), html: languageHtml },
+    { part: 'data', title: t('home.data'), value: t('settings.dataValue'), html: dataHtml },
+  ].filter(Boolean);
 }
 
 function dataHtml() {

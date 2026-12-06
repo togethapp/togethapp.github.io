@@ -74,7 +74,7 @@ check('et la porte revient d’elle-même quand le réseau revient',
 
 /* --- 3. un message lu ne suit pas sur l'écran suivant --------------------- */
 
-const banners = await device('bannière', { hash: '#/settings' });
+const banners = await device('bannière', { hash: '#/settings/profile' });
 await banners.fill('#me-name', 'Guillaume');
 await banners.click('#me-save');
 await banners.waitForSelector('.banner');
@@ -169,7 +169,7 @@ await tabA.fill('#group-code', other.code);
 await tabA.click('#group-join');
 await tabA.waitForSelector('[data-check]', { timeout: 15000 });
 // (Nuit / clair n'est plus dans la barre du haut : par les Réglages, sans recharger l'onglet.)
-await tabB.evaluate(() => { location.hash = '#/settings'; });
+await tabB.evaluate(() => { location.hash = '#/settings/look'; });
 await tabB.waitForSelector('[data-pick-theme="light"]');
 await tabB.click('[data-pick-theme="light"]');
 await tabB.waitForTimeout(600);

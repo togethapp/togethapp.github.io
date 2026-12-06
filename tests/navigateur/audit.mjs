@@ -76,6 +76,7 @@ const routesOf = (docs) => [
   ...TABS,
   `#/list/${docs.list.id}`, `#/poll/${docs.poll.id}`, `#/poll/${docs.event.id}`, `#/spend/${docs.spend.id}`,
   `#/game/${docs.game.id}`, `#/idea/${docs.board.id}`, '#/group/grp_famille', '#/person/Alice', '#/stats', '#/confidentialite',
+  '#/settings/profile', '#/settings/account', '#/settings/look', '#/settings/notify', '#/settings/lang', '#/settings/data',
   '#/lists/new', '#/polls/new', '#/agenda/new', '#/spends/new', '#/new', '#/ideas/new',
   '#/search', '#/search/la', '#/arcade/glouton', '#/arcade/snake',
 ];

@@ -96,6 +96,7 @@ const after = await her.evaluate(() => JSON.parse(localStorage.getItem('marque-p
 check('avec une clé à elle', typeof after.groups[0].key === 'string' && after.groups[0].key !== 'la-cle-famille');
 check('et plus de demande en attente', !(after.pendings || []).length);
 await her.click('[data-tab="settings"]');
+await her.click('[data-settings-part="profile"]');
 await her.waitForSelector('#me-name');
 check('le champ Moi, dans Réglages, montre son prénom', (await her.inputValue('#me-name')) === 'Alice');
 
@@ -165,6 +166,7 @@ check('et récupère au lieu de dépenser l’invitation',
 /* --- le prénom se change à la main -------------------------------------- */
 
 await again.click('[data-tab="settings"]');
+await again.click('[data-settings-part="profile"]');
 await again.waitForSelector('#me-name');
 await again.fill('#me-name', 'Guillaume');
 await again.click('#me-save');
@@ -176,6 +178,7 @@ check('le prénom se change depuis Réglages',
 
 const pasted = await device('collé');
 await pasted.click('[data-tab="settings"]');
+await pasted.click('[data-settings-part="data"]');
 await pasted.click('#open-link');
 await pasted.waitForSelector('dialog[open] #link-text');
 await pasted.fill('#link-text', `Coucou ${link} à tout de suite`);
@@ -267,6 +270,7 @@ check('un groupe retenu sans nom n’efface pas la page',
 
 const dotted = await device('point final');
 await dotted.click('[data-tab="settings"]');
+await dotted.click('[data-settings-part="data"]');
 await dotted.click('#open-link');
 await dotted.waitForSelector('dialog[open] #link-text');
 await dotted.fill('#link-text', `Voici le lien : ${link}.`);
