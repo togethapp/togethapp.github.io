@@ -10,7 +10,7 @@
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
     <meta name="app-version" content="v17" />
-    <meta name="app-build" content="081d126d" />
+    <meta name="app-build" content="92641573" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -3587,6 +3587,9 @@ body.playing .view { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px
    tabs (data-nav, set by renderMoving in app.js). */
 @media (prefers-reduced-motion: no-preference) {
   #view { view-transition-name: page; }
+  /* A transition name makes #view its own layer, which would keep the 3D view,
+     full screen, under the bars, its own exit button hidden behind them. */
+  body.holo-open #view { view-transition-name: none; }
   /* A tap during the slide reaches the new page rather than nothing. */
   ::view-transition { pointer-events: none; }
   ::view-transition-old(root),

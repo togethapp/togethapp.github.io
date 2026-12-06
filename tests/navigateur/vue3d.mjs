@@ -180,6 +180,13 @@ check('le plein écran couvre l’écran', full.x === 0 && full.y === 0 && full.
 check('la page dessous ne défile plus', (await page.evaluate(() => getComputedStyle(document.body).overflow)) === 'hidden');
 check('la légende des couleurs y est', await page.locator('.holo__legend').isVisible());
 check('le bouton dit comment en sortir', (await page.locator('#holo-full').getAttribute('aria-label')) === 'Quitter le plein écran');
+// The bars of the app must not cover the 3D view, nor its exit button.
+const onTop = await page.evaluate(() => {
+  const box = document.querySelector('#holo-full').getBoundingClientRect();
+  const hit = (x, y) => document.querySelector('#holo').contains(document.elementFromPoint(x, y));
+  return hit(box.x + box.width / 2, box.y + box.height / 2) && hit(195, 5) && hit(195, innerHeight - 5);
+});
+check('rien ne couvre la vue ni son bouton de sortie', onTop);
 if (SHOTS) await page.screenshot({ path: `${SHOTS}/vue3d-plein-ecran.png` });
 const zoomA = await page.locator('#holo-canvas').screenshot();
 await page.mouse.move(195, 350);
