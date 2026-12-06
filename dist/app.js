@@ -13546,7 +13546,8 @@ return shown.size ? '' : `<p class="muted small">${escapeHtml(t('overview.nothin
 return `<div class="game-list">${lines
 .map(
 (line) => `
-        <button type="button" class="game-card" data-goto="${escapeHtml(line.goto)}">
+        <button type="button" class="game-card${kindMarkHtml(line.goto) ? ' game-card--marked' : ''}" data-goto="${escapeHtml(line.goto)}">
+          ${kindMarkHtml(line.goto)}
           <span class="game-card__title">${escapeHtml(line.title)}</span>
           <span class="game-card__meta">${escapeHtml(line.meta)}</span>
         </button>`,
@@ -14415,7 +14416,8 @@ return { items };
 }
 function forYouHtml({ items, noName }) {
 const rows = items.map((item) => `
-    <button type="button" class="game-card" data-goto="${escapeHtml(item.goto)}">
+    <button type="button" class="game-card${kindMarkHtml(item.goto) ? ' game-card--marked' : ''}" data-goto="${escapeHtml(item.goto)}">
+      ${kindMarkHtml(item.goto)}
       <span class="game-card__title">
         ${escapeHtml(item.title)}
         ${item.late ? `<span class="pill pill--late">${escapeHtml(item.late)}</span>` : ''}
@@ -16525,6 +16527,12 @@ ideas: '<path d="M24 40c-4-3.2-7-7.6-7-13a15 15 0 0 1 30 0c0 5.4-3 9.8-7 13v5H24
 agenda: '<rect x="10" y="14" width="44" height="40" rx="6"/><path d="M10 25h44M22 9v9M42 9v9"/>'
 + '<path d="M32 31l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
 };
+const KIND_OF_ROUTE = { list: 'lists', poll: 'polls', spend: 'spends', game: 'games', board: 'ideas' };
+function kindMarkHtml(goto) {
+const kind = KIND_OF_ROUTE[(/^#\/([a-z]+)\//.exec(goto || '') || [])[1]];
+if (!kind) return '';
+return `<svg class="kind-mark kind-mark--${kind}" viewBox="0 0 64 64" aria-hidden="true">${HINT_ART[kind]}</svg>`;
+}
 function hintHtml(art, text) {
 return `
     <div class="hint">
