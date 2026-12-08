@@ -12,7 +12,7 @@ import {
 } from './view-bits.js';
 import { escapeHtml, everything, formatDate, gameTitle, whenText } from './format.js';
 import { navigate, route } from './routes.js';
-import { dayNow, groupCounts, inGroup, isLive, isOver, peopleIn, personFile, topEventOf, upcomingEvents } from './dashboard.js';
+import { dayNow, groupCounts, inGroup, isActivity, isLive, isOver, peopleIn, personFile, topEventOf, upcomingEvents } from './dashboard.js';
 import { getLanguage, t } from './i18n.js';
 import { agendaFor, eventName } from './ics.js';
 import { progress } from './lists.js';
@@ -814,9 +814,12 @@ export function groupView(group) {
   const today = dayNow();
   const byDay = (a, b) => a.date.localeCompare(b.date) || String(a.at || '').localeCompare(String(b.at || ''));
   const recent = (a, b) => b.updatedAt - a.updatedAt;
-  const events = ours(state.polls).filter((poll) => poll.date && lastDay(poll) >= today).sort(byDay);
+  const activities = ours(state.polls).filter((poll) => isActivity(poll, state.polls));
+  const events = ours(state.polls)
+    .filter((poll) => poll.date && lastDay(poll) >= today && !activities.includes(poll))
+    .sort(byDay);
   const polls = ours(state.polls)
-    .filter((poll) => !isEvent(poll) && !poll.closedAt && !events.includes(poll))
+    .filter((poll) => !isEvent(poll) && !poll.closedAt && !events.includes(poll) && !activities.includes(poll))
     .sort(recent);
   const lists = ours(state.lists).filter((list) => progress(list).left > 0).sort(recent);
   const games = ours(state.games).filter((game) => !gameStatus(game).finished).sort(recent);

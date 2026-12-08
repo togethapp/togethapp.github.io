@@ -6,11 +6,11 @@
     <!-- Only the app's own scripts run: its files, and the script below named
          by its hash. Written by tools/bundle.js; first, since it only covers
          what comes after it. -->
-    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-zmOxWxllqScjJ47K9YIsThamJXWwjvZv/dpQwZFvgwI=' 'sha256-8pKdjHnxBpfOoT/LYRD2I30UwTC+Kt6XgYsOAbCTTp8='; object-src 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-zmOxWxllqScjJ47K9YIsThamJXWwjvZv/dpQwZFvgwI=' 'sha256-2dfOgcxmYZell++PZLK472BrEDbnNzp9p4lk5GH01yg='; object-src 'none'; base-uri 'none'" />
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
     <meta name="app-version" content="v18" />
-    <meta name="app-build" content="fb525308" />
+    <meta name="app-build" content="8692ff10" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -15293,7 +15293,7 @@ return `
 function agendaView() {
 const today = dayNow();
 const byDay = (a, b) => a.date.localeCompare(b.date) || String(a.at || '').localeCompare(String(b.at || ''));
-const dated = shownDocs(state.polls).filter((poll) => isLive(poll) && poll.date);
+const dated = shownDocs(state.polls).filter((poll) => isLive(poll) && poll.date && !isActivity(poll, state.polls));
 const coming = dated.filter((poll) => lastDay(poll) >= today).sort(byDay);
 const past = dated.filter((poll) => lastDay(poll) < today).sort(byDay).reverse();
 const deciding = shownDocs(state.polls)
@@ -15321,7 +15321,7 @@ coming.length
 ? `<div class="game-list">${coming.map(swipeable(eventCardHtml, isOrganiser)).join('')}</div>`
 : hintHtml('agenda', t('events.none'))
 }
-      ${hiddenByGroupHtml(state.polls.filter((poll) => poll.date))}
+      ${hiddenByGroupHtml(state.polls.filter((poll) => poll.date && !isActivity(poll, state.polls)))}
     </section>
     ${coming.length && coming.length + deciding.length <= 2 ? hintHtml('agenda', t('hint.agenda')) : ''}
 
@@ -22171,9 +22171,12 @@ const ours = (documents) => documents.filter((document_) => isLive(document_) &&
 const today = dayNow();
 const byDay = (a, b) => a.date.localeCompare(b.date) || String(a.at || '').localeCompare(String(b.at || ''));
 const recent = (a, b) => b.updatedAt - a.updatedAt;
-const events = ours(state.polls).filter((poll) => poll.date && lastDay(poll) >= today).sort(byDay);
+const activities = ours(state.polls).filter((poll) => isActivity(poll, state.polls));
+const events = ours(state.polls)
+.filter((poll) => poll.date && lastDay(poll) >= today && !activities.includes(poll))
+.sort(byDay);
 const polls = ours(state.polls)
-.filter((poll) => !isEvent(poll) && !poll.closedAt && !events.includes(poll))
+.filter((poll) => !isEvent(poll) && !poll.closedAt && !events.includes(poll) && !activities.includes(poll))
 .sort(recent);
 const lists = ours(state.lists).filter((list) => progress(list).left > 0).sort(recent);
 const games = ours(state.games).filter((game) => !gameStatus(game).finished).sort(recent);
