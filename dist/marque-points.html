@@ -6,11 +6,11 @@
     <!-- Only the app's own scripts run: its files, and the script below named
          by its hash. Written by tools/bundle.js; first, since it only covers
          what comes after it. -->
-    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-zmOxWxllqScjJ47K9YIsThamJXWwjvZv/dpQwZFvgwI=' 'sha256-GG6q0GqOcvt4e1g2ZU3Fec0F4nN4YxrSfSbCDVdqbyE='; object-src 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-zmOxWxllqScjJ47K9YIsThamJXWwjvZv/dpQwZFvgwI=' 'sha256-8pKdjHnxBpfOoT/LYRD2I30UwTC+Kt6XgYsOAbCTTp8='; object-src 'none'; base-uri 'none'" />
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
     <meta name="app-version" content="v18" />
-    <meta name="app-build" content="c37d74e9" />
+    <meta name="app-build" content="fb525308" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -21938,7 +21938,7 @@ function groupBoardHtml(group, manage = '') {
 const counts = groupCounts(state, group.id);
 const fresh = groupNewsCount(group);
 return `
-    <div class="card group-card stack stack--tight">
+    <div class="card group-card group stack stack--tight">
       <div class="spread">
         <button type="button" class="group-link" data-goto="#/group/${escapeHtml(encodeURIComponent(group.id))}">
           <strong>${escapeHtml(group.name)}</strong>

@@ -13010,7 +13010,7 @@ function groupBoardHtml(group, manage = '') {
 const counts = groupCounts(state, group.id);
 const fresh = groupNewsCount(group);
 return `
-    <div class="card group-card stack stack--tight">
+    <div class="card group-card group stack stack--tight">
       <div class="spread">
         <button type="button" class="group-link" data-goto="#/group/${escapeHtml(encodeURIComponent(group.id))}">
           <strong>${escapeHtml(group.name)}</strong>
