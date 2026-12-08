@@ -12,8 +12,10 @@ dépenses (qui a payé quoi, qui rembourse qui), des tableaux d'**idées** (note
 et croquis au doigt). **Agenda** : les sondages qui
 cherchent un jour, puis ce qui vient, jour par jour, avec pour chaque
 événement sa liste et son compte. **Groupes** : vos groupes, leur page, entrer
-et inviter. **Réglages** : une liste courte (Mon profil, Compte, Apparence, Notifications,
-Langue, Données), chaque ligne ouvre sa page (`#/settings/look`…). Une page
+et inviter. **Réglages** : une liste courte en deux cartes (Mon profil, Compte ; Apparence,
+Notifications, Langue, Données), chaque ligne avec son icône ouvre sa page
+(`#/settings/look`…), la version de l'app en pied. *Données* range ses boutons en
+cartes : Sauvegarde, Ouvrir ce qu'on vous a envoyé, Faire découvrir l'app. Une page
 web, aucune dépendance, aucun build.
 
 <p>
@@ -83,7 +85,7 @@ web, aucune dépendance, aucun build.
 - **Elle se met à jour toute seule, et le dit.** L'app demande à chaque retour au
   premier plan s'il existe une version plus récente et se recharge une fois quand
   c'est le cas ; chaque fichier est revalidé plutôt que pris dans le cache du
-  navigateur. La version est affichée dans Réglages, sous *Données*, avec un
+  navigateur. La version est affichée au pied des Réglages et sous *Données*, avec un
   bouton pour chercher une mise à jour — parce qu'une app posée sur un écran
   d'accueil est reprise, jamais rechargée, et peut rester bloquée sans rien dire.
 - **Ce qui est poussé ailleurs arrive ici tout seul** : en ouvrant l'app et

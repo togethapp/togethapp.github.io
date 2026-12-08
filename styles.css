@@ -3845,6 +3845,7 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
  * line names the page and says where it stands; the page has its own title,
  * so the section's own heading inside it would say the same thing twice.
  */
+.settings-lists { display: grid; gap: 18px; }
 .settings-list {
   display: grid;
   border: 1px solid var(--border);
@@ -3868,6 +3869,26 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .settings-row__text { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .settings-row__title { font-weight: 600; }
 .settings-row__value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-row .kind-mark { flex: none; width: 34px; height: 34px; padding: 7px; border-radius: 10px; }
+.face--row { flex: none; width: 34px; height: 34px; border: 0; font-size: 0.95rem; }
+.kind-mark--set-profile { --kind: var(--accent); }
+.kind-mark--set-account { --kind: var(--accent-blue); }
+.kind-mark--set-look { --kind: var(--accent-pink); }
+.kind-mark--set-notify { --kind: var(--accent-amber); }
+.kind-mark--set-lang { --kind: var(--accent-green); }
+.kind-mark--set-data { --kind: var(--accent-violet); }
+.settings-foot { text-align: center; margin-top: 18px; }
+/* Appearance, notifications and language: their few controls in a pane, like
+   the profile and the account beside them. */
+.settings-page--panel > .section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px;
+}
+.data-card h2 { font-size: 1.05rem; }
+.data-version { align-items: center; flex-wrap: wrap; }
 .settings-row__go { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .settings-page > .section { margin-top: 0; }
 .settings-page > .section > .section__head:first-child,
