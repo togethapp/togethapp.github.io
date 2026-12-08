@@ -8,7 +8,7 @@
 import { appVersion, flash, render, state, view } from './app.js';
 import { isBusy } from './watch.js';
 import {
-  countsText, flashHtml, forEventText, gameCardHtml, groupChipsHtml, kindsHtml, backButtonHtml, faceHtml, kindMarkHtml,
+  countsText, flashHtml, forEventText, gameCardHtml, groupChipsHtml, kindsHtml, backButtonHtml, faceHtml, kindMarkHtml, kindIconHtml,
 } from './view-bits.js';
 import { escapeHtml, everything, formatDate, gameTitle, whenText } from './format.js';
 import { navigate, route } from './routes.js';
@@ -895,6 +895,33 @@ export function openCreateMenu() {
   else openPlainMenu();
 }
 
+/**
+ * One thing to make, in the menu: the mark of its kind — the one its cards
+ * carry on Home — its name, and in a few words what it is for.
+ */
+const CREATE_ROWS = {
+  '#/lists/new': ['lists', 'lists.new', 'create.listHint'],
+  '#/polls/new': ['polls', 'polls.new', 'create.pollHint'],
+  '#/agenda/new': ['agenda', 'events.new', 'create.eventHint'],
+  activity: ['activity', 'activity.new', 'create.activityHint'],
+  '#/new': ['games', 'action.newGame', 'create.gameHint'],
+  '#/spends/new': ['spends', 'spends.new', 'create.spendHint'],
+  '#/ideas/new': ['ideas', 'ideas.new', 'create.ideasHint'],
+};
+
+function createRowHtml(goto) {
+  const [kind, name, hint] = CREATE_ROWS[goto];
+  const hook = goto === 'activity' ? 'data-create-activity' : `data-create="${goto}"`;
+  return `
+    <button type="button" class="news-row" ${hook}>
+      ${kindIconHtml(kind)}
+      <span class="news-row__text">
+        <span class="news-row__title">${escapeHtml(t(name))}</span>
+        <span class="news-row__meta">${escapeHtml(t(hint))}</span>
+      </span>
+    </button>`;
+}
+
 function openPlainMenu() {
   const here = route();
   const dialog = makeDialog();
@@ -904,8 +931,6 @@ function openPlainMenu() {
   let chosen = start.linkOnly ? LINK_ONLY : start.group?.id || '';
   const asks = Boolean(state.remote && groups().length);
 
-  const choice = (goto, label) => `
-    <button type="button" class="button button--block" data-create="${goto}">+ ${escapeHtml(label)}</button>`;
   const chip = (id, label) => `
     <button type="button" class="chip ${chosen === id ? 'chip--on' : ''}"
             data-create-into="${escapeHtml(id)}" aria-pressed="${chosen === id ? 'true' : 'false'}">
@@ -926,14 +951,14 @@ function openPlainMenu() {
              </div>`
           : ''
       }
-      <div class="create-menu">
-        ${choice('#/lists/new', t('lists.new'))}
-        ${choice('#/polls/new', t('polls.new'))}
-        ${choice('#/agenda/new', t('events.new'))}
-        <button type="button" class="button button--block" data-create-activity>+ ${escapeHtml(t('activity.new'))}</button>
-        ${choice('#/new', t('action.newGame'))}
-        ${choice('#/spends/new', t('spends.new'))}
-        ${choice('#/ideas/new', t('ideas.new'))}
+      <div class="create-menu news-list">
+        ${createRowHtml('#/lists/new')}
+        ${createRowHtml('#/polls/new')}
+        ${createRowHtml('#/agenda/new')}
+        ${createRowHtml('activity')}
+        ${createRowHtml('#/new')}
+        ${createRowHtml('#/spends/new')}
+        ${createRowHtml('#/ideas/new')}
       </div>
       <div class="row">
         <button type="button" class="button button--ghost" data-create-close>${escapeHtml(t('action.cancel'))}</button>
@@ -973,19 +998,17 @@ function openPlainMenu() {
 export function openEventMenu(poll) {
   const dialog = makeDialog();
   const name = eventName(poll) || pollTitle(poll);
-  const choice = (goto, label) => `
-    <button type="button" class="button button--block" data-create="${goto}">+ ${escapeHtml(label)}</button>`;
   dialog.innerHTML = `
     <div class="stack">
       <h2>${escapeHtml(t('event.addTo', { name }))}</h2>
       <p class="muted small">${escapeHtml(t('event.addToHint'))}</p>
-      <div class="create-menu">
-        <button type="button" class="button button--block" data-create-activity>+ ${escapeHtml(t('activity.new'))}</button>
-        ${choice('#/lists/new', t('lists.new'))}
-        ${choice('#/polls/new', t('polls.new'))}
-        ${choice('#/new', t('action.newGame'))}
-        ${choice('#/spends/new', t('spends.new'))}
-        ${choice('#/ideas/new', t('ideas.new'))}
+      <div class="create-menu news-list">
+        ${createRowHtml('activity')}
+        ${createRowHtml('#/lists/new')}
+        ${createRowHtml('#/polls/new')}
+        ${createRowHtml('#/new')}
+        ${createRowHtml('#/spends/new')}
+        ${createRowHtml('#/ideas/new')}
       </div>
       <div class="row">
         <button type="button" class="button button--ghost" data-create-close>${escapeHtml(t('action.cancel'))}</button>

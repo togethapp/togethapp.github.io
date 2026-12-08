@@ -1429,9 +1429,14 @@ input[type='time']::-webkit-date-and-time-value { text-align: left; }
   display: grid;
   gap: 12px;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  /* A field with a hint under it must not push its neighbour's down. */
+  align-items: start;
 }
 
-.hint { color: var(--muted); font-size: 0.78rem; font-weight: 400; }
+/* A word under a field (not `.hint`: that is the framed help with a drawing). */
+.field-hint { color: var(--muted); font-size: 0.78rem; font-weight: 400; }
+/* The heading of a group of chips or fields, read like a field's own label. */
+.field-label { font-size: 0.85rem; font-weight: 550; }
 
 /* ------------------------------------------------------------ game cards --- */
 .game-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
@@ -1731,6 +1736,8 @@ table.scores .meta-cell { color: var(--muted); }
 .score-row input { text-align: right; font-variant-numeric: tabular-nums; }
 /* A name is read from the left, like every other name field in the app. */
 .score-row input[data-name-index] { text-align: left; font-variant-numeric: normal; }
+/* A player's name and the cross that takes it off: the name gets the room. */
+.score-row--name { grid-template-columns: 1fr auto; }
 
 .sum-line {
   display: flex;
@@ -2625,9 +2632,12 @@ body:not(.solo) .view {
   .tabs__new { width: 54px; height: 54px; margin-top: -24px; }
 }
 
-/* The "+" menu: what can be made, one big button each. */
-.create-menu { display: grid; gap: 8px; }
-.create-menu .button { justify-content: flex-start; text-align: left; }
+/* The "+" menu: what can be made, one row each — the mark of its kind (as on
+   Home's cards), its name, what it is for — in one list, like the news. */
+.create-menu .news-row { min-height: 60px; }
+.create-menu .news-row .kind-mark { width: 38px; height: 38px; }
+.kind-mark--agenda { --kind: var(--accent); }
+.kind-mark--activity { --kind: var(--accent-amber); }
 
 /* ---------------------------------------------------------------- dialog --- */
 .dialog {

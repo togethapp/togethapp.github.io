@@ -343,7 +343,7 @@ const known = fixed.length ? fixed : [...new Set([isTeam ? '' : myName(), ...rec
 const nameRows = names
 .map(
 (value, index) => `
-        <div class="score-row">
+        <div class="score-row score-row--name">
           <input type="text" data-name-index="${index}" ${known.length ? 'list="known-names"' : ''} value="${escapeHtml(value)}"
                  placeholder="${escapeHtml(t(isTeam ? 'new.teamName' : 'new.playerName', { n: index + 1 }))}"
                  aria-label="${escapeHtml(t(isTeam ? 'new.teamName' : 'new.playerName', { n: index + 1 }))}" />
@@ -382,6 +382,8 @@ return `<optgroup label="${escapeHtml(t(`group.${group}`))}">${games
         ${escapeHtml(t('new.customName'))}
         <input type="text" id="game-name" value="${escapeHtml(state.newName || '')}" placeholder="${escapeHtml(presetLabel(preset))}" />
       </label>
+
+      ${willBeInHtml()}
 
       <div class="stack">
         <h2 class="h3">${escapeHtml(t(isTeam ? 'new.teams' : 'new.players'))}</h2>
@@ -431,7 +433,7 @@ config.endMode === 'rounds'
           <label>
             ${escapeHtml(t('new.roundSum'))}
             <input type="number" id="round-sum" step="1" value="${config.roundSum ?? ''}" />
-            <span class="hint">${escapeHtml(t('new.roundSumHint'))}</span>
+            <span class="field-hint">${escapeHtml(t('new.roundSumHint'))}</span>
           </label>
         </div>
         <label class="checkbox">
@@ -440,7 +442,6 @@ config.endMode === 'rounds'
         </label>
       </div>
 
-      ${willBeInHtml()}
       <button type="submit" class="button button--primary button--block">${escapeHtml(t('new.start'))}</button>
     </form>`;
 }

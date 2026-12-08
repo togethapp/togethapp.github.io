@@ -20,7 +20,7 @@ import { ask, makeDialog, showCopyDialog } from './view-share.js';
 import {
   askGroup, bindData, groups, hiddenByGroupHtml, inGroupHtml, keyFor, landing, myName, organise,
   organiserSecret, resetGroupChoice, shownDocs, willBeInHtml, isOrganiser,
-  removeEverywhere, rosterPickHtml, bindRosterPick, peopleForNew, rosterFor, myNameFor,
+  removeEverywhere, peopleFieldsHtml, bindRosterPick, peopleForNew, rosterFor, myNameFor,
 } from './view-groups.js';
 import { recentNames } from './model.js';
 import { sameName } from './stats.js';
@@ -244,6 +244,8 @@ export function newEventView() {
                value="${escapeHtml(state.newEventName)}" required />
       </label>
 
+      ${willBeInHtml({ events: false })}
+
       <div class="row">
         <label>
           ${escapeHtml(t('events.day'))}
@@ -259,35 +261,7 @@ export function newEventView() {
         <input type="date" id="event-until" value="${escapeHtml(state.newEventUntil)}" />
       </label>
 
-      ${rosterPickHtml(state.newEventPeople, t('events.peopleHint')) || `
-      <div class="stack stack--tight">
-        <span class="muted small">${escapeHtml(t('events.peopleHint'))}</span>
-        ${state.newEventPeople
-          .map(
-            (name, index) => `
-              <input type="text" data-person-index="${index}" value="${escapeHtml(name)}"
-                     placeholder="${escapeHtml(t('lists.person', { n: index + 1 }))}"
-                     aria-label="${escapeHtml(t('lists.person', { n: index + 1 }))}" />`,
-          )
-          .join('')}
-        <div class="row">
-          <button type="button" class="button button--small" id="add-person">+ ${escapeHtml(t('lists.addPerson'))}</button>
-          ${
-            state.newEventPeople.length > 1
-              ? `<button type="button" class="button button--small button--ghost" id="drop-person">− ${escapeHtml(t('lists.dropPerson'))}</button>`
-              : ''
-          }
-        </div>
-        ${
-          suggestions.length
-            ? `<div class="row">${suggestions
-                .map((name) => `<button type="button" class="chip" data-suggest="${escapeHtml(name)}">${escapeHtml(name)}</button>`)
-                .join('')}</div>`
-            : ''
-        }
-      </div>`}
-
-      ${willBeInHtml({ events: false })}
+      ${peopleFieldsHtml(state.newEventPeople, t('events.peopleHint'), suggestions)}
 
       <button type="submit" class="button button--primary button--block">${escapeHtml(t('events.create'))}</button>
     </form>`;
@@ -391,6 +365,8 @@ export function newSpendView() {
                value="${escapeHtml(state.newSpendName)}" required />
       </label>
 
+      ${willBeInHtml()}
+
       <label>
         ${escapeHtml(t('spends.currency'))}
         <select id="spend-currency">
@@ -398,35 +374,7 @@ export function newSpendView() {
         </select>
       </label>
 
-      ${rosterPickHtml(state.newSpendPeople, t('spends.peopleHint')) || `
-      <div class="stack stack--tight">
-        <span class="muted small">${escapeHtml(t('spends.peopleHint'))}</span>
-        ${state.newSpendPeople
-          .map(
-            (name, index) => `
-              <input type="text" data-person-index="${index}" value="${escapeHtml(name)}"
-                     placeholder="${escapeHtml(t('lists.person', { n: index + 1 }))}"
-                     aria-label="${escapeHtml(t('lists.person', { n: index + 1 }))}" />`,
-          )
-          .join('')}
-        <div class="row">
-          <button type="button" class="button button--small" id="add-person">+ ${escapeHtml(t('lists.addPerson'))}</button>
-          ${
-            state.newSpendPeople.length > 1
-              ? `<button type="button" class="button button--small button--ghost" id="drop-person">− ${escapeHtml(t('lists.dropPerson'))}</button>`
-              : ''
-          }
-        </div>
-        ${
-          suggestions.length
-            ? `<div class="row">${suggestions
-                .map((name) => `<button type="button" class="chip" data-suggest="${escapeHtml(name)}">${escapeHtml(name)}</button>`)
-                .join('')}</div>`
-            : ''
-        }
-      </div>`}
-
-      ${willBeInHtml()}
+      ${peopleFieldsHtml(state.newSpendPeople, t('spends.peopleHint'), suggestions)}
 
       <button type="submit" class="button button--primary button--block">${escapeHtml(t('spends.create'))}</button>
     </form>`;

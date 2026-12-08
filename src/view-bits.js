@@ -125,6 +125,8 @@ const HINT_ART = {
     + '<path d="M25 51h14M28 56h8M32 4v3M9 27H6M58 27h-3M15 11l2 2M49 11l-2 2"/>',
   agenda: '<rect x="10" y="14" width="44" height="40" rx="6"/><path d="M10 25h44M22 9v9M42 9v9"/>'
     + '<path d="M32 31l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
+  // An activity: a target, what the day aims at.
+  activity: '<circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="12"/><circle cx="32" cy="32" r="3" class="hint__fill"/>',
 };
 
 /**
@@ -137,7 +139,11 @@ const KIND_OF_ROUTE = { list: 'lists', poll: 'polls', spend: 'spends', game: 'ga
 
 export function kindMarkHtml(goto) {
   const kind = KIND_OF_ROUTE[(/^#\/([a-z]+)\//.exec(goto || '') || [])[1]];
-  if (!kind) return '';
+  return kind ? kindIconHtml(kind) : '';
+}
+
+/** The mark of a kind named outright: `lists`, `polls`, `agenda`, `activity`… */
+export function kindIconHtml(kind) {
   return `<svg class="kind-mark kind-mark--${kind}" viewBox="0 0 64 64" aria-hidden="true">${HINT_ART[kind]}</svg>`;
 }
 

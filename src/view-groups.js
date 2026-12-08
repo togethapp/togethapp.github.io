@@ -412,7 +412,7 @@ export function rosterPickHtml(names, hint) {
   const on = new Set(peopleForNew(names).map(sameName));
   return `
     <div class="stack stack--tight" data-roster-pick>
-      <span class="muted small">${escapeHtml(hint)}</span>
+      <span class="field-label">${escapeHtml(hint)}</span>
       <div class="row row--chips" role="group" aria-label="${escapeHtml(t('roster.title'))}">
         ${roster
           .map((name) => `
@@ -430,8 +430,42 @@ export function rosterPickHtml(names, hint) {
 }
 
 /**
+ * Who a new document is between: the group's list to tick where it fixes its
+ * first names, else fields to fill in, with names already met as chips.
+ */
+export function peopleFieldsHtml(names, hint, suggestions) {
+  return rosterPickHtml(names, hint) || `
+    <div class="stack stack--tight">
+      <span class="field-label">${escapeHtml(hint)}</span>
+      ${names
+        .map(
+          (name, index) => `
+            <input type="text" data-person-index="${index}" value="${escapeHtml(name)}"
+                   placeholder="${escapeHtml(t('lists.person', { n: index + 1 }))}"
+                   aria-label="${escapeHtml(t('lists.person', { n: index + 1 }))}" />`,
+        )
+        .join('')}
+      <div class="row">
+        <button type="button" class="button button--small" id="add-person">+ ${escapeHtml(t('lists.addPerson'))}</button>
+        ${
+          names.length > 1
+            ? `<button type="button" class="button button--small button--ghost" id="drop-person">− ${escapeHtml(t('lists.dropPerson'))}</button>`
+            : ''
+        }
+      </div>
+      ${
+        suggestions.length
+          ? `<div class="row">${suggestions
+              .map((name) => `<button type="button" class="chip" data-suggest="${escapeHtml(name)}">${escapeHtml(name)}</button>`)
+              .join('')}</div>`
+          : ''
+      }
+    </div>`;
+}
+
+/**
  * Make the ticked list work: `read()` gives the form's names, `write(names)`
- * keeps them. A group or an event chosen further down the form may change
+ * keeps them. A group or an event chosen above in the form may change
  * whose list this is: the form is then told (« rosterchange ») and redraws.
  */
 export function bindRosterPick(root, read, write) {
@@ -473,7 +507,7 @@ function groupChoiceHtml() {
   const note = linkOnly ? t('groups.linkOnlyHint') : group ? '' : t('groups.willBeInNone');
   return `
     <div class="stack stack--tight">
-      <span class="muted small">${escapeHtml(t('groups.willGoIn'))}</span>
+      <span class="field-label">${escapeHtml(t('groups.willGoIn'))}</span>
       <div class="row row--chips" role="group" aria-label="${escapeHtml(t('groups.willGoIn'))}">
         ${groupsByName().map((item) => chip(item.id, item.name)).join('')}
         ${chip(LINK_ONLY, t('groups.linkOnly'))}
@@ -496,7 +530,7 @@ function eventChoiceHtml() {
     </button>`;
   return `
     <div class="stack stack--tight">
-      <span class="muted small">${escapeHtml(t('event.forWhich'))}</span>
+      <span class="field-label">${escapeHtml(t('event.forWhich'))}</span>
       <div class="row row--chips" role="group" aria-label="${escapeHtml(t('event.forWhich'))}">
         ${chip('', t('event.none'))}
         ${coming.map((poll) => chip(poll.id, `${eventName(poll) || poll.question} · ${formatDay(poll.date)}`)).join('')}

@@ -21,7 +21,7 @@ import { sameName } from './stats.js';
 import {
   hiddenByGroupHtml, inGroupHtml, keyFor, landing, myName, organiserSecret, resetGroupChoice,
   shownDocs, startSharing, willBeInHtml,
-  removeEverywhere, rosterPickHtml, bindRosterPick, peopleForNew, rosterFor, myNameFor,
+  removeEverywhere, peopleFieldsHtml, bindRosterPick, peopleForNew, rosterFor, myNameFor,
 } from './view-groups.js';
 import { listFlowsHtml } from './view-flows.js';
 import { money } from './view-spends.js';
@@ -179,40 +179,15 @@ export function newListView() {
                value="${escapeHtml(state.newListName)}" required />
       </label>
 
-      ${rosterPickHtml(state.newListPeople, t('lists.peopleHint')) || `
-      <div class="stack stack--tight">
-        <span class="muted small">${escapeHtml(t('lists.peopleHint'))}</span>
-        ${state.newListPeople
-          .map(
-            (name, index) => `
-              <input type="text" data-person-index="${index}" value="${escapeHtml(name)}"
-                     placeholder="${escapeHtml(t('lists.person', { n: index + 1 }))}"
-                     aria-label="${escapeHtml(t('lists.person', { n: index + 1 }))}" />`,
-          )
-          .join('')}
-        <div class="row">
-          <button type="button" class="button button--small" id="add-person">+ ${escapeHtml(t('lists.addPerson'))}</button>
-          ${
-            state.newListPeople.length > 1
-              ? `<button type="button" class="button button--small button--ghost" id="drop-person">− ${escapeHtml(t('lists.dropPerson'))}</button>`
-              : ''
-          }
-        </div>
-        ${
-          suggestions.length
-            ? `<div class="row">${suggestions
-                .map((name) => `<button type="button" class="chip" data-suggest="${escapeHtml(name)}">${escapeHtml(name)}</button>`)
-                .join('')}</div>`
-            : ''
-        }
-      </div>`}
+      ${willBeInHtml()}
+
+      ${peopleFieldsHtml(state.newListPeople, t('lists.peopleHint'), suggestions)}
 
       <label>
         ${escapeHtml(t('lists.firstLines'))}
         <textarea id="list-lines" rows="5" placeholder="${escapeHtml(t('lists.firstLinesPlaceholder'))}">${escapeHtml(state.newListLines)}</textarea>
       </label>
 
-      ${willBeInHtml()}
       <button type="submit" class="button button--primary button--block">${escapeHtml(t('lists.create'))}</button>
     </form>`;
 }
