@@ -1318,7 +1318,6 @@ export const EN = {
   'game.rank': 'Rank',
   'game.newRound': 'Round {n}',
   'game.editRound': 'Edit round {n}',
-  'game.noRounds': 'No rounds yet. Add the first one below.',
   'game.sum': 'Entered total: {sum}',
   'game.sumExpected': 'Entered total: {sum} / {expected}',
   'game.note': 'Note (optional)',
@@ -1331,6 +1330,10 @@ export const EN = {
   'game.standings': 'Standings',
   'game.gap': '+{gap}',
   'game.perRound': 'Round by round',
+  'game.finalStandings': 'Final standings',
+  'game.over': 'over',
+  'game.addAnyway': 'Add a round anyway',
+  'game.tapToEdit': 'Tap a round to correct it.',
 
   'meta.papayooSuit': 'Papayoo (the 7 of…)',
   'meta.none': '—',

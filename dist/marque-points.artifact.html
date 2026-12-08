@@ -1690,6 +1690,16 @@ button.tile:hover { background: var(--accent-soft); border-color: color-mix(in s
 .standing__name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .standing__total { font-variant-numeric: tabular-nums; font-size: 1.1rem; font-weight: 700; }
 .standing__gap { color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+/* A game over: the winner crowned in its row, a word on who won above. */
+.standing--winner {
+  background: color-mix(in srgb, var(--good) 16%, var(--surface-alt));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--good) 45%, transparent);
+}
+.standing--winner .standing__rank { font-size: 1.1rem; line-height: 1; }
+.game-standings__win { margin: 0 0 10px; font-size: 1.05rem; font-weight: 700; color: var(--good); }
+.game-standings > .row { margin-top: 12px; }
+.game-standings > .row > .button { flex: 1 1 auto; }
+.game-more > .card { margin-top: 10px; }
 
 /* ----------------------------------------------------------------- table --- */
 .table-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
@@ -1761,11 +1771,6 @@ table.scores .meta-cell { color: var(--muted); }
   border: 1px solid var(--border);
   background: var(--surface-alt);
   font-size: 0.88rem;
-}
-
-.banner--win {
-  border-color: color-mix(in srgb, var(--good) 45%, var(--border));
-  background: color-mix(in srgb, var(--good) 12%, transparent);
 }
 
 .banner--warn {
@@ -5364,7 +5369,6 @@ const FR = {
 'game.rank': 'Rang',
 'game.newRound': 'Manche {n}',
 'game.editRound': 'Modifier la manche {n}',
-'game.noRounds': 'Aucune manche enregistrée. Ajoutez la première ci-dessous.',
 'game.sum': 'Total saisi : {sum}',
 'game.sumExpected': 'Total saisi : {sum} / {expected}',
 'game.note': 'Note (facultatif)',
@@ -5377,6 +5381,10 @@ const FR = {
 'game.standings': 'Classement',
 'game.gap': '+{gap}',
 'game.perRound': 'Détail des manches',
+'game.finalStandings': 'Classement final',
+'game.over': 'terminée',
+'game.addAnyway': 'Ajouter une manche quand même',
+'game.tapToEdit': 'Touchez une manche pour la corriger.',
 'meta.papayooSuit': 'Papayoo (le 7 de…)',
 'meta.none': '—',
 'error.notANumber': '{player} : score invalide.',
@@ -6723,7 +6731,6 @@ const EN = {
 'game.rank': 'Rank',
 'game.newRound': 'Round {n}',
 'game.editRound': 'Edit round {n}',
-'game.noRounds': 'No rounds yet. Add the first one below.',
 'game.sum': 'Entered total: {sum}',
 'game.sumExpected': 'Entered total: {sum} / {expected}',
 'game.note': 'Note (optional)',
@@ -6736,6 +6743,10 @@ const EN = {
 'game.standings': 'Standings',
 'game.gap': '+{gap}',
 'game.perRound': 'Round by round',
+'game.finalStandings': 'Final standings',
+'game.over': 'over',
+'game.addAnyway': 'Add a round anyway',
+'game.tapToEdit': 'Tap a round to correct it.',
 'meta.papayooSuit': 'Papayoo (the 7 of…)',
 'meta.none': '—',
 'error.notANumber': '{player}: invalid score.',
@@ -17117,6 +17128,8 @@ return `
 editing
 ? `<button type="button" class="button" id="cancel-edit">${escapeHtml(t('action.cancel'))}</button>
                <button type="button" class="button button--danger" id="delete-round">${escapeHtml(t('action.deleteRound'))}</button>`
+: game.rounds.length
+? `<button type="button" class="button button--ghost" id="undo">${escapeHtml(t('action.undo'))}</button>`
 : ''
 }
       </div>
@@ -17125,7 +17138,7 @@ editing
 function scoreTableHtml(game) {
 const preset = getPreset(game.presetId);
 const totalsById = totals(game);
-const metaLabel = preset?.meta ? t(preset.meta.labelKey) : null;
+const metaLabel = preset?.meta && game.rounds.some((round) => round.meta) ? t(preset.meta.labelKey) : null;
 const metaText = (round) =>
 preset?.meta ? preset.meta.options.find((o) => o.value === round.meta)?.label || '' : '';
 return `
@@ -17166,26 +17179,62 @@ return `
 function gameView(game) {
 const status = gameStatus(game);
 const preset = getPreset(game.presetId);
-const winnerBanner = status.finished && status.winners.length
-? `<p class="banner banner--win">
-         <strong>${escapeHtml(t(status.winners.length > 1 ? 'home.winners' : 'home.winner', {
-name: status.winners.map((row) => row.name).join(', '),
-}))}</strong>
-       </p>`
-: '';
+const played = game.rounds.length > 0;
+const winners = new Set(status.finished ? status.winners.map((row) => row.id) : []);
 let remainingText = '';
 if (!status.finished && Number.isFinite(status.remaining)) {
 remainingText = game.config.endMode === 'threshold'
 ? t('game.remainingThreshold', { count: status.remaining })
 : t('game.remainingRounds', { count: status.remaining });
 }
+const title = gameTitle(game);
+const kind = preset ? presetLabel(preset) : '';
+const subtitle = [
+kind && kind !== title ? kind : '',
+t('home.rounds', { count: game.rounds.length }),
+status.finished ? t('game.over') : '',
+].filter(Boolean).join(' · ');
+const standingsHtml = `
+    <section class="section card game-standings">
+      <div class="section__head">
+        <h2>${escapeHtml(t(status.finished ? 'game.finalStandings' : 'game.standings'))}</h2>
+        ${remainingText ? `<span class="muted small">${escapeHtml(remainingText)}</span>` : ''}
+      </div>
+      ${status.finished && status.winners.length
+? `<p class="game-standings__win">${escapeHtml(t(status.winners.length > 1 ? 'home.winners' : 'home.winner', {
+name: status.winners.map((row) => row.name).join(', '),
+}))}</p>`
+: ''}
+      <div class="standings">
+        ${status.standings
+.map((row) => {
+const won = winners.has(row.id);
+const lead = played && row.rank === 1;
+return `
+            <div class="standing ${lead ? 'standing--leader' : ''} ${won ? 'standing--winner' : ''}">
+              <span class="standing__rank">${won ? '<span aria-hidden="true">🏆</span>' : played ? row.rank : ''}</span>
+              <span class="standing__name">${escapeHtml(row.name)}</span>
+              <span>
+                <span class="standing__total">${row.total}</span>
+                ${row.gap ? `<span class="standing__gap"> ${escapeHtml(t('game.gap', { gap: row.gap }))}</span>` : ''}
+              </span>
+            </div>`;
+})
+.join('')}
+      </div>
+      ${status.finished
+? `<div class="row">
+             <button type="button" class="button button--primary" id="replay">${escapeHtml(t('action.replay'))}</button>
+           </div>`
+: ''}
+    </section>`;
 return `
     ${flashHtml()}
     <div class="spread page-head">
       ${backButtonHtml('#/games')}
       <div>
-        <h1>${escapeHtml(gameTitle(game))}</h1>
-        <p class="muted small">${escapeHtml(preset ? presetLabel(preset) : '')} · ${escapeHtml(t('home.rounds', { count: game.rounds.length }))}</p>
+        <h1>${escapeHtml(title)}</h1>
+        <p class="muted small">${escapeHtml(subtitle)}</p>
       </div>
     </div>
 
@@ -17193,56 +17242,36 @@ return `
 
     ${shareBarHtml(state.remote ? `<button type="button" class="button button--primary" id="share">${escapeHtml(t('action.share'))}</button>` : '', inGroupHtml(game))}
 
-    ${winnerBanner}
+    ${standingsHtml}
 
-    <section class="section card">
-      <div class="section__head">
-        <h2>${escapeHtml(t('game.standings'))}</h2>
-        ${remainingText ? `<span class="muted small">${escapeHtml(remainingText)}</span>` : ''}
-      </div>
-      <div class="standings">
-        ${status.standings
-.map(
-(row) => `
-            <div class="standing ${row.rank === 1 ? 'standing--leader' : ''}">
-              <span class="standing__rank">${row.rank}</span>
-              <span class="standing__name">${escapeHtml(row.name)}</span>
-              <span>
-                <span class="standing__total">${row.total}</span>
-                ${row.gap ? `<span class="standing__gap"> ${escapeHtml(t('game.gap', { gap: row.gap }))}</span>` : ''}
-              </span>
-            </div>`,
-)
-.join('')}
-      </div>
-    </section>
+    ${
+status.finished && !state.editingRoundId
+? `<details class="details game-more"><summary>${escapeHtml(t('game.addAnyway'))}</summary>${roundFormHtml(game)}</details>`
+: roundFormHtml(game)
+}
 
-    <section class="section">
-      <div class="section__head"><h2>${escapeHtml(t('game.perRound'))}</h2></div>
-      ${game.rounds.length ? scoreTableHtml(game) : `<p class="muted small">${escapeHtml(t('game.noRounds'))}</p>`}
-    </section>
-
-    ${roundFormHtml(game)}
+    ${played
+? `<section class="section">
+           <div class="section__head"><h2>${escapeHtml(t('game.perRound'))}</h2></div>
+           ${scoreTableHtml(game)}
+           <p class="muted small">${escapeHtml(t('game.tapToEdit'))}</p>
+         </section>`
+: ''}
 
     ${attachedHtml(game)}
 
     ${actionsHtml(`
-        ${
-game.rounds.length
-? `<button type="button" class="button button--small" id="undo">${escapeHtml(t('action.undo'))}</button>`
-: ''
-}
+        <button type="button" class="button button--small" id="toggle-finish">
+          ${escapeHtml(game.finishedAt ? t('action.reopen') : t('action.finish'))}
+        </button>
+        ${status.finished ? '' : `<button type="button" class="button button--small" id="replay">${escapeHtml(t('action.replay'))}</button>`}
         <button type="button" class="button button--small" id="recap">${escapeHtml(t('action.recap'))}</button>
         ${
 EXPORT_MODE === 'download'
 ? `<button type="button" class="button button--small" id="export-docx">${escapeHtml(t('action.exportDocx'))}</button>
                <button type="button" class="button button--small" id="export-pdf">${escapeHtml(t('action.exportPdf'))}</button>`
 : ''
-}
-        <button type="button" class="button button--small" id="replay">${escapeHtml(t('action.replay'))}</button>
-        <button type="button" class="button button--small" id="toggle-finish">
-          ${escapeHtml(game.finishedAt ? t('action.reopen') : t('action.finish'))}
-        </button>`, `
+}`, `
         <button type="button" class="button button--small button--ghost" id="rename">${escapeHtml(t('action.rename'))}</button>
         ${chainButtonsHtml(game)}
         <button type="button" class="button button--small button--ghost" id="game-archive">
@@ -17538,6 +17567,8 @@ amount: result.amount,
 editing
 ? `<button type="button" class="button" id="cancel-edit">${escapeHtml(t('action.cancel'))}</button>
                <button type="button" class="button button--danger" id="delete-round">${escapeHtml(t('action.deleteRound'))}</button>`
+: game.rounds.length
+? `<button type="button" class="button button--ghost" id="undo">${escapeHtml(t('action.undo'))}</button>`
 : ''
 }
       </div>

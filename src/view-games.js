@@ -230,7 +230,9 @@ function roundFormHtml(game) {
           editing
             ? `<button type="button" class="button" id="cancel-edit">${escapeHtml(t('action.cancel'))}</button>
                <button type="button" class="button button--danger" id="delete-round">${escapeHtml(t('action.deleteRound'))}</button>`
-            : ''
+            : game.rounds.length
+              ? `<button type="button" class="button button--ghost" id="undo">${escapeHtml(t('action.undo'))}</button>`
+              : ''
         }
       </div>
     </form>`;
@@ -239,7 +241,9 @@ function roundFormHtml(game) {
 function scoreTableHtml(game) {
   const preset = getPreset(game.presetId);
   const totalsById = totals(game);
-  const metaLabel = preset?.meta ? t(preset.meta.labelKey) : null;
+  // The column of a game's extra detail (Papayoo's suit…) only once a round
+  // has one: an empty column, named, reads as something left undone.
+  const metaLabel = preset?.meta && game.rounds.some((round) => round.meta) ? t(preset.meta.labelKey) : null;
   const metaText = (round) =>
     preset?.meta ? preset.meta.options.find((o) => o.value === round.meta)?.label || '' : '';
 
@@ -282,14 +286,8 @@ function scoreTableHtml(game) {
 export function gameView(game) {
   const status = gameStatus(game);
   const preset = getPreset(game.presetId);
-
-  const winnerBanner = status.finished && status.winners.length
-    ? `<p class="banner banner--win">
-         <strong>${escapeHtml(t(status.winners.length > 1 ? 'home.winners' : 'home.winner', {
-           name: status.winners.map((row) => row.name).join(', '),
-         }))}</strong>
-       </p>`
-    : '';
+  const played = game.rounds.length > 0;
+  const winners = new Set(status.finished ? status.winners.map((row) => row.id) : []);
 
   let remainingText = '';
   if (!status.finished && Number.isFinite(status.remaining)) {
@@ -298,13 +296,60 @@ export function gameView(game) {
       : t('game.remainingRounds', { count: status.remaining });
   }
 
+  // Under the title: what is played, unless the title already says it, and how far.
+  const title = gameTitle(game);
+  const kind = preset ? presetLabel(preset) : '';
+  const subtitle = [
+    kind && kind !== title ? kind : '',
+    t('home.rounds', { count: game.rounds.length }),
+    status.finished ? t('game.over') : '',
+  ].filter(Boolean).join(' · ');
+
+  // The standings are the page: who leads, or who won. The winner is crowned
+  // in place, with a word above, rather than in a banner of its own.
+  const standingsHtml = `
+    <section class="section card game-standings">
+      <div class="section__head">
+        <h2>${escapeHtml(t(status.finished ? 'game.finalStandings' : 'game.standings'))}</h2>
+        ${remainingText ? `<span class="muted small">${escapeHtml(remainingText)}</span>` : ''}
+      </div>
+      ${status.finished && status.winners.length
+        ? `<p class="game-standings__win">${escapeHtml(t(status.winners.length > 1 ? 'home.winners' : 'home.winner', {
+            name: status.winners.map((row) => row.name).join(', '),
+          }))}</p>`
+        : ''}
+      <div class="standings">
+        ${status.standings
+          .map((row) => {
+            const won = winners.has(row.id);
+            // Before the first round nobody leads: all at nought, nobody lit.
+            const lead = played && row.rank === 1;
+            return `
+            <div class="standing ${lead ? 'standing--leader' : ''} ${won ? 'standing--winner' : ''}">
+              <span class="standing__rank">${won ? '<span aria-hidden="true">🏆</span>' : played ? row.rank : ''}</span>
+              <span class="standing__name">${escapeHtml(row.name)}</span>
+              <span>
+                <span class="standing__total">${row.total}</span>
+                ${row.gap ? `<span class="standing__gap"> ${escapeHtml(t('game.gap', { gap: row.gap }))}</span>` : ''}
+              </span>
+            </div>`;
+          })
+          .join('')}
+      </div>
+      ${status.finished
+        ? `<div class="row">
+             <button type="button" class="button button--primary" id="replay">${escapeHtml(t('action.replay'))}</button>
+           </div>`
+        : ''}
+    </section>`;
+
   return `
     ${flashHtml()}
     <div class="spread page-head">
       ${backButtonHtml('#/games')}
       <div>
-        <h1>${escapeHtml(gameTitle(game))}</h1>
-        <p class="muted small">${escapeHtml(preset ? presetLabel(preset) : '')} · ${escapeHtml(t('home.rounds', { count: game.rounds.length }))}</p>
+        <h1>${escapeHtml(title)}</h1>
+        <p class="muted small">${escapeHtml(subtitle)}</p>
       </div>
     </div>
 
@@ -312,56 +357,37 @@ export function gameView(game) {
 
     ${shareBarHtml(state.remote ? `<button type="button" class="button button--primary" id="share">${escapeHtml(t('action.share'))}</button>` : '', inGroupHtml(game))}
 
-    ${winnerBanner}
+    ${standingsHtml}
 
-    <section class="section card">
-      <div class="section__head">
-        <h2>${escapeHtml(t('game.standings'))}</h2>
-        ${remainingText ? `<span class="muted small">${escapeHtml(remainingText)}</span>` : ''}
-      </div>
-      <div class="standings">
-        ${status.standings
-          .map(
-            (row) => `
-            <div class="standing ${row.rank === 1 ? 'standing--leader' : ''}">
-              <span class="standing__rank">${row.rank}</span>
-              <span class="standing__name">${escapeHtml(row.name)}</span>
-              <span>
-                <span class="standing__total">${row.total}</span>
-                ${row.gap ? `<span class="standing__gap"> ${escapeHtml(t('game.gap', { gap: row.gap }))}</span>` : ''}
-              </span>
-            </div>`,
-          )
-          .join('')}
-      </div>
-    </section>
+    ${
+      // A game over asks for no more rounds; one forgotten can still be added.
+      status.finished && !state.editingRoundId
+        ? `<details class="details game-more"><summary>${escapeHtml(t('game.addAnyway'))}</summary>${roundFormHtml(game)}</details>`
+        : roundFormHtml(game)
+    }
 
-    <section class="section">
-      <div class="section__head"><h2>${escapeHtml(t('game.perRound'))}</h2></div>
-      ${game.rounds.length ? scoreTableHtml(game) : `<p class="muted small">${escapeHtml(t('game.noRounds'))}</p>`}
-    </section>
-
-    ${roundFormHtml(game)}
+    ${played
+      ? `<section class="section">
+           <div class="section__head"><h2>${escapeHtml(t('game.perRound'))}</h2></div>
+           ${scoreTableHtml(game)}
+           <p class="muted small">${escapeHtml(t('game.tapToEdit'))}</p>
+         </section>`
+      : ''}
 
     ${attachedHtml(game)}
 
     ${actionsHtml(`
-        ${
-          game.rounds.length
-            ? `<button type="button" class="button button--small" id="undo">${escapeHtml(t('action.undo'))}</button>`
-            : ''
-        }
+        <button type="button" class="button button--small" id="toggle-finish">
+          ${escapeHtml(game.finishedAt ? t('action.reopen') : t('action.finish'))}
+        </button>
+        ${status.finished ? '' : `<button type="button" class="button button--small" id="replay">${escapeHtml(t('action.replay'))}</button>`}
         <button type="button" class="button button--small" id="recap">${escapeHtml(t('action.recap'))}</button>
         ${
           EXPORT_MODE === 'download'
             ? `<button type="button" class="button button--small" id="export-docx">${escapeHtml(t('action.exportDocx'))}</button>
                <button type="button" class="button button--small" id="export-pdf">${escapeHtml(t('action.exportPdf'))}</button>`
             : ''
-        }
-        <button type="button" class="button button--small" id="replay">${escapeHtml(t('action.replay'))}</button>
-        <button type="button" class="button button--small" id="toggle-finish">
-          ${escapeHtml(game.finishedAt ? t('action.reopen') : t('action.finish'))}
-        </button>`, `
+        }`, `
         <button type="button" class="button button--small button--ghost" id="rename">${escapeHtml(t('action.rename'))}</button>
         ${chainButtonsHtml(game)}
         <button type="button" class="button button--small button--ghost" id="game-archive">
@@ -705,7 +731,9 @@ function tarotFormHtml(game) {
           editing
             ? `<button type="button" class="button" id="cancel-edit">${escapeHtml(t('action.cancel'))}</button>
                <button type="button" class="button button--danger" id="delete-round">${escapeHtml(t('action.deleteRound'))}</button>`
-            : ''
+            : game.rounds.length
+              ? `<button type="button" class="button button--ghost" id="undo">${escapeHtml(t('action.undo'))}</button>`
+              : ''
         }
       </div>
     </form>`;
