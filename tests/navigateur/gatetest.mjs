@@ -175,8 +175,8 @@ const claireKey = await claire.evaluate(
 );
 check('un membre peut relire sa clé', (await claire.locator('[data-show-key]').count()) === 1);
 check('et l’app lui dit que chaque appareil a la sienne, et de la garder',
-  /clé de secours/.test(await claire.locator('.section', { has: claire.locator('#group-name') }).textContent())
-    && /Gardez votre clé/.test(await claire.locator('.section', { has: claire.locator('#group-name') }).textContent()));
+  /clé de secours/.test(await claire.locator('#view').textContent())
+    && /Gardez votre clé/.test(await claire.locator('#view').textContent()));
 
 // Ce que sa clé dit d'elle-même : elle ne fait entrer personne.
 await claire.click('[data-show-key]');
