@@ -39,7 +39,7 @@ await page.waitForSelector('#group-name');
 check('les groupes ont leur onglet',
   (await page.locator('#group-name').count()) === 1 && (await page.locator('#group-code').count()) === 1);
 check('sans groupe, il le dit', (await page.locator('#group-state').count()) === 1
-  && (await page.locator('.section', { has: page.locator('#group-name') }).textContent()).includes('aucun groupe'));
+  && (await page.locator('#view').textContent()).includes('aucun groupe'));
 check('et le prénom de l’appareil a sa place', (await page.locator('#me-name').count()) === 1);
 
 /* --- sans groupe, on ne partage rien ------------------------------------- */
