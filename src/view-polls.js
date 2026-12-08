@@ -25,7 +25,7 @@ import { ask, download, fileName, makeDialog, showCopyDialog } from './view-shar
 import {
   NAME_KEPT, groups, hiddenByGroupHtml, inGroupHtml, isOrganiser, keyFor, landing, myName,
   organise, organiserSecret, claimChoices, ownsChoice, choiceUnlocks, resetGroupChoice, shownDocs, startSharing, willBeInHtml,
-  removeEverywhere, rosterPickHtml, bindRosterPick, peopleForNew, rosterFor, myNameFor, linkedEvent, chooseEvent,
+  removeEverywhere, peopleFieldsHtml, bindRosterPick, peopleForNew, rosterFor, myNameFor, linkedEvent, chooseEvent,
 } from './view-groups.js';
 import { markForActivity, activitiesOnClose } from './flows.js';
 import {
@@ -180,46 +180,21 @@ export function newPollView() {
                value="${escapeHtml(state.newPollQuestion)}" required />
       </label>
 
+      ${willBeInHtml()}
+
       <label>
         ${escapeHtml(t('polls.choices'))}
         <textarea id="poll-choices" rows="5" placeholder="${escapeHtml(t('polls.choicesPlaceholder'))}">${escapeHtml(state.newPollChoices)}</textarea>
       </label>
       ${newPollDaysHtml()}
 
-      ${rosterPickHtml(state.newPollPeople, t('polls.peopleHint')) || `
-      <div class="stack stack--tight">
-        <span class="muted small">${escapeHtml(t('polls.peopleHint'))}</span>
-        ${state.newPollPeople
-          .map(
-            (name, index) => `
-              <input type="text" data-person-index="${index}" value="${escapeHtml(name)}"
-                     placeholder="${escapeHtml(t('lists.person', { n: index + 1 }))}"
-                     aria-label="${escapeHtml(t('lists.person', { n: index + 1 }))}" />`,
-          )
-          .join('')}
-        <div class="row">
-          <button type="button" class="button button--small" id="add-person">+ ${escapeHtml(t('lists.addPerson'))}</button>
-          ${
-            state.newPollPeople.length > 1
-              ? `<button type="button" class="button button--small button--ghost" id="drop-person">− ${escapeHtml(t('lists.dropPerson'))}</button>`
-              : ''
-          }
-        </div>
-        ${
-          suggestions.length
-            ? `<div class="row">${suggestions
-                .map((name) => `<button type="button" class="chip" data-suggest="${escapeHtml(name)}">${escapeHtml(name)}</button>`)
-                .join('')}</div>`
-            : ''
-        }
-      </div>`}
+      ${peopleFieldsHtml(state.newPollPeople, t('polls.peopleHint'), suggestions)}
 
       <label class="checkbox">
         <input type="checkbox" id="poll-for-activity" ${state.newPollForActivity ? 'checked' : ''} />
         <span>🎯 ${escapeHtml(t('activity.pollMark'))}</span>
       </label>
 
-      ${willBeInHtml()}
       <button type="submit" class="button button--primary button--block">${escapeHtml(t('polls.create'))}</button>
     </form>`;
 }

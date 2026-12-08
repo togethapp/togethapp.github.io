@@ -5179,11 +5179,14 @@ ideas: '<path d="M24 40c-4-3.2-7-7.6-7-13a15 15 0 0 1 30 0c0 5.4-3 9.8-7 13v5H24
 + '<path d="M25 51h14M28 56h8M32 4v3M9 27H6M58 27h-3M15 11l2 2M49 11l-2 2"/>',
 agenda: '<rect x="10" y="14" width="44" height="40" rx="6"/><path d="M10 25h44M22 9v9M42 9v9"/>'
 + '<path d="M32 31l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
+activity: '<circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="12"/><circle cx="32" cy="32" r="3" class="hint__fill"/>',
 };
 const KIND_OF_ROUTE = { list: 'lists', poll: 'polls', spend: 'spends', game: 'games', board: 'ideas', idea: 'ideas' };
 function kindMarkHtml(goto) {
 const kind = KIND_OF_ROUTE[(/^#\/([a-z]+)\//.exec(goto || '') || [])[1]];
-if (!kind) return '';
+return kind ? kindIconHtml(kind) : '';
+}
+function kindIconHtml(kind) {
 return `<svg class="kind-mark kind-mark--${kind}" viewBox="0 0 64 64" aria-hidden="true">${HINT_ART[kind]}</svg>`;
 }
 function hintHtml(art, text) {
@@ -5822,46 +5825,21 @@ return `
                value="${escapeHtml(state.newPollQuestion)}" required />
       </label>
 
+      ${willBeInHtml()}
+
       <label>
         ${escapeHtml(t('polls.choices'))}
         <textarea id="poll-choices" rows="5" placeholder="${escapeHtml(t('polls.choicesPlaceholder'))}">${escapeHtml(state.newPollChoices)}</textarea>
       </label>
       ${newPollDaysHtml()}
 
-      ${rosterPickHtml(state.newPollPeople, t('polls.peopleHint')) || `
-      <div class="stack stack--tight">
-        <span class="muted small">${escapeHtml(t('polls.peopleHint'))}</span>
-        ${state.newPollPeople
-.map(
-(name, index) => `
-              <input type="text" data-person-index="${index}" value="${escapeHtml(name)}"
-                     placeholder="${escapeHtml(t('lists.person', { n: index + 1 }))}"
-                     aria-label="${escapeHtml(t('lists.person', { n: index + 1 }))}" />`,
-)
-.join('')}
-        <div class="row">
-          <button type="button" class="button button--small" id="add-person">+ ${escapeHtml(t('lists.addPerson'))}</button>
-          ${
-state.newPollPeople.length > 1
-? `<button type="button" class="button button--small button--ghost" id="drop-person">− ${escapeHtml(t('lists.dropPerson'))}</button>`
-: ''
-}
-        </div>
-        ${
-suggestions.length
-? `<div class="row">${suggestions
-.map((name) => `<button type="button" class="chip" data-suggest="${escapeHtml(name)}">${escapeHtml(name)}</button>`)
-.join('')}</div>`
-: ''
-}
-      </div>`}
+      ${peopleFieldsHtml(state.newPollPeople, t('polls.peopleHint'), suggestions)}
 
       <label class="checkbox">
         <input type="checkbox" id="poll-for-activity" ${state.newPollForActivity ? 'checked' : ''} />
         <span>🎯 ${escapeHtml(t('activity.pollMark'))}</span>
       </label>
 
-      ${willBeInHtml()}
       <button type="submit" class="button button--primary button--block">${escapeHtml(t('polls.create'))}</button>
     </form>`;
 }
@@ -7304,40 +7282,15 @@ templates.length
                value="${escapeHtml(state.newListName)}" required />
       </label>
 
-      ${rosterPickHtml(state.newListPeople, t('lists.peopleHint')) || `
-      <div class="stack stack--tight">
-        <span class="muted small">${escapeHtml(t('lists.peopleHint'))}</span>
-        ${state.newListPeople
-.map(
-(name, index) => `
-              <input type="text" data-person-index="${index}" value="${escapeHtml(name)}"
-                     placeholder="${escapeHtml(t('lists.person', { n: index + 1 }))}"
-                     aria-label="${escapeHtml(t('lists.person', { n: index + 1 }))}" />`,
-)
-.join('')}
-        <div class="row">
-          <button type="button" class="button button--small" id="add-person">+ ${escapeHtml(t('lists.addPerson'))}</button>
-          ${
-state.newListPeople.length > 1
-? `<button type="button" class="button button--small button--ghost" id="drop-person">− ${escapeHtml(t('lists.dropPerson'))}</button>`
-: ''
-}
-        </div>
-        ${
-suggestions.length
-? `<div class="row">${suggestions
-.map((name) => `<button type="button" class="chip" data-suggest="${escapeHtml(name)}">${escapeHtml(name)}</button>`)
-.join('')}</div>`
-: ''
-}
-      </div>`}
+      ${willBeInHtml()}
+
+      ${peopleFieldsHtml(state.newListPeople, t('lists.peopleHint'), suggestions)}
 
       <label>
         ${escapeHtml(t('lists.firstLines'))}
         <textarea id="list-lines" rows="5" placeholder="${escapeHtml(t('lists.firstLinesPlaceholder'))}">${escapeHtml(state.newListLines)}</textarea>
       </label>
 
-      ${willBeInHtml()}
       <button type="submit" class="button button--primary button--block">${escapeHtml(t('lists.create'))}</button>
     </form>`;
 }
@@ -8163,6 +8116,8 @@ return `
                value="${escapeHtml(state.newEventName)}" required />
       </label>
 
+      ${willBeInHtml({ events: false })}
+
       <div class="row">
         <label>
           ${escapeHtml(t('events.day'))}
@@ -8178,35 +8133,7 @@ return `
         <input type="date" id="event-until" value="${escapeHtml(state.newEventUntil)}" />
       </label>
 
-      ${rosterPickHtml(state.newEventPeople, t('events.peopleHint')) || `
-      <div class="stack stack--tight">
-        <span class="muted small">${escapeHtml(t('events.peopleHint'))}</span>
-        ${state.newEventPeople
-.map(
-(name, index) => `
-              <input type="text" data-person-index="${index}" value="${escapeHtml(name)}"
-                     placeholder="${escapeHtml(t('lists.person', { n: index + 1 }))}"
-                     aria-label="${escapeHtml(t('lists.person', { n: index + 1 }))}" />`,
-)
-.join('')}
-        <div class="row">
-          <button type="button" class="button button--small" id="add-person">+ ${escapeHtml(t('lists.addPerson'))}</button>
-          ${
-state.newEventPeople.length > 1
-? `<button type="button" class="button button--small button--ghost" id="drop-person">− ${escapeHtml(t('lists.dropPerson'))}</button>`
-: ''
-}
-        </div>
-        ${
-suggestions.length
-? `<div class="row">${suggestions
-.map((name) => `<button type="button" class="chip" data-suggest="${escapeHtml(name)}">${escapeHtml(name)}</button>`)
-.join('')}</div>`
-: ''
-}
-      </div>`}
-
-      ${willBeInHtml({ events: false })}
+      ${peopleFieldsHtml(state.newEventPeople, t('events.peopleHint'), suggestions)}
 
       <button type="submit" class="button button--primary button--block">${escapeHtml(t('events.create'))}</button>
     </form>`;
@@ -8299,6 +8226,8 @@ return `
                value="${escapeHtml(state.newSpendName)}" required />
       </label>
 
+      ${willBeInHtml()}
+
       <label>
         ${escapeHtml(t('spends.currency'))}
         <select id="spend-currency">
@@ -8306,35 +8235,7 @@ return `
         </select>
       </label>
 
-      ${rosterPickHtml(state.newSpendPeople, t('spends.peopleHint')) || `
-      <div class="stack stack--tight">
-        <span class="muted small">${escapeHtml(t('spends.peopleHint'))}</span>
-        ${state.newSpendPeople
-.map(
-(name, index) => `
-              <input type="text" data-person-index="${index}" value="${escapeHtml(name)}"
-                     placeholder="${escapeHtml(t('lists.person', { n: index + 1 }))}"
-                     aria-label="${escapeHtml(t('lists.person', { n: index + 1 }))}" />`,
-)
-.join('')}
-        <div class="row">
-          <button type="button" class="button button--small" id="add-person">+ ${escapeHtml(t('lists.addPerson'))}</button>
-          ${
-state.newSpendPeople.length > 1
-? `<button type="button" class="button button--small button--ghost" id="drop-person">− ${escapeHtml(t('lists.dropPerson'))}</button>`
-: ''
-}
-        </div>
-        ${
-suggestions.length
-? `<div class="row">${suggestions
-.map((name) => `<button type="button" class="chip" data-suggest="${escapeHtml(name)}">${escapeHtml(name)}</button>`)
-.join('')}</div>`
-: ''
-}
-      </div>`}
-
-      ${willBeInHtml()}
+      ${peopleFieldsHtml(state.newSpendPeople, t('spends.peopleHint'), suggestions)}
 
       <button type="submit" class="button button--primary button--block">${escapeHtml(t('spends.create'))}</button>
     </form>`;
@@ -10022,7 +9923,7 @@ const { group } = destinationForNew();
 const on = new Set(peopleForNew(names).map(sameName));
 return `
     <div class="stack stack--tight" data-roster-pick>
-      <span class="muted small">${escapeHtml(hint)}</span>
+      <span class="field-label">${escapeHtml(hint)}</span>
       <div class="row row--chips" role="group" aria-label="${escapeHtml(t('roster.title'))}">
         ${roster
 .map((name) => `
@@ -10036,6 +9937,35 @@ return `
         <button type="button" class="button button--small button--ghost" data-roster-all>${escapeHtml(t('roster.everyone'))}</button>
       </div>
       <p class="muted small">${escapeHtml(t('roster.formHint', { name: group.name }))}</p>
+    </div>`;
+}
+function peopleFieldsHtml(names, hint, suggestions) {
+return rosterPickHtml(names, hint) || `
+    <div class="stack stack--tight">
+      <span class="field-label">${escapeHtml(hint)}</span>
+      ${names
+.map(
+(name, index) => `
+            <input type="text" data-person-index="${index}" value="${escapeHtml(name)}"
+                   placeholder="${escapeHtml(t('lists.person', { n: index + 1 }))}"
+                   aria-label="${escapeHtml(t('lists.person', { n: index + 1 }))}" />`,
+)
+.join('')}
+      <div class="row">
+        <button type="button" class="button button--small" id="add-person">+ ${escapeHtml(t('lists.addPerson'))}</button>
+        ${
+names.length > 1
+? `<button type="button" class="button button--small button--ghost" id="drop-person">− ${escapeHtml(t('lists.dropPerson'))}</button>`
+: ''
+}
+      </div>
+      ${
+suggestions.length
+? `<div class="row">${suggestions
+.map((name) => `<button type="button" class="chip" data-suggest="${escapeHtml(name)}">${escapeHtml(name)}</button>`)
+.join('')}</div>`
+: ''
+}
     </div>`;
 }
 function bindRosterPick(root, read, write) {
@@ -10076,7 +10006,7 @@ const chip = (id, label) => `
 const note = linkOnly ? t('groups.linkOnlyHint') : group ? '' : t('groups.willBeInNone');
 return `
     <div class="stack stack--tight">
-      <span class="muted small">${escapeHtml(t('groups.willGoIn'))}</span>
+      <span class="field-label">${escapeHtml(t('groups.willGoIn'))}</span>
       <div class="row row--chips" role="group" aria-label="${escapeHtml(t('groups.willGoIn'))}">
         ${groupsByName().map((item) => chip(item.id, item.name)).join('')}
         ${chip(LINK_ONLY, t('groups.linkOnly'))}
@@ -10098,7 +10028,7 @@ const chip = (id, label) => `
     </button>`;
 return `
     <div class="stack stack--tight">
-      <span class="muted small">${escapeHtml(t('event.forWhich'))}</span>
+      <span class="field-label">${escapeHtml(t('event.forWhich'))}</span>
       <div class="row row--chips" role="group" aria-label="${escapeHtml(t('event.forWhich'))}">
         ${chip('', t('event.none'))}
         ${coming.map((poll) => chip(poll.id, `${eventName(poll) || poll.question} · ${formatDay(poll.date)}`)).join('')}
@@ -13303,6 +13233,27 @@ const poll = here.name === 'poll' && !here.solo ? getPoll(here.id) : null;
 if (poll?.date) openEventMenu(poll);
 else openPlainMenu();
 }
+const CREATE_ROWS = {
+'#/lists/new': ['lists', 'lists.new', 'create.listHint'],
+'#/polls/new': ['polls', 'polls.new', 'create.pollHint'],
+'#/agenda/new': ['agenda', 'events.new', 'create.eventHint'],
+activity: ['activity', 'activity.new', 'create.activityHint'],
+'#/new': ['games', 'action.newGame', 'create.gameHint'],
+'#/spends/new': ['spends', 'spends.new', 'create.spendHint'],
+'#/ideas/new': ['ideas', 'ideas.new', 'create.ideasHint'],
+};
+function createRowHtml(goto) {
+const [kind, name, hint] = CREATE_ROWS[goto];
+const hook = goto === 'activity' ? 'data-create-activity' : `data-create="${goto}"`;
+return `
+    <button type="button" class="news-row" ${hook}>
+      ${kindIconHtml(kind)}
+      <span class="news-row__text">
+        <span class="news-row__title">${escapeHtml(t(name))}</span>
+        <span class="news-row__meta">${escapeHtml(t(hint))}</span>
+      </span>
+    </button>`;
+}
 function openPlainMenu() {
 const here = route();
 const dialog = makeDialog();
@@ -13311,8 +13262,6 @@ const fromPage = here.name === 'group' ? groups().find((group) => group.id === h
 const start = fromPage ? { group: fromPage, linkOnly: false } : destinationForNew();
 let chosen = start.linkOnly ? LINK_ONLY : start.group?.id || '';
 const asks = Boolean(state.remote && groups().length);
-const choice = (goto, label) => `
-    <button type="button" class="button button--block" data-create="${goto}">+ ${escapeHtml(label)}</button>`;
 const chip = (id, label) => `
     <button type="button" class="chip ${chosen === id ? 'chip--on' : ''}"
             data-create-into="${escapeHtml(id)}" aria-pressed="${chosen === id ? 'true' : 'false'}">
@@ -13333,14 +13282,14 @@ asks
              </div>`
 : ''
 }
-      <div class="create-menu">
-        ${choice('#/lists/new', t('lists.new'))}
-        ${choice('#/polls/new', t('polls.new'))}
-        ${choice('#/agenda/new', t('events.new'))}
-        <button type="button" class="button button--block" data-create-activity>+ ${escapeHtml(t('activity.new'))}</button>
-        ${choice('#/new', t('action.newGame'))}
-        ${choice('#/spends/new', t('spends.new'))}
-        ${choice('#/ideas/new', t('ideas.new'))}
+      <div class="create-menu news-list">
+        ${createRowHtml('#/lists/new')}
+        ${createRowHtml('#/polls/new')}
+        ${createRowHtml('#/agenda/new')}
+        ${createRowHtml('activity')}
+        ${createRowHtml('#/new')}
+        ${createRowHtml('#/spends/new')}
+        ${createRowHtml('#/ideas/new')}
       </div>
       <div class="row">
         <button type="button" class="button button--ghost" data-create-close>${escapeHtml(t('action.cancel'))}</button>
@@ -13373,19 +13322,17 @@ dialog.showModal();
 function openEventMenu(poll) {
 const dialog = makeDialog();
 const name = eventName(poll) || pollTitle(poll);
-const choice = (goto, label) => `
-    <button type="button" class="button button--block" data-create="${goto}">+ ${escapeHtml(label)}</button>`;
 dialog.innerHTML = `
     <div class="stack">
       <h2>${escapeHtml(t('event.addTo', { name }))}</h2>
       <p class="muted small">${escapeHtml(t('event.addToHint'))}</p>
-      <div class="create-menu">
-        <button type="button" class="button button--block" data-create-activity>+ ${escapeHtml(t('activity.new'))}</button>
-        ${choice('#/lists/new', t('lists.new'))}
-        ${choice('#/polls/new', t('polls.new'))}
-        ${choice('#/new', t('action.newGame'))}
-        ${choice('#/spends/new', t('spends.new'))}
-        ${choice('#/ideas/new', t('ideas.new'))}
+      <div class="create-menu news-list">
+        ${createRowHtml('activity')}
+        ${createRowHtml('#/lists/new')}
+        ${createRowHtml('#/polls/new')}
+        ${createRowHtml('#/new')}
+        ${createRowHtml('#/spends/new')}
+        ${createRowHtml('#/ideas/new')}
       </div>
       <div class="row">
         <button type="button" class="button button--ghost" data-create-close>${escapeHtml(t('action.cancel'))}</button>
