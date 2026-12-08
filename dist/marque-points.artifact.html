@@ -1627,7 +1627,11 @@ button.tile:hover { background: var(--accent-soft); border-color: color-mix(in s
 .talk-sum { letter-spacing: 0.02em; }
 .programme__item .talk-sum { flex: none; margin: 0; font-size: 0.8rem; }
 .talk-lines { display: grid; gap: 10px; }
-.talk-line { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+/* A choice and what is said of it, on one line while it fits. */
+.talk-line {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 6px 10px; padding-top: 10px; border-top: 1px solid var(--border);
+}
 .talk-line:first-child { padding-top: 0; border-top: 0; }
 .talk-line__what { font-weight: 600; overflow-wrap: anywhere; }
 .talk-pick { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -2486,7 +2490,9 @@ body.solo .app-bar__brand { cursor: default; }
  * length only suggests.
  */
 .gauge { margin: 4px 0 16px; }
-.gauge__title { font-size: 0.95rem; margin: 0 0 8px; }
+.gauge__title { font-size: 0.95rem; margin: 0 0 4px; }
+/* « Retenir », under the bars it acts on. */
+.gauge__rows + .retain { padding-top: 10px; border-top: 1px solid var(--border); }
 .gauge__rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .gauge__row {
   display: grid;
@@ -2803,6 +2809,9 @@ body:not(.solo) .view {
 
 /* Picking a day for a poll's choices, under the box of choices. */
 .add-day { max-width: 16em; }
+/* The day and the hour of a new choice, side by side. */
+.add-when { align-items: flex-end; }
+.add-when > .add-day { flex: 1 1 9em; min-width: 0; }
 .choice-day { margin-right: 0.3em; }
 .choice-day .icon-inline { margin-right: 0; }
 
@@ -5128,6 +5137,7 @@ const FR = {
 'polls.dropDay': 'Retirer {day}',
 'polls.dateByHand': 'Fixer la date à la main',
 'polls.retainHint': 'En tête : « {choice} » ({yes} sur {total}). Le retenir clôt le sondage.',
+'polls.retainShort': 'Le retenir le met dans les agendas et clôt le sondage.',
 'polls.retainTie': 'Égalité en tête : choisissez le jour à retenir. Il ira dans les agendas et le sondage sera clos.',
 'polls.retainFar': 'À vérifier : « {choice} » tombe le {day}, car le {plain} ne correspond pas. Sinon, fixez la date à la main.',
 'polls.retain': 'Retenir {day}',
@@ -6492,6 +6502,7 @@ const EN = {
 'polls.dropDay': 'Remove {day}',
 'polls.dateByHand': 'Set the day by hand',
 'polls.retainHint': 'Leading: “{choice}” ({yes} of {total}). Keeping it closes the poll.',
+'polls.retainShort': 'Keeping it puts it in the agendas and closes the poll.',
 'polls.retainTie': 'A tie at the top: pick the day to keep. It goes in the agendas and the poll closes.',
 'polls.retainFar': 'Check: “{choice}” falls on {day}, as {plain} does not match. If not, set the day by hand.',
 'polls.retain': 'Keep {day}',
@@ -13099,7 +13110,6 @@ if (total < GAUGE_FROM) return '';
 const { ranked, leaders } = tally(poll);
 if (!total || !ranked.some((row) => row.yes > 0)) return '';
 return `
-    <section class="gauge" aria-labelledby="gauge-title">
       <h2 id="gauge-title" class="gauge__title">${escapeHtml(t('polls.gauge'))}</h2>
       <ol class="gauge__rows">
         ${ranked
@@ -13120,7 +13130,16 @@ return `
               </li>`;
 })
 .join('')}
-      </ol>
+      </ol>`;
+}
+function resultHtml(poll, { retain }) {
+const gauge = gaugeHtml(poll);
+const keep = retain ? retainHtml(poll, { short: Boolean(gauge) }) : '';
+if (!gauge && !keep) return '';
+return `
+    <section class="card stack stack--tight gauge" ${gauge ? 'aria-labelledby="gauge-title"' : ''}>
+      ${gauge}
+      ${keep}
     </section>`;
 }
 function voterOf(poll) {
@@ -13186,6 +13205,18 @@ fixed
 ? `<button type="button" class="button" id="poll-nudge">${escapeHtml(t('polls.nudge'))}</button>`
 : ''}`, inGroupHtml(poll))}
 
+
+    ${
+solo ? '' : eventHtml(poll, { guest })
+}
+    ${solo || (!poll.date && !isActivity(poll, everything())) ? '' : eventNewsHtml(poll)}
+
+    ${guest ? soloDateHtml(poll) : poll.date || fixed ? dateCardHtml(poll, fixed) : ''}
+
+    ${
+fixed ? '' : resultHtml(poll, { retain: !(guest || poll.date || hasOptionDays(poll)) })
+}
+
     ${
 poll.people.length && !fixed
 ? `<div class="row iam ${locked ? 'iam--needed' : ''}" data-iam>
@@ -13200,17 +13231,6 @@ poll.people.length && !fixed
 }
 
     ${guest && !closed ? soloJoinHtml(poll, solo) : ''}
-
-    ${
-solo ? '' : eventHtml(poll, { guest })
-}
-    ${solo || (!poll.date && !isActivity(poll, everything())) ? '' : eventNewsHtml(poll)}
-
-    ${guest ? soloDateHtml(poll) : poll.date || fixed ? dateCardHtml(poll, fixed) : ''}
-
-    ${fixed ? '' : gaugeHtml(poll)}
-
-    ${guest || poll.date || fixed || hasOptionDays(poll) ? '' : retainHtml(poll)}
 
     ${
 fixed
@@ -13268,13 +13288,14 @@ me && !closed
 : `<p class="muted small">${escapeHtml(poll.people.length ? t('polls.addChoices') : t('polls.addPeople'))}</p>`
 }
 
-    ${isEventDoc(poll) ? '' : choicesTalkHtml(poll)}
-
     ${
 closed || (guest && (fixed || poll.date))
 ? ''
 : addChoiceHtml(poll)
 }
+
+    ${isEventDoc(poll) ? '' : choicesTalkHtml(poll)}
+
 
     ${
 guest || poll.date || fixed || poll.whenFor || hasOptionDays(poll) || pollDay(poll) ? '' : `<details class="details" id="poll-date-by-hand">
@@ -13394,6 +13415,21 @@ function addChoiceHtml(poll) {
 const event = choiceDaysEvent(poll);
 const day = event ? pollDay(poll) || '' : pickedDays[poll.id] || '';
 const hour = pickedHours[poll.id] || '';
+const when = `${
+event
+? ''
+: `<label class="small add-day">
+           <span>${DAY_ICON}${escapeHtml(t('polls.pickDay'))}</span>
+           <input type="date" id="new-choice-day" value="${escapeHtml(day)}" />
+         </label>`
+}${
+event && !day
+? ''
+: `<label class="small add-day">
+           <span>${HOUR_ICON}${escapeHtml(t('polls.pickHour'))}</span>
+           <input type="time" id="new-choice-at" value="${escapeHtml(day ? hour : '')}" ${day ? '' : 'disabled'} />
+         </label>`
+}`;
 return `
     <form id="add-choice" class="card stack stack--tight">
       <label class="visually-hidden" for="new-choice">${escapeHtml(t('polls.addChoice'))}</label>
@@ -13407,25 +13443,15 @@ event
                <span class="small" id="poll-on-day">${DAY_ICON}${escapeHtml(day ? t('polls.onDay', { day: formatDayLong(day) }) : t('polls.wholeEvent'))}</span>
                ${isOrganiser(poll) ? `<button type="button" class="button button--small button--ghost" id="poll-change-day">${escapeHtml(t('polls.changeDay'))}</button>` : ''}
              </div>`
-: `<label class="small add-day">
-               <span>${DAY_ICON}${escapeHtml(t('polls.pickDay'))}</span>
-               <input type="date" id="new-choice-day" value="${escapeHtml(day)}" />
-             </label>`
+: ''
 }
-      ${
-event && !day
-? ''
-: `<label class="small add-day">
-               <span>${HOUR_ICON}${escapeHtml(t('polls.pickHour'))}</span>
-               <input type="time" id="new-choice-at" value="${escapeHtml(day ? hour : '')}" ${day ? '' : 'disabled'} />
-             </label>`
-}
+      ${when.trim() ? `<div class="row row--tight add-when">${when}</div>` : ''}
     </form>`;
 }
 function dayOfOption(poll, option) {
 return isDayChoice(option, poll.createdAt) ? choiceWhen(option, poll.createdAt) : null;
 }
-function retainHtml(poll) {
+function retainHtml(poll, { short = false } = {}) {
 const { rows, leaders } = tally(poll);
 const kept = rows
 .filter((row) => leaders.includes(row.option.id))
@@ -13434,9 +13460,13 @@ const kept = rows
 if (!kept.length) return '';
 const total = poll.people.length;
 return `
-    <section class="card stack stack--tight retain">
-      <p class="small">${escapeHtml(
-kept.length > 1 ? t('polls.retainTie') : t('polls.retainHint', { choice: choiceLabel(kept[0].row.option), yes: kept[0].row.yes, total }),
+    <div class="stack stack--tight retain">
+      <p class="small ${short ? 'muted' : ''}">${escapeHtml(
+kept.length > 1
+? t('polls.retainTie')
+: short
+? t('polls.retainShort')
+: t('polls.retainHint', { choice: choiceLabel(kept[0].row.option), yes: kept[0].row.yes, total }),
 )}</p>
       ${kept
 .filter(({ day }) => day.skipped)
@@ -13455,7 +13485,7 @@ t('polls.retainFar', { choice: choiceLabel(row.option), day: formatDayLong(day.d
 )
 .join('')}
       </div>
-    </section>`;
+    </div>`;
 }
 function eventHtml(poll, { guest }) {
 const activity = isActivity(poll, everything());
