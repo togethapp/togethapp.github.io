@@ -3887,6 +3887,11 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   box-shadow: var(--shadow);
   padding: 18px;
 }
+/* In that pane, eight colours no longer fit a 320px phone at a finger's size:
+   two rows of four. */
+@media (max-width: 360px) {
+  .settings-page--panel .tints { grid-template-columns: repeat(4, 40px); }
+}
 .data-card h2 { font-size: 1.05rem; }
 .data-version { align-items: center; flex-wrap: wrap; }
 .settings-row__go { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

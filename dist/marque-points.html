@@ -10,7 +10,7 @@
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
     <meta name="app-version" content="v18" />
-    <meta name="app-build" content="532985de" />
+    <meta name="app-build" content="eea3dd77" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -3921,6 +3921,11 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 18px;
+}
+/* In that pane, eight colours no longer fit a 320px phone at a finger's size:
+   two rows of four. */
+@media (max-width: 360px) {
+  .settings-page--panel .tints { grid-template-columns: repeat(4, 40px); }
 }
 .data-card h2 { font-size: 1.05rem; }
 .data-version { align-items: center; flex-wrap: wrap; }
