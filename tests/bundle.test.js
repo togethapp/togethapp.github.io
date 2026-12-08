@@ -90,10 +90,11 @@ test('the app never reaches for a browser modal', async () => {
   // A sandboxed page is refused window.confirm/alert/prompt: the call returns
   // without asking, and whatever it guarded silently does nothing. Everything
   // must go through the page's own <dialog>.
-  const sources = ['app.js', 'view-polls.js', 'view-lists.js', 'view-spends.js', 'view-ideas.js', 'swipe.js', 'view-games.js', 'view-groups.js', 'games.js', 'helpers.js', 'i18n.js', 'model.js', 'scoring.js', 'storage.js', 'cloud.js'];
+  const sources = (await readdir(join(root, 'src'))).filter((name) => name.endsWith('.js'));
   for (const name of sources) {
     const code = await readFile(join(root, 'src', name), 'utf8');
-    const found = code.match(/\b(confirm|alert|prompt)\s*\(/g);
+    // `offer.prompt()` (the install offer) is a method of its own, not the browser's.
+    const found = code.match(/(?:^|[^.\w$]|\bwindow\.)(confirm|alert|prompt)\s*\(/gm);
     assert.equal(found, null, `src/${name} calls ${found?.[0]} — use ask() instead`);
   }
 });
@@ -193,7 +194,7 @@ test('an aliased import is refused, because the bundle cannot follow it', async 
   // `spendTotal` in the file then refers to nothing: the page dies at the first
   // call. This shipped once; it does not get to ship twice.
   const sources = await Promise.all(
-    ['app.js', 'view-polls.js', 'view-lists.js', 'view-spends.js', 'view-games.js', 'view-groups.js', 'lists.js', 'polls.js', 'spends.js', 'dashboard.js', 'ics.js', 'stats.js']
+    (await readdir(join(root, 'src'))).filter((name) => name.endsWith('.js'))
       .map((name) => readFile(join(root, 'src', name), 'utf8')),
   );
   for (const [index, source] of sources.entries()) {

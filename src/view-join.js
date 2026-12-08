@@ -5,20 +5,22 @@
  * Calls back into app.js and the other views only from inside functions.
  */
 
-import {
-  escapeHtml, flash, flashHtml, isBusy, isHidden, liveCoversGroups, navigate, render, route, state, stopWatching,
-  view,
-  backButtonHtml,
-} from './app.js';
+import { flash, render, state, view } from './app.js';
+import { isBusy, isHidden, liveCoversGroups, stopWatching } from './watch.js';
+import { flashHtml, backButtonHtml } from './view-bits.js';
+import { escapeHtml } from './format.js';
+import { navigate, route } from './routes.js';
 import { t } from './i18n.js';
 import { readCode } from './lock.js';
 import { backLink } from './remote.js';
 import { offerAccount } from './view-account.js';
-import { ask, makeDialog, showCopyDialog } from './view-games.js';
+import { ask, makeDialog, showCopyDialog } from './view-share.js';
 import {
-  bindInAppWarning, catchUpWith, checkPending, deviceLabel, forgetPending, knockAs, groups, inAppWarningHtml, myName,
-  NAME_KEPT, onHomeScreen, pendingFor, refreshGate, refreshGroup, rememberGroup, rememberPending, setMyName,
+  bindInAppWarning, deviceLabel, knockAs, groups, inAppWarningHtml, myName, NAME_KEPT, onHomeScreen, rememberGroup, setMyName,
 } from './view-groups.js';
+import {
+  catchUpWith, checkPending, forgetPending, pendingFor, refreshGate, refreshGroup, rememberPending,
+} from './view-knock.js';
 import { bindInvitationPaste, waitingLine } from './view-home.js';
 import { installFirstHtml, installOfferHtml, phoneToInstall } from './view-install.js';
 

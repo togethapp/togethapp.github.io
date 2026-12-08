@@ -13,7 +13,9 @@
  * inside functions.
  */
 
-import { documentHref, documentTitle, escapeHtml, navigate, render, state } from './app.js';
+import { render, state } from './app.js';
+import { documentHref, documentTitle, escapeHtml } from './format.js';
+import { navigate } from './routes.js';
 import { groupsByName, groupFilter, setGroupFilter, shownDocs, OUTSIDE_GROUPS } from './view-groups.js';
 import { t } from './i18n.js';
 import { holoGraph, holoOrbits, holoOrbitPoint, holoPositions, holoProject, holoTurn, holoHash } from './holo.js';

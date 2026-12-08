@@ -17,9 +17,9 @@
  * checks that it matches the version the page shows.
  */
 
-const VERSION = 'v17';
+const VERSION = 'v18';
 /** Written by tools/bundle.js from the sources: it moves whenever they do. */
-const BUILD = 'b4c23e97';
+const BUILD = 'cdd65824';
 const CACHE = `marque-points-${VERSION}-${BUILD}`;
 
 const SHELL = [
@@ -37,6 +37,7 @@ const SHELL = [
   './dist/lang-en.js',
   './dist/holo.js',
   './dist/arcade.js',
+  './dist/games.js',
 ];
 
 self.addEventListener('install', (event) => {

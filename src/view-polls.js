@@ -7,18 +7,21 @@
  * so the two may import each other.
  */
 
+import { flash, render, state, view, keepUntilAfter, writtenNames, markTouched } from './app.js';
+import { isBusy, isHidden, liveQuiet, signature, stopWatching } from './watch.js';
 import {
-  attachedHtml, chainButtonsHtml, chainLabel, chainLabelShort, chainOf, documentHref, escapeHtml, everything, flash,
-  flashHtml, formatDate, formatDay, formatDayLong, gameCardHtml, gameTitle, groupChipsHtml, isBusy, isHidden,
-  kindsHtml, liveQuiet, navigate, pollHome, render, route, signature, state, stopWatching, view, whenText,
-  backButtonHtml, hintHtml, keepUntilAfter, writtenNames, markTouched, newButtonHtml,
-} from './app.js';
+  attachedHtml, chainButtonsHtml, chainLabelShort, flashHtml, gameCardHtml, groupChipsHtml, kindsHtml, backButtonHtml, hintHtml, newButtonHtml,
+} from './view-bits.js';
+import {
+  chainLabel, chainOf, documentHref, escapeHtml, everything, formatDate, formatDay, formatDayLong, gameTitle, whenText,
+} from './format.js';
+import { navigate, pollHome, route } from './routes.js';
 import { docTopic } from './live.js';
 import { openEventMenu } from './view-home.js';
 import { archivedHtml, getGame, getList, listCardHtml, listTitle, openPeopleEditor, persistList } from './view-lists.js';
 import { spendCardHtml, spendTitle } from './view-spends.js';
 import { boardCardHtml, boardTitle, getBoard } from './view-ideas.js';
-import { ask, download, fileName, makeDialog, showCopyDialog } from './view-games.js';
+import { ask, download, fileName, makeDialog, showCopyDialog } from './view-share.js';
 import {
   NAME_KEPT, groups, hiddenByGroupHtml, inGroupHtml, isOrganiser, keyFor, landing, myName,
   organise, organiserSecret, claimChoices, ownsChoice, choiceUnlocks, resetGroupChoice, shownDocs, startSharing, willBeInHtml,

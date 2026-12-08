@@ -1127,7 +1127,9 @@ src/arcade-games.js  la liste des jeux de l'arcade et leurs niveaux
 src/view-arcade.js  leurs cartes sur l'onglet Jeux, records, classement par groupe
 src/view-arcade-play.js  l'écran d'un jeu : dessin sur canvas, doigt, flèches, clavier
                   (chargé à l'ouverture d'un jeu, avec arcade.js)
-src/later.js      ce qui se charge seulement quand on l'ouvre (3D, arcade)
+src/later.js      ce qui se charge seulement quand on l'ouvre (3D, arcade,
+                  feuilles de score des parties : view-games.js, tarot.js,
+                  recap.js, export-docx.js, export-pdf.js)
 src/stats.js      statistiques par joueur, jeu par jeu
 src/dashboard.js  ce que tient un groupe, et le dossier d'une personne
 src/search.js     la recherche : des mots trouvés sans accents ni majuscules
@@ -1152,10 +1154,19 @@ tools/check-remote.js  vérifie que la base est correctement configurée
 docs/DEPLOIEMENT.md    mise en ligne pas à pas
 src/i18n.js       traductions : t(), la langue, son chargement
 src/lang-fr.js, src/lang-en.js  tous les textes, une langue par fichier
-src/app.js        routeur, rendu, relèves, et les aides communes aux écrans
+src/app.js        rendu de chaque écran, démarrage, mises à jour de l'app
+src/routes.js     les adresses #/… : ce qu'elles ouvrent, navigate(), « Retour »
+src/format.js     échappement HTML, titres, dates, nombres saisis
+src/view-bits.js  les morceaux communs aux écrans (cartes, boutons, visages…)
+src/view-share.js boîtes de dialogue (ask, makeDialog), partage, QR, export,
+                  import
+src/watch.js      entendre les autres : canal en direct, relève régulière
 src/view-*.js     un écran chacun : accueil et réglages (home), entrée dans un
                   groupe (join), personnes (people), sondages, listes, comptes,
-                  idées, parties, groupes, recherche (search)
+                  idées, parties, groupes, recherche (search) ; les groupes se
+                  complètent de view-chain.js (rattacher, relier),
+                  view-knock.js (frapper, laisser entrer, se tenir à jour) et
+                  view-lots.js (lots de parties, partager l'app)
 src/live.js       les changements entendus aussitôt (Supabase Realtime)
 src/notify.js     notifications : ce qui se décide sans navigateur
 supabase/functions/notifier/  la fonction qui envoie les notifications

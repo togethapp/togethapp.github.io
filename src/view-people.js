@@ -5,11 +5,10 @@
  * Calls back into app.js and the other views only from inside functions.
  */
 
-import {
-  askForText, escapeHtml, flash, flashHtml, formatDate, formatDay, gameTitle, groupChipsHtml, navigate, presetLabel,
-  render, route, state,
-  backButtonHtml,
-} from './app.js';
+import { flash, render, state } from './app.js';
+import { askForText, flashHtml, groupChipsHtml, backButtonHtml } from './view-bits.js';
+import { escapeHtml, formatDate, formatDay, gameTitle, presetLabel } from './format.js';
+import { navigate, route } from './routes.js';
 import { personFile } from './dashboard.js';
 import { getPreset } from './games.js';
 import { t } from './i18n.js';

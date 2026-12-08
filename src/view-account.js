@@ -13,12 +13,13 @@
  * Calls back into app.js and the other views only from inside functions.
  */
 
-import { backButtonHtml, escapeHtml, flash, flashHtml, render, state, view } from './app.js';
-import { ask } from './view-games.js';
+import { flash, render, state, view } from './app.js';
+import { backButtonHtml, flashHtml } from './view-bits.js';
+import { escapeHtml } from './format.js';
+import { ask } from './view-share.js';
 import { CONTACT } from './config.js';
-import {
-  catchUpQuietly, deviceLabel, groups, myName, rememberGroup, setMyName,
-} from './view-groups.js';
+import { deviceLabel, groups, myName, rememberGroup, setMyName } from './view-groups.js';
+import { catchUpQuietly } from './view-knock.js';
 import { t } from './i18n.js';
 import { loadAccount, saveAccount, savePrefs } from './storage.js';
 

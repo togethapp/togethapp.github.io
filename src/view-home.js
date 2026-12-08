@@ -5,11 +5,13 @@
  * Calls back into app.js and the other views only from inside functions.
  */
 
+import { appVersion, flash, render, state, view } from './app.js';
+import { isBusy } from './watch.js';
 import {
-  appVersion, countsText, escapeHtml, everything, flash, flashHtml, forEventText, formatDate, gameCardHtml,
-  gameTitle, groupChipsHtml, isBusy, kindsHtml, navigate, render, route, state, view, whenText,
-  backButtonHtml, faceHtml, kindMarkHtml,
-} from './app.js';
+  countsText, flashHtml, forEventText, gameCardHtml, groupChipsHtml, kindsHtml, backButtonHtml, faceHtml, kindMarkHtml,
+} from './view-bits.js';
+import { escapeHtml, everything, formatDate, gameTitle, whenText } from './format.js';
+import { navigate, route } from './routes.js';
 import { dayNow, groupCounts, inGroup, isLive, isOver, peopleIn, personFile, topEventOf, upcomingEvents } from './dashboard.js';
 import { getLanguage, t } from './i18n.js';
 import { agendaFor, eventName } from './ics.js';
@@ -28,13 +30,14 @@ import { groupNewsCount, groupNewsHtml } from './view-news.js';
 import { purchasesToWrite } from './flows.js';
 import { distinctNames } from './people.js';
 import { renameAcross } from './view-people.js';
-import { ask, makeDialog, shareMessage, showCopyDialog } from './view-games.js';
+import { ask, makeDialog, shareMessage, showCopyDialog } from './view-share.js';
 import {
-  bindData, bindInAppWarning, catchUpWith, checkPending, chooseEvent, destinationForNew, forgetGate,
-  forgetGroup, forgetPending, gate, groups, groupsByName, heldOrganiserSecrets, hiddenByGroupHtml, inAppWarningHtml, isOrganiser,
-  joinGroup, knockAs, myNameFor, myNameIn, rosterOf, offRoster, setMyNameIn, askWhoIn, LINK_ONLY, loadGate, lots, myName, NAME_KEPT, onHomeScreen, pendings, refreshGroup, rememberGroup, rememberPending,
-  remoteReason, resetGroupChoice, setMyName, shownDocs,
+  bindData, bindInAppWarning, chooseEvent, destinationForNew, forgetGroup, groups, groupsByName, heldOrganiserSecrets, hiddenByGroupHtml, inAppWarningHtml, isOrganiser, joinGroup, knockAs, myNameFor, myNameIn, rosterOf, offRoster, setMyNameIn, askWhoIn, LINK_ONLY, myName, NAME_KEPT, onHomeScreen, rememberGroup, resetGroupChoice, setMyName, shownDocs,
 } from './view-groups.js';
+import { lots, remoteReason } from './view-lots.js';
+import {
+  catchUpWith, checkPending, forgetGate, forgetPending, gate, loadGate, pendings, refreshGroup, rememberPending,
+} from './view-knock.js';
 import { laterPart } from './later.js';
 import { boardCardHtml } from './view-ideas.js';
 import { installReminderHtml } from './view-install.js';

@@ -10,7 +10,8 @@
  * Calls back into app.js and the other views only from inside functions.
  */
 
-import { escapeHtml, flash, render, state, view } from './app.js';
+import { flash, render, state, view } from './app.js';
+import { escapeHtml } from './format.js';
 import { getLanguage, t } from './i18n.js';
 import {
   activationProblem, keyBytes, mayAskReminders, mayBeNews, problemDetail, pushSupport, rememberTold, subscriptionFields,
