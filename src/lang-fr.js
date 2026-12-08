@@ -987,6 +987,11 @@ export const FR = {
     'Sur cet appareil : {lists} {lists|liste|listes}, {polls} {polls|sondage|sondages}, {games} {games|partie|parties}, {spends} {spends|compte|comptes} — dont {shared} {shared|partagé|partagés} et {archived} {archived|archivé|archivés}.',
   'data.organiserBackup': 'Vous organisez {count} {count|sondage|sondages} : ce droit vit sur cet appareil. Exporter le garde, Importer le rend. Ne donnez pas ce fichier.',
   'data.version': 'Version de l’app : {version}.',
+  'data.backupTitle': 'Sauvegarde',
+  'data.openTitle': 'Ouvrir ce qu’on vous a envoyé',
+  'data.openHint': 'Un lien reçu par message, ou ce que Claude a préparé pour vous.',
+  'data.shareTitle': 'Faire découvrir l’app',
+  'data.shareHint': 'Envoyez l’app à quelqu’un : un lien, avec vos parties si vous le voulez.',
   'data.lookForUpdate': 'Chercher une mise à jour',
   'data.updateComing':
     'Une nouvelle version arrive : l’app se recharge d’elle-même dans un instant.',

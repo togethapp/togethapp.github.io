@@ -13597,13 +13597,14 @@ function settingsView(part) {
 const pages = settingsPages();
 const page = pages.find((one) => one.part === part);
 if (!page) {
-return `
-      ${flashHtml()}
-      <nav class="settings-list" aria-label="${escapeHtml(t('tab.settings'))}">
+const card = (which) => `
+      <div class="settings-list">
         ${pages
+.filter((one) => one.card === which)
 .map(
 (one) => `
               <a class="settings-row" href="#/settings/${one.part}" data-settings-part="${one.part}">
+                ${one.mark()}
                 <span class="settings-row__text">
                   <span class="settings-row__title">${escapeHtml(one.title)}</span>
                   ${one.value ? `<span class="settings-row__value muted small">${escapeHtml(one.value)}</span>` : ''}
@@ -13612,7 +13613,14 @@ return `
               </a>`,
 )
 .join('')}
-      </nav>`;
+      </div>`;
+return `
+      ${flashHtml()}
+      <nav class="settings-lists" aria-label="${escapeHtml(t('tab.settings'))}">
+        ${card('you')}
+        ${card('app')}
+      </nav>
+      ${appVersion() ? `<p class="settings-foot muted small">${escapeHtml(t('data.version', { version: appVersion() }))}</p>` : ''}`;
 }
 return `
     ${flashHtml()}
@@ -13620,58 +13628,107 @@ return `
       ${backButtonHtml('#/settings')}
       <h1>${escapeHtml(page.title)}</h1>
     </div>
-    <div class="settings-page">${page.html()}</div>`;
+    <div class="settings-page ${page.panel ? 'settings-page--panel' : ''}">${page.html()}</div>`;
+}
+const SETTINGS_ART = {
+profile: '<circle cx="32" cy="23" r="11"/><path d="M12 54c2-11 10-17 20-17s18 6 20 17"/>',
+account: '<rect x="8" y="15" width="48" height="36" rx="6"/><path d="M11 19l21 17 21-17"/>',
+look: '<path d="M32 8a24 24 0 1 0 0 48c5 0 6-4 4-8s1-8 6-8h6c5 0 8-4 8-9C56 18 45 8 32 8z"/>'
++ '<circle cx="20" cy="30" r="3.5" class="hint__fill"/><circle cx="28" cy="19" r="3.5" class="hint__fill"/>'
++ '<circle cx="40" cy="19" r="3.5" class="hint__fill"/>',
+notify: '<path d="M18 44V30a14 14 0 0 1 28 0v14l5 6H13z"/><path d="M27 55a5.5 5.5 0 0 0 10 0"/>',
+lang: '<circle cx="32" cy="32" r="22"/><path d="M10 32h44M32 10c-9 9-9 35 0 44M32 10c9 9 9 35 0 44"/>',
+data: '<rect x="9" y="12" width="46" height="12" rx="3"/><path d="M13 24v23a5 5 0 0 0 5 5h28a5 5 0 0 0 5-5V24M26 34h12"/>',
+};
+function settingsMarkHtml(part) {
+return `<svg class="kind-mark kind-mark--set-${part}" viewBox="0 0 64 64" aria-hidden="true">${SETTINGS_ART[part]}</svg>`;
 }
 function settingsPages() {
 const name = myName();
 const session = state.remote ? account() : null;
+const mark = (part) => () => settingsMarkHtml(part);
 return [
-{ part: 'profile', title: t('me.title'), value: name || t('settings.noName'), html: meHtml },
+{
+part: 'profile',
+card: 'you',
+title: t('me.title'),
+value: name || t('settings.noName'),
+mark: () => faceHtml(name, 'face--row') || settingsMarkHtml('profile'),
+html: meHtml,
+},
 state.remote && {
 part: 'account',
+card: 'you',
 title: t('account.title'),
 value: session ? session.email : t('settings.noAccount'),
+mark: mark('account'),
 html: accountHtml,
 },
-{ part: 'look', title: t('look.title'), value: lookSummary(), html: lookHtml },
-state.remote && { part: 'notify', title: t('notify.title'), value: notifySummary(), html: notifyHtml },
-{ part: 'lang', title: t('lang.title'), value: languageSummary(), html: languageHtml },
-{ part: 'data', title: t('home.data'), value: t('settings.dataValue'), html: dataHtml },
+{ part: 'look', card: 'app', title: t('look.title'), value: lookSummary(), mark: mark('look'), html: lookHtml, panel: true },
+state.remote && {
+part: 'notify',
+card: 'app',
+title: t('notify.title'),
+value: notifySummary(),
+mark: mark('notify'),
+html: notifyHtml,
+panel: true,
+},
+{ part: 'lang', card: 'app', title: t('lang.title'), value: languageSummary(), mark: mark('lang'), html: languageHtml, panel: true },
+{ part: 'data', card: 'app', title: t('home.data'), value: t('settings.dataValue'), mark: mark('data'), html: dataHtml },
 ].filter(Boolean);
 }
 function dataHtml() {
+const organising = Object.keys(heldOrganiserSecrets()).length;
+const button = (id, label, extra = '') =>
+`<button type="button" class="button button--small ${extra}" id="${id}">${escapeHtml(label)}</button>`;
 return `
-    <section class="section">
-      <div class="section__head"><h2>${escapeHtml(t('home.data'))}</h2></div>
-      <div class="row">
-        <button type="button" class="button button--small button--ghost" id="share-app">${escapeHtml(t('action.shareApp'))}</button>
-        <button type="button" class="button button--small" id="export">${escapeHtml(t('action.export'))}</button>
-        <button type="button" class="button button--small" id="import">${escapeHtml(t('action.import'))}</button>
-        <button type="button" class="button button--small" id="import-paste">${escapeHtml(t('action.importPaste'))}</button>
-        <button type="button" class="button button--small" id="open-link">${escapeHtml(t('action.openLink'))}</button>
-        <button type="button" class="button button--small" id="claude-guide">${escapeHtml(t('claude.button'))}</button>
-        ${
-lots().length
-? `<button type="button" class="button button--small" id="my-shares">${escapeHtml(t('lots.title', { count: lots().length }))}</button>`
-: ''
-}
-        <input type="file" id="import-file" accept="application/json,.json" class="visually-hidden" tabindex="-1" aria-hidden="true" />
-      </div>
+    <div class="stack">
       <p class="muted small">${escapeHtml(
 t(state.remote ? 'home.storedShared' : state.store ? 'home.storedCloud' : 'home.storedLocal'),
 )}</p>
-      <p class="muted small">${escapeHtml(t('data.holds', heldCounts()))}</p>
+      <section class="card stack data-card" aria-labelledby="data-backup-title">
+        <h2 id="data-backup-title">${escapeHtml(t('data.backupTitle'))}</h2>
+        <p class="muted small">${escapeHtml(t('data.holds', heldCounts()))}</p>
+        ${organising ? `<p class="muted small" id="organiser-backup">${escapeHtml(t('data.organiserBackup', { count: organising }))}</p>` : ''}
+        <div class="row">
+          ${button('export', t('action.export'), 'button--primary')}
+          ${button('import', t('action.import'))}
+          ${button('import-paste', t('action.importPaste'))}
+        </div>
+        <input type="file" id="import-file" accept="application/json,.json" class="visually-hidden" tabindex="-1" aria-hidden="true" />
+      </section>
+      <section class="card stack data-card" aria-labelledby="data-open-title">
+        <h2 id="data-open-title">${escapeHtml(t('data.openTitle'))}</h2>
+        <p class="muted small">${escapeHtml(t('data.openHint'))}</p>
+        <div class="row">
+          ${button('open-link', t('action.openLink'))}
+          ${button('claude-guide', t('claude.button'))}
+        </div>
+      </section>
+      <section class="card stack data-card" aria-labelledby="data-share-title">
+        <h2 id="data-share-title">${escapeHtml(t('data.shareTitle'))}</h2>
+        <p class="muted small">${escapeHtml(t('data.shareHint'))}</p>
+        <div class="row">
+          ${button('share-app', t('action.shareApp'))}
+          ${lots().length ? button('my-shares', t('lots.title', { count: lots().length }), 'button--ghost') : ''}
+        </div>
+      </section>
       ${
-Object.keys(heldOrganiserSecrets()).length
-? `<p class="muted small" id="organiser-backup">${escapeHtml(
-t('data.organiserBackup', { count: Object.keys(heldOrganiserSecrets()).length }),
-)}</p>`
+state.remote && groups().length
+? `<section class="card stack data-card">
+               <label class="checkbox">
+                 <input type="checkbox" id="auto-share" ${state.prefs.autoShare ? 'checked' : ''} />
+                 ${escapeHtml(t('data.autoShare'))}
+               </label>
+               <p class="muted small">${escapeHtml(t('data.autoShareHint'))}</p>
+             </section>`
 : ''
 }
       ${
 appVersion()
-? `<p class="muted small">
-               ${escapeHtml(t('data.version', { version: appVersion() }))}
+? `<div class="spread data-version">
+               <p class="muted small">${escapeHtml(t('data.version', { version: appVersion() }))}</p>
                ${
 'serviceWorker' in navigator
 ? `<button type="button" class="button button--small button--ghost" id="look-update">
@@ -13679,19 +13736,10 @@ appVersion()
                       </button>`
 : ''
 }
-             </p>`
+             </div>`
 : ''
 }
-      ${
-state.remote && groups().length
-? `<label class="checkbox">
-               <input type="checkbox" id="auto-share" ${state.prefs.autoShare ? 'checked' : ''} />
-               ${escapeHtml(t('data.autoShare'))}
-             </label>
-             <p class="muted small">${escapeHtml(t('data.autoShareHint'))}</p>`
-: ''
-}
-    </section>`;
+    </div>`;
 }
 function bindInvitationPaste(nameField, codeField) {
 if (!nameField || !codeField) return;
