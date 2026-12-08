@@ -1330,7 +1330,6 @@ export const FR = {
   'game.rank': 'Rang',
   'game.newRound': 'Manche {n}',
   'game.editRound': 'Modifier la manche {n}',
-  'game.noRounds': 'Aucune manche enregistrée. Ajoutez la première ci-dessous.',
   'game.sum': 'Total saisi : {sum}',
   'game.sumExpected': 'Total saisi : {sum} / {expected}',
   'game.note': 'Note (facultatif)',
@@ -1343,6 +1342,10 @@ export const FR = {
   'game.standings': 'Classement',
   'game.gap': '+{gap}',
   'game.perRound': 'Détail des manches',
+  'game.finalStandings': 'Classement final',
+  'game.over': 'terminée',
+  'game.addAnyway': 'Ajouter une manche quand même',
+  'game.tapToEdit': 'Touchez une manche pour la corriger.',
 
   'meta.papayooSuit': 'Papayoo (le 7 de…)',
   'meta.none': '—',

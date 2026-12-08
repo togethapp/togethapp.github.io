@@ -1688,6 +1688,16 @@ button.tile:hover { background: var(--accent-soft); border-color: color-mix(in s
 .standing__name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .standing__total { font-variant-numeric: tabular-nums; font-size: 1.1rem; font-weight: 700; }
 .standing__gap { color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+/* A game over: the winner crowned in its row, a word on who won above. */
+.standing--winner {
+  background: color-mix(in srgb, var(--good) 16%, var(--surface-alt));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--good) 45%, transparent);
+}
+.standing--winner .standing__rank { font-size: 1.1rem; line-height: 1; }
+.game-standings__win { margin: 0 0 10px; font-size: 1.05rem; font-weight: 700; color: var(--good); }
+.game-standings > .row { margin-top: 12px; }
+.game-standings > .row > .button { flex: 1 1 auto; }
+.game-more > .card { margin-top: 10px; }
 
 /* ----------------------------------------------------------------- table --- */
 .table-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
@@ -1759,11 +1769,6 @@ table.scores .meta-cell { color: var(--muted); }
   border: 1px solid var(--border);
   background: var(--surface-alt);
   font-size: 0.88rem;
-}
-
-.banner--win {
-  border-color: color-mix(in srgb, var(--good) 45%, var(--border));
-  background: color-mix(in srgb, var(--good) 12%, transparent);
 }
 
 .banner--warn {
