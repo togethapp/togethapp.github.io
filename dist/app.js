@@ -3957,12 +3957,13 @@ p_uses: uses,
 });
 return answer && typeof answer.code === 'string' ? answer : null;
 },
-async ask(name, code, who = '', label = '') {
+async ask(name, code, who = '', label = '', fresh = false) {
 const answer = await call('marque_points_ask', {
 p_name: name,
 p_code: code,
 p_who: who,
 p_label: label,
+...(fresh ? { p_new: true } : {}),
 });
 const status = answer?.status;
 if (status === 'waiting' && typeof answer.ticket === 'string') {
@@ -9778,10 +9779,11 @@ const listed = rosterName(groupId, name);
 if (!group || !listed || group.me === listed) return;
 rememberGroup({ ...group, me: listed });
 }
-function chooseName(names, title, hint) {
+function chooseName(names, title, hint, fresh) {
 return new Promise((resolve) => {
 const dialog = makeDialog();
 let chosen = '';
+const asking = typeof fresh === 'string';
 dialog.innerHTML = `
       <div class="stack">
         <h2>${escapeHtml(title)}</h2>
@@ -9789,6 +9791,16 @@ dialog.innerHTML = `
         <div class="row row--chips">
           ${names.map((name) => `<button type="button" class="chip" data-who="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}
         </div>
+        ${asking ? `
+          <form class="stack stack--tight" data-who-new>
+            <label class="small" for="who-new">${escapeHtml(t('roster.notInList'))}</label>
+            <div class="row">
+              <input id="who-new" type="text" maxlength="24" autocomplete="given-name" value="${escapeHtml(fresh)}"
+                     placeholder="${escapeHtml(t('roster.myName'))}">
+              <button type="submit" class="button">${escapeHtml(t('roster.askAs'))}</button>
+            </div>
+            <p class="muted small">${escapeHtml(t('roster.newHint'))}</p>
+          </form>` : ''}
         <div class="row">
           <button type="button" class="button button--ghost" data-who-cancel>${escapeHtml(t('action.cancel'))}</button>
         </div>
@@ -9798,6 +9810,15 @@ chip.addEventListener('click', () => {
 chosen = chip.dataset.who;
 dialog.close();
 });
+});
+dialog.querySelector('[data-who-new]')?.addEventListener('submit', (event) => {
+event.preventDefault();
+const input = dialog.querySelector('#who-new');
+const name = input.value.trim();
+if (!name) return input.focus();
+const listed = names.find((one) => one.toLowerCase() === name.toLowerCase());
+chosen = listed || { name, fresh: true };
+dialog.close();
 });
 dialog.querySelector('[data-who-cancel]').addEventListener('click', () => dialog.close());
 dialog.addEventListener('close', () => resolve(chosen));
@@ -9815,8 +9836,11 @@ return chosen;
 async function knockAs(name, code, me) {
 const answer = await state.remote.ask(name, code, me, deviceLabel());
 if (answer.status !== 'who') return { ...answer, me };
-const chosen = await chooseName(answer.people, t('roster.whoTitle', { name }), t('roster.whoHint'));
+const chosen = await chooseName(answer.people, t('roster.whoTitle', { name }), t('roster.whoHint'), me || '');
 if (!chosen) return { status: 'who', me };
+if (typeof chosen === 'object') {
+return { ...(await state.remote.ask(name, code, chosen.name, deviceLabel(), true)), me: chosen.name };
+}
 return { ...(await state.remote.ask(name, code, chosen, deviceLabel())), me: chosen };
 }
 function offRoster(groupId, names) {

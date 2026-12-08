@@ -452,8 +452,8 @@ const server = createServer(async (req, res) => {
     let who = String(at.p_who ?? '').trim().slice(0, 24);
     if (fixed.length) {
       const listed = fixed.find((one) => one.toLowerCase() === who.toLowerCase());
-      if (!listed) return send(200, { status: 'who', people: fixed });
-      who = listed;
+      if (listed) who = listed;
+      else if (!(at.p_new === true && who)) return send(200, { status: 'who', people: fixed });
     }
 
     invite.uses -= 1;
@@ -506,6 +506,11 @@ const server = createServer(async (req, res) => {
     // Accepter fait entrer une personne ; l'appareil lui est rattaché.
     const person = { id: `per_${Math.random().toString(36).slice(2, 10)}`, group: group.id, name: held.name, token: null };
     PERSONS.push(person);
+    // Un prénom entré « hors liste » rejoint la liste fixée du groupe.
+    const fixed = PEOPLE.get(group.id) ?? [];
+    if (fixed.length && held.name && !fixed.some((one) => one.toLowerCase() === held.name.toLowerCase())) {
+      PEOPLE.set(group.id, [...fixed, held.name]);
+    }
     // Le jeton devient la clé de cet appareil, sans rien faire circuler.
     GROUPS.set(held.ticket, group);
     KEYS.push({

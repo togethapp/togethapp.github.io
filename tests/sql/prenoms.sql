@@ -56,6 +56,16 @@ begin
     raise notice 'OK 7 : la clé d''Alice dit « Alice »';
   else raise notice 'ÉCHEC 7 : %', public.marque_points_group_of(v_ticket); end if;
 
+  -- 7 bis. « je n'y suis pas » : la demande part sous ce prénom, et l'accepter l'ajoute à la liste
+  v_code := public.marque_points_invite(v_admin, 60, 1)->>'code';
+  v_out := public.marque_points_ask('Mifa', v_code, ' Zoé ', 'téléphone', true);
+  perform public.marque_points_answer(v_admin, (public.marque_points_requests(v_admin))->0->>'id', true);
+  if v_out->>'status' = 'waiting'
+     and (public.marque_points_group_of(v_admin))->'people' = '["Gui", "Alice", "Léa", "Zoé"]'::jsonb
+     and (public.marque_points_group_of(v_out->>'ticket'))->>'who' = 'Zoé' then
+    raise notice 'OK 7 bis : un prénom hors liste, accepté, rejoint la liste';
+  else raise notice 'ÉCHEC 7 bis : % / %', v_out, public.marque_points_group_of(v_admin); end if;
+
   -- 8. ne plus fixer : une liste vide, et l'on entre de nouveau sous n'importe quel prénom
   v_out := public.marque_points_set_people(v_admin, '[]'::jsonb);
   v_code := public.marque_points_invite(v_admin, 60, 1)->>'code';

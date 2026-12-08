@@ -1019,11 +1019,14 @@ $$;
 -- Frapper à la porte : le nom du groupe, le code, et le prénom de qui demande.
 -- Aucune clé n'est rendue — seulement un jeton, que cet appareil garde et qui
 -- deviendra sa clé si vous acceptez. D'ici là il ne voit rien.
+-- p_new : « je ne suis pas dans la liste » ; le prénom y entrera si vous acceptez.
+drop function if exists public.marque_points_ask(text, text, text, text);
 create or replace function public.marque_points_ask(
   p_name text,
   p_code text,
   p_who text default '',
-  p_label text default ''
+  p_label text default '',
+  p_new boolean default false
 )
 returns jsonb
 language plpgsql
@@ -1040,6 +1043,7 @@ declare
   v_waiting integer;
   v_people jsonb;
   v_who text := left(coalesce(btrim(p_who), ''), 24);
+  v_listed text;
 begin
   delete from public.marque_points_join_miss where at < now() - interval '1 hour';
   -- Une demande sans réponse finit par s'effacer, et une réponse finit par être
@@ -1097,14 +1101,17 @@ begin
 
   -- Le groupe a fixé ses prénoms : qui frappe dit lequel il est, écrit comme la
   -- liste l'écrit. Un prénom qui n'y est pas reçoit la liste, pour choisir, et
-  -- rien n'est consommé : ni l'invitation, ni une demande.
+  -- rien n'est consommé : ni l'invitation, ni une demande. Sauf s'il dit ne pas
+  -- y être (p_new) : la demande part sous son prénom, à vous de juger.
   select g.people into v_people from public.marque_points_group g where g.id = v_invite.group_id;
   if jsonb_typeof(v_people) = 'array' and jsonb_array_length(v_people) > 0 then
-    select listed.value into v_who
+    select listed.value into v_listed
       from jsonb_array_elements_text(v_people) as listed(value)
      where lower(listed.value) = lower(v_who)
      limit 1;
-    if not found then
+    if found then
+      v_who := v_listed;
+    elsif not (coalesce(p_new, false) and v_who <> '') then
       return jsonb_build_object('status', 'who', 'people', v_people);
     end if;
   end if;
@@ -1249,6 +1256,16 @@ begin
   values (replace(gen_random_uuid()::text, '-', ''), v_group,
           left(btrim(coalesce(v_request.name, '') || ' · ' || coalesce(v_request.label, '')), 80),
           v_request.ticket_hash, v_request.ticket_salt, false, v_person);
+
+  -- Le groupe a fixé ses prénoms et celui-ci n'y était pas (« je n'y suis
+  -- pas ») : l'accepter l'y ajoute, au bout.
+  update public.marque_points_group g
+     set people = g.people || jsonb_build_array(btrim(v_request.name))
+   where g.id = v_group
+     and jsonb_typeof(g.people) = 'array' and jsonb_array_length(g.people) > 0
+     and btrim(coalesce(v_request.name, '')) <> ''
+     and not exists (select 1 from jsonb_array_elements_text(g.people) as listed(value)
+                      where lower(listed.value) = lower(btrim(v_request.name)));
 
   update public.marque_points_request
      set state = 'ok', answered_at = now()
@@ -2567,7 +2584,7 @@ revoke all on function public.marque_points_new_group_key(text) from public, ano
 revoke all on function public.marque_points_person_out() from public, anon, authenticated;
 
 grant execute on function public.marque_points_invite(text, integer, integer) to anon, authenticated;
-grant execute on function public.marque_points_ask(text, text, text, text) to anon, authenticated;
+grant execute on function public.marque_points_ask(text, text, text, text, boolean) to anon, authenticated;
 grant execute on function public.marque_points_claim(text) to anon, authenticated;
 grant execute on function public.marque_points_requests(text) to anon, authenticated;
 grant execute on function public.marque_points_answer(text, text, boolean) to anon, authenticated;
