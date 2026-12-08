@@ -1060,6 +1060,7 @@
 'polls.dropDay': 'Remove {day}',
 'polls.dateByHand': 'Set the day by hand',
 'polls.retainHint': 'Leading: “{choice}” ({yes} of {total}). Keeping it closes the poll.',
+'polls.retainShort': 'Keeping it puts it in the agendas and closes the poll.',
 'polls.retainTie': 'A tie at the top: pick the day to keep. It goes in the agendas and the poll closes.',
 'polls.retainFar': 'Check: “{choice}” falls on {day}, as {plain} does not match. If not, set the day by hand.',
 'polls.retain': 'Keep {day}',

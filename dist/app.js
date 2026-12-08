@@ -5850,7 +5850,6 @@ if (total < GAUGE_FROM) return '';
 const { ranked, leaders } = tally(poll);
 if (!total || !ranked.some((row) => row.yes > 0)) return '';
 return `
-    <section class="gauge" aria-labelledby="gauge-title">
       <h2 id="gauge-title" class="gauge__title">${escapeHtml(t('polls.gauge'))}</h2>
       <ol class="gauge__rows">
         ${ranked
@@ -5871,7 +5870,16 @@ return `
               </li>`;
 })
 .join('')}
-      </ol>
+      </ol>`;
+}
+function resultHtml(poll, { retain }) {
+const gauge = gaugeHtml(poll);
+const keep = retain ? retainHtml(poll, { short: Boolean(gauge) }) : '';
+if (!gauge && !keep) return '';
+return `
+    <section class="card stack stack--tight gauge" ${gauge ? 'aria-labelledby="gauge-title"' : ''}>
+      ${gauge}
+      ${keep}
     </section>`;
 }
 function voterOf(poll) {
@@ -5937,6 +5945,18 @@ fixed
 ? `<button type="button" class="button" id="poll-nudge">${escapeHtml(t('polls.nudge'))}</button>`
 : ''}`, inGroupHtml(poll))}
 
+
+    ${
+solo ? '' : eventHtml(poll, { guest })
+}
+    ${solo || (!poll.date && !isActivity(poll, everything())) ? '' : eventNewsHtml(poll)}
+
+    ${guest ? soloDateHtml(poll) : poll.date || fixed ? dateCardHtml(poll, fixed) : ''}
+
+    ${
+fixed ? '' : resultHtml(poll, { retain: !(guest || poll.date || hasOptionDays(poll)) })
+}
+
     ${
 poll.people.length && !fixed
 ? `<div class="row iam ${locked ? 'iam--needed' : ''}" data-iam>
@@ -5951,17 +5971,6 @@ poll.people.length && !fixed
 }
 
     ${guest && !closed ? soloJoinHtml(poll, solo) : ''}
-
-    ${
-solo ? '' : eventHtml(poll, { guest })
-}
-    ${solo || (!poll.date && !isActivity(poll, everything())) ? '' : eventNewsHtml(poll)}
-
-    ${guest ? soloDateHtml(poll) : poll.date || fixed ? dateCardHtml(poll, fixed) : ''}
-
-    ${fixed ? '' : gaugeHtml(poll)}
-
-    ${guest || poll.date || fixed || hasOptionDays(poll) ? '' : retainHtml(poll)}
 
     ${
 fixed
@@ -6019,13 +6028,14 @@ me && !closed
 : `<p class="muted small">${escapeHtml(poll.people.length ? t('polls.addChoices') : t('polls.addPeople'))}</p>`
 }
 
-    ${isEventDoc(poll) ? '' : choicesTalkHtml(poll)}
-
     ${
 closed || (guest && (fixed || poll.date))
 ? ''
 : addChoiceHtml(poll)
 }
+
+    ${isEventDoc(poll) ? '' : choicesTalkHtml(poll)}
+
 
     ${
 guest || poll.date || fixed || poll.whenFor || hasOptionDays(poll) || pollDay(poll) ? '' : `<details class="details" id="poll-date-by-hand">
@@ -6145,6 +6155,21 @@ function addChoiceHtml(poll) {
 const event = choiceDaysEvent(poll);
 const day = event ? pollDay(poll) || '' : pickedDays[poll.id] || '';
 const hour = pickedHours[poll.id] || '';
+const when = `${
+event
+? ''
+: `<label class="small add-day">
+           <span>${DAY_ICON}${escapeHtml(t('polls.pickDay'))}</span>
+           <input type="date" id="new-choice-day" value="${escapeHtml(day)}" />
+         </label>`
+}${
+event && !day
+? ''
+: `<label class="small add-day">
+           <span>${HOUR_ICON}${escapeHtml(t('polls.pickHour'))}</span>
+           <input type="time" id="new-choice-at" value="${escapeHtml(day ? hour : '')}" ${day ? '' : 'disabled'} />
+         </label>`
+}`;
 return `
     <form id="add-choice" class="card stack stack--tight">
       <label class="visually-hidden" for="new-choice">${escapeHtml(t('polls.addChoice'))}</label>
@@ -6158,25 +6183,15 @@ event
                <span class="small" id="poll-on-day">${DAY_ICON}${escapeHtml(day ? t('polls.onDay', { day: formatDayLong(day) }) : t('polls.wholeEvent'))}</span>
                ${isOrganiser(poll) ? `<button type="button" class="button button--small button--ghost" id="poll-change-day">${escapeHtml(t('polls.changeDay'))}</button>` : ''}
              </div>`
-: `<label class="small add-day">
-               <span>${DAY_ICON}${escapeHtml(t('polls.pickDay'))}</span>
-               <input type="date" id="new-choice-day" value="${escapeHtml(day)}" />
-             </label>`
+: ''
 }
-      ${
-event && !day
-? ''
-: `<label class="small add-day">
-               <span>${HOUR_ICON}${escapeHtml(t('polls.pickHour'))}</span>
-               <input type="time" id="new-choice-at" value="${escapeHtml(day ? hour : '')}" ${day ? '' : 'disabled'} />
-             </label>`
-}
+      ${when.trim() ? `<div class="row row--tight add-when">${when}</div>` : ''}
     </form>`;
 }
 function dayOfOption(poll, option) {
 return isDayChoice(option, poll.createdAt) ? choiceWhen(option, poll.createdAt) : null;
 }
-function retainHtml(poll) {
+function retainHtml(poll, { short = false } = {}) {
 const { rows, leaders } = tally(poll);
 const kept = rows
 .filter((row) => leaders.includes(row.option.id))
@@ -6185,9 +6200,13 @@ const kept = rows
 if (!kept.length) return '';
 const total = poll.people.length;
 return `
-    <section class="card stack stack--tight retain">
-      <p class="small">${escapeHtml(
-kept.length > 1 ? t('polls.retainTie') : t('polls.retainHint', { choice: choiceLabel(kept[0].row.option), yes: kept[0].row.yes, total }),
+    <div class="stack stack--tight retain">
+      <p class="small ${short ? 'muted' : ''}">${escapeHtml(
+kept.length > 1
+? t('polls.retainTie')
+: short
+? t('polls.retainShort')
+: t('polls.retainHint', { choice: choiceLabel(kept[0].row.option), yes: kept[0].row.yes, total }),
 )}</p>
       ${kept
 .filter(({ day }) => day.skipped)
@@ -6206,7 +6225,7 @@ t('polls.retainFar', { choice: choiceLabel(row.option), day: formatDayLong(day.d
 )
 .join('')}
       </div>
-    </section>`;
+    </div>`;
 }
 function eventHtml(poll, { guest }) {
 const activity = isActivity(poll, everything());
