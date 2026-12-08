@@ -25,7 +25,7 @@ await page.waitForSelector('.app-bar');
 await page.evaluate(() => navigator.serviceWorker.ready);
 await page.waitForTimeout(1500);
 check('la première visite ne se recharge pas d’elle-même', reloads === 1, `${reloads} chargement(s)`);
-const before = await page.locator('.section', { has: page.locator('#look-update') }).textContent();
+const before = await page.locator('.data-version').textContent();
 check('et elle affiche sa version et son empreinte',
   /v\d+ · [0-9a-f]{8}/.test(before), before.replace(/\s+/g, ' ').slice(-70));
 
