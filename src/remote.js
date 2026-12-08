@@ -146,14 +146,16 @@ export function createRemote(config, fetchImpl = globalThis.fetch) {
      * Returns { status: 'waiting', ticket, id, name } | { status: 'unknown' }
      *       | { status: 'busy' } | { status: 'who', people } — the group fixes
      *       its first names and `who` is none of them: nothing was spent, the
-     *       names are there to choose from.
+     *       names are there to choose from. `fresh`: « I am not in the list »,
+     *       the knock goes as `who`, and accepting it adds `who` to the list.
      */
-    async ask(name, code, who = '', label = '') {
+    async ask(name, code, who = '', label = '', fresh = false) {
       const answer = await call('marque_points_ask', {
         p_name: name,
         p_code: code,
         p_who: who,
         p_label: label,
+        ...(fresh ? { p_new: true } : {}),
       });
       const status = answer?.status;
       if (status === 'waiting' && typeof answer.ticket === 'string') {

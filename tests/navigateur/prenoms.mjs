@@ -176,6 +176,38 @@ check('une clé qui ne fait pas entrer ne modifie pas la liste', await (async ()
   return (await other.locator('[data-roster-edit]').count()) === 0 && (await other.locator('[data-roster-me].chip--on').textContent()).trim() === 'Alice';
 })());
 
+/* --- 6. pas dans la liste : on écrit son prénom, et l'entrée l'y ajoute -- */
+
+await mine.goto(`${B}#/groups`);
+await mine.waitForSelector('[data-invite]');
+await mine.click('[data-invite]');
+await mine.waitForSelector('#invite-one', { timeout: 15000 });
+await mine.click('#invite-one');
+await mine.waitForSelector('#export-dialog[open]', { timeout: 15000 });
+const code2 = (await mine.locator('#export-code-value').textContent()).trim();
+await mine.click('#export-close');
+
+const third = await device('zoe', { me: 'Zoé' });
+await third.fill('#group-name', 'Mifa');
+await third.fill('#group-code', code2);
+await third.click('#group-join');
+await third.waitForSelector('dialog[open] #who-new', { timeout: 15000 });
+check('pas dans la liste : son prénom est déjà écrit, à envoyer', (await third.inputValue('dialog[open] #who-new')) === 'Zoé');
+await third.click('dialog[open] [data-who-new] button[type=submit]');
+await third.waitForSelector('[data-check]', { timeout: 15000 });
+await mine.reload();
+await mine.waitForSelector('[data-admit]', { timeout: 15000 });
+check('celui qui fait entrer voit « Zoé »',
+  /Zoé/.test(await mine.locator('.knock', { has: mine.locator('[data-admit]') }).textContent()));
+await mine.click('[data-admit]');
+await mine.waitForSelector('.banner', { timeout: 15000 });
+await third.click('[data-check]');
+await third.waitForSelector('[data-catch-up]', { timeout: 15000 });
+const zoe = await third.evaluate(() => JSON.parse(localStorage.getItem('marque-points:prefs:v1')));
+check('entrée, Zoé est dans la liste du groupe, et c’est elle',
+  (zoe.groups[0].people || []).join('/') === 'Gui/Alice/Léa/Zoé' && zoe.groups[0].me === 'Zoé',
+  JSON.stringify({ people: zoe.groups[0].people, me: zoe.groups[0].me }));
+
 check('aucune erreur', errors.length === 0, errors.join(' | '));
 await browser.close();
 

@@ -128,11 +128,16 @@ export function setMyNameIn(groupId, name) {
   rememberGroup({ ...group, me: listed });
 }
 
-/** A window of names, to touch one. Answers it, or '' when the window is left. */
-function chooseName(names, title, hint) {
+/**
+ * A window of names, to touch one. Answers it, or '' when the window is left.
+ * With `fresh` (a first name, maybe empty), whoever is not in the list can
+ * write theirs instead: the answer is then { name, fresh: true }.
+ */
+function chooseName(names, title, hint, fresh) {
   return new Promise((resolve) => {
     const dialog = makeDialog();
     let chosen = '';
+    const asking = typeof fresh === 'string';
     dialog.innerHTML = `
       <div class="stack">
         <h2>${escapeHtml(title)}</h2>
@@ -140,6 +145,16 @@ function chooseName(names, title, hint) {
         <div class="row row--chips">
           ${names.map((name) => `<button type="button" class="chip" data-who="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}
         </div>
+        ${asking ? `
+          <form class="stack stack--tight" data-who-new>
+            <label class="small" for="who-new">${escapeHtml(t('roster.notInList'))}</label>
+            <div class="row">
+              <input id="who-new" type="text" maxlength="24" autocomplete="given-name" value="${escapeHtml(fresh)}"
+                     placeholder="${escapeHtml(t('roster.myName'))}">
+              <button type="submit" class="button">${escapeHtml(t('roster.askAs'))}</button>
+            </div>
+            <p class="muted small">${escapeHtml(t('roster.newHint'))}</p>
+          </form>` : ''}
         <div class="row">
           <button type="button" class="button button--ghost" data-who-cancel>${escapeHtml(t('action.cancel'))}</button>
         </div>
@@ -149,6 +164,16 @@ function chooseName(names, title, hint) {
         chosen = chip.dataset.who;
         dialog.close();
       });
+    });
+    dialog.querySelector('[data-who-new]')?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const input = dialog.querySelector('#who-new');
+      const name = input.value.trim();
+      if (!name) return input.focus();
+      // Written as the list writes it: that name, not a new one.
+      const listed = names.find((one) => one.toLowerCase() === name.toLowerCase());
+      chosen = listed || { name, fresh: true };
+      dialog.close();
     });
     dialog.querySelector('[data-who-cancel]').addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => resolve(chosen));
@@ -178,8 +203,11 @@ export async function askWhoIn(groupId) {
 export async function knockAs(name, code, me) {
   const answer = await state.remote.ask(name, code, me, deviceLabel());
   if (answer.status !== 'who') return { ...answer, me };
-  const chosen = await chooseName(answer.people, t('roster.whoTitle', { name }), t('roster.whoHint'));
+  const chosen = await chooseName(answer.people, t('roster.whoTitle', { name }), t('roster.whoHint'), me || '');
   if (!chosen) return { status: 'who', me };
+  if (typeof chosen === 'object') {
+    return { ...(await state.remote.ask(name, code, chosen.name, deviceLabel(), true)), me: chosen.name };
+  }
   return { ...(await state.remote.ask(name, code, chosen, deviceLabel())), me: chosen };
 }
 
