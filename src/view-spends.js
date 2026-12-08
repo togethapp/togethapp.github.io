@@ -37,7 +37,7 @@ import {
 import { forWhomGroups, listsFeeding } from './flows.js';
 import { ticketOffersHtml } from './view-flows.js';
 import { recentPeople, withMeFirst } from './people.js';
-import { isLive, dayNow, eventParts } from './dashboard.js';
+import { isLive, dayNow, eventParts, isActivity } from './dashboard.js';
 import { saveSpends } from './storage.js';
 import { swipeHtml, swipeable, bindSwipes } from './swipe.js';
 import { t, getLanguage } from './i18n.js';
@@ -88,7 +88,9 @@ export function spendCardHtml(spend) {
 export function agendaView() {
   const today = dayNow();
   const byDay = (a, b) => a.date.localeCompare(b.date) || String(a.at || '').localeCompare(String(b.at || ''));
-  const dated = shownDocs(state.polls).filter((poll) => isLive(poll) && poll.date);
+  // An activity shows inside its event (its card lists the programme), not
+  // as one more event beside it.
+  const dated = shownDocs(state.polls).filter((poll) => isLive(poll) && poll.date && !isActivity(poll, state.polls));
   // Under way still counts as coming: a weekend is not past on its Saturday.
   const coming = dated.filter((poll) => lastDay(poll) >= today).sort(byDay);
   const past = dated.filter((poll) => lastDay(poll) < today).sort(byDay).reverse();
@@ -119,7 +121,7 @@ export function agendaView() {
           ? `<div class="game-list">${coming.map(swipeable(eventCardHtml, isOrganiser)).join('')}</div>`
           : hintHtml('agenda', t('events.none'))
       }
-      ${hiddenByGroupHtml(state.polls.filter((poll) => poll.date))}
+      ${hiddenByGroupHtml(state.polls.filter((poll) => poll.date && !isActivity(poll, state.polls)))}
     </section>
     ${coming.length && coming.length + deciding.length <= 2 ? hintHtml('agenda', t('hint.agenda')) : ''}
 

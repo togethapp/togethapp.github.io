@@ -173,6 +173,14 @@ const home = await text('#view');
 check('l’Accueil montre l’événement et son programme', /Annecy.*Programme :.*Resto/.test(home), home.slice(0, 400));
 check('sans ajouter ses activités comme des événements', (await page.locator(`#view [data-goto="#/poll/${resto.id}"].game-card`).count()) === 0);
 
+for (const [where, hash] of [['l’agenda', '#/agenda'], ['la page du groupe', '#/group/grp_famille']]) {
+  await page.goto(`${B}${hash}`);
+  await page.waitForSelector('#view h2');
+  check(`${where} montre l’événement, pas ses activités à côté`,
+    (await page.locator(`#view [data-goto="#/poll/${annecy.id}"].game-card`).count()) === 1
+      && (await page.locator(`#view [data-goto="#/poll/${resto.id}"].game-card`).count()) === 0, await text('#view'));
+}
+
 /* --- 7. l'étiquette 🎯 : un sondage qui choisit une activité ------------- */
 
 await page.goto(`${B}#/poll/${annecy.id}`);

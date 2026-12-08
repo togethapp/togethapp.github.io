@@ -15235,7 +15235,7 @@ return `
 function agendaView() {
 const today = dayNow();
 const byDay = (a, b) => a.date.localeCompare(b.date) || String(a.at || '').localeCompare(String(b.at || ''));
-const dated = shownDocs(state.polls).filter((poll) => isLive(poll) && poll.date);
+const dated = shownDocs(state.polls).filter((poll) => isLive(poll) && poll.date && !isActivity(poll, state.polls));
 const coming = dated.filter((poll) => lastDay(poll) >= today).sort(byDay);
 const past = dated.filter((poll) => lastDay(poll) < today).sort(byDay).reverse();
 const deciding = shownDocs(state.polls)
@@ -15263,7 +15263,7 @@ coming.length
 ? `<div class="game-list">${coming.map(swipeable(eventCardHtml, isOrganiser)).join('')}</div>`
 : hintHtml('agenda', t('events.none'))
 }
-      ${hiddenByGroupHtml(state.polls.filter((poll) => poll.date))}
+      ${hiddenByGroupHtml(state.polls.filter((poll) => poll.date && !isActivity(poll, state.polls)))}
     </section>
     ${coming.length && coming.length + deciding.length <= 2 ? hintHtml('agenda', t('hint.agenda')) : ''}
 
@@ -22113,9 +22113,12 @@ const ours = (documents) => documents.filter((document_) => isLive(document_) &&
 const today = dayNow();
 const byDay = (a, b) => a.date.localeCompare(b.date) || String(a.at || '').localeCompare(String(b.at || ''));
 const recent = (a, b) => b.updatedAt - a.updatedAt;
-const events = ours(state.polls).filter((poll) => poll.date && lastDay(poll) >= today).sort(byDay);
+const activities = ours(state.polls).filter((poll) => isActivity(poll, state.polls));
+const events = ours(state.polls)
+.filter((poll) => poll.date && lastDay(poll) >= today && !activities.includes(poll))
+.sort(byDay);
 const polls = ours(state.polls)
-.filter((poll) => !isEvent(poll) && !poll.closedAt && !events.includes(poll))
+.filter((poll) => !isEvent(poll) && !poll.closedAt && !events.includes(poll) && !activities.includes(poll))
 .sort(recent);
 const lists = ours(state.lists).filter((list) => progress(list).left > 0).sort(recent);
 const games = ours(state.games).filter((game) => !gameStatus(game).finished).sort(recent);
