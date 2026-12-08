@@ -3949,6 +3949,15 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   gap: 8px 12px;
 }
 .doc-bar > .row--tight { flex: 1 1 0; min-width: 7rem; }
+/* With a button of its own (put in a group, copy to another), the group's
+   line splits: the sentence on a line of its own, then that button beside
+   sharing — rather than three things squeezed side by side. */
+.doc-bar > .row--tight:has(> .button) { display: contents; }
+.doc-bar > .row--tight:has(> .button) > .muted { flex: 1 1 100%; }
+.doc-bar:has(> .row--tight > .button) { justify-content: flex-end; }
+.doc-bar > .row--tight:has(> .button) + .share-bar { margin-left: 0; }
+.doc-bar > .row--tight > .button,
+.doc-bar > .row--tight:has(> .button) + .share-bar > .button { flex: 0 1 auto; min-height: 40px; padding: 0 12px; font-size: 0.85rem; }
 .doc-bar > .share-bar { flex: 0 1 auto; margin-left: auto; justify-content: flex-end; }
 .doc-bar > .share-bar > .button { flex: 0 1 auto; min-height: 40px; padding: 0 16px; font-size: 0.9rem; }
 .doc-bar > .share-bar > .button--primary {
