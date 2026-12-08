@@ -3853,3 +3853,102 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .look-more > summary::after { content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform 0.15s; }
 .look-more[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
 .look-more[open] > summary { margin-bottom: 4px; }
+
+/* ------------------------------------------------------------- the groups --- */
+/* One card a group: what it holds on top, what to do with it underneath, set
+   apart by a hairline so the two read as one thing in two parts. */
+.group-card .group-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.group-card .group-actions .button--ghost { padding: 0 10px; }
+.button--quiet-danger { color: var(--bad); }
+.button--quiet-danger:hover { background: color-mix(in srgb, var(--bad) 10%, transparent); }
+
+/* ------------------------------------------------------------- what's new --- */
+/* The news as rows of one list, like the settings: a mark, a title, a line. */
+.news-list {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+.news-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.news-row + .news-row { border-top: 1px solid var(--border); }
+.news-row:hover,
+.news-row:focus-visible { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.news-row .kind-mark { flex: none; width: 34px; height: 34px; padding: 7px; border-radius: 10px; }
+.news-row__text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.news-row__title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.news-row__meta { color: var(--muted); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.news-more .news-list { margin-top: 8px; }
+
+/* -------------------------------------------------------------- the chain --- */
+/* Where a page stands, under its title: a light thread rather than a box, so
+   that the page's own content comes first to the eye. */
+.chain-map {
+  gap: 2px;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  font-size: 0.92rem;
+}
+.chain-map > .muted.small { font-size: 0.75rem; letter-spacing: 0.02em; }
+.chain-map__node--here { background: none; border-color: transparent; color: var(--accent); }
+
+/* --------------------------------------------------- a document's top line --- */
+/* Under a document's title: the group it is in on the left, sharing on the
+   right — one quiet line instead of a sentence and a glowing bar, so that the
+   page's own first action keeps the light. */
+.doc-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.doc-bar > .row--tight { flex: 1 1 0; min-width: 7rem; }
+.doc-bar > .share-bar { flex: 0 1 auto; margin-left: auto; justify-content: flex-end; }
+.doc-bar > .share-bar > .button { flex: 0 1 auto; min-height: 40px; padding: 0 16px; font-size: 0.9rem; }
+.doc-bar > .share-bar > .button--primary {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  color: var(--accent);
+  box-shadow: none;
+}
+.doc-bar > .share-bar > .button--primary:hover { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); }
+
+/* An hour beside a day: wide enough for « 19:00 » and its clock, always. */
+.row > input[type="time"] { flex: 0 0 8rem; min-width: 8rem; }
+
+/* An event's day at the head of its card, a leaf of a calendar. */
+.date-tile {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  align-self: start;
+  width: 44px;
+  height: 48px;
+  padding: 4px 0;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  line-height: 1;
+}
+.date-tile__day { font-size: 1.2rem; font-weight: 750; color: var(--text); font-variant-numeric: tabular-nums; }
+.date-tile__month { margin-top: 3px; font-size: 0.68rem; font-weight: 650; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }

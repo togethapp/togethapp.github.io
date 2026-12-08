@@ -73,6 +73,10 @@ const inked = (page) => page.evaluate(() => {
 });
 const spot = (page, label) => page.evaluate((name) => document.getElementById('holo-canvas').holoSpot(name), label);
 const tapOn = async (page, label) => {
+  // A mouse click lands where the screen is: bring the sky into it first,
+  // clear of the floating tab bar.
+  await page.locator('#holo-canvas').evaluate((canvas) => canvas.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(150);
   const box = await page.locator('#holo-canvas').boundingBox();
   const at = await spot(page, label);
   if (!at) return false;

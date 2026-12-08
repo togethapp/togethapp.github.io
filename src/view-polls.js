@@ -351,13 +351,11 @@ export function pollView(poll, { solo = false } = {}) {
 
     ${guest ? '' : pollActivitiesHtml(poll)}
 
-    ${guest ? '' : inGroupHtml(poll)}
-
     ${guest ? '' : shareBarHtml(`
       ${state.remote ? `<button type="button" class="button button--primary" id="poll-share">${escapeHtml(t(isActivity(poll, everything()) ? 'activity.share' : fixed || poll.date ? 'events.share' : 'polls.share'))}</button>` : ''}
       ${state.remote && !fixed && !closed && answered < poll.people.length && poll.options.length
         ? `<button type="button" class="button" id="poll-nudge">${escapeHtml(t('polls.nudge'))}</button>`
-        : ''}`)}
+        : ''}`, inGroupHtml(poll))}
 
     ${
       poll.people.length && !fixed
@@ -504,8 +502,11 @@ function choicesTalkHtml(poll) {
  * Sharing is what a document is made for here, so it has a row of its own
  * under the title, not a place among nine buttons at the bottom.
  */
-export function shareBarHtml(buttons) {
-  return buttons.trim() ? `<div class="row share-bar">${buttons}</div>` : '';
+export function shareBarHtml(buttons, where = '') {
+  // Which group it is in, and sharing it: one line under the title, so the
+  // page's own work — a line to add, a vote, a score — is the first thing lit.
+  if (!buttons.trim() && !where.trim()) return '';
+  return `<div class="doc-bar">${where}${buttons.trim() ? `<div class="row share-bar">${buttons}</div>` : ''}</div>`;
 }
 
 /**
@@ -812,7 +813,7 @@ export function eventLinkHtml(document_) {
   // What the page is linked to outside its chain: the tree cannot show it.
   const outside = relations.filter((one) => !inTree.has(one.document.id));
   return `
-    <nav class="chain-map card" aria-label="${escapeHtml(t('chain.map'))}">
+    <nav class="chain-map" aria-label="${escapeHtml(t('chain.map'))}">
       ${hasTree ? `<span class="muted small">${escapeHtml(t('chain.map'))}</span><ul class="chain-map__tree">${treeHtml}</ul>` : ''}
       ${
         outside.length

@@ -5180,7 +5180,7 @@ ideas: '<path d="M24 40c-4-3.2-7-7.6-7-13a15 15 0 0 1 30 0c0 5.4-3 9.8-7 13v5H24
 agenda: '<rect x="10" y="14" width="44" height="40" rx="6"/><path d="M10 25h44M22 9v9M42 9v9"/>'
 + '<path d="M32 31l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
 };
-const KIND_OF_ROUTE = { list: 'lists', poll: 'polls', spend: 'spends', game: 'games', board: 'ideas' };
+const KIND_OF_ROUTE = { list: 'lists', poll: 'polls', spend: 'spends', game: 'games', board: 'ideas', idea: 'ideas' };
 function kindMarkHtml(goto) {
 const kind = KIND_OF_ROUTE[(/^#\/([a-z]+)\//.exec(goto || '') || [])[1]];
 if (!kind) return '';
@@ -5953,13 +5953,11 @@ fixed
 
     ${guest ? '' : pollActivitiesHtml(poll)}
 
-    ${guest ? '' : inGroupHtml(poll)}
-
     ${guest ? '' : shareBarHtml(`
       ${state.remote ? `<button type="button" class="button button--primary" id="poll-share">${escapeHtml(t(isActivity(poll, everything()) ? 'activity.share' : fixed || poll.date ? 'events.share' : 'polls.share'))}</button>` : ''}
       ${state.remote && !fixed && !closed && answered < poll.people.length && poll.options.length
 ? `<button type="button" class="button" id="poll-nudge">${escapeHtml(t('polls.nudge'))}</button>`
-: ''}`)}
+: ''}`, inGroupHtml(poll))}
 
     ${
 poll.people.length && !fixed
@@ -6093,8 +6091,9 @@ return `
       </div>
     </section>`;
 }
-function shareBarHtml(buttons) {
-return buttons.trim() ? `<div class="row share-bar">${buttons}</div>` : '';
+function shareBarHtml(buttons, where = '') {
+if (!buttons.trim() && !where.trim()) return '';
+return `<div class="doc-bar">${where}${buttons.trim() ? `<div class="row share-bar">${buttons}</div>` : ''}</div>`;
 }
 function actionsHtml(everyday, rare) {
 return `
@@ -6321,7 +6320,7 @@ return `
 const treeHtml = hasTree ? node(tree) : '';
 const outside = relations.filter((one) => !inTree.has(one.document.id));
 return `
-    <nav class="chain-map card" aria-label="${escapeHtml(t('chain.map'))}">
+    <nav class="chain-map" aria-label="${escapeHtml(t('chain.map'))}">
       ${hasTree ? `<span class="muted small">${escapeHtml(t('chain.map'))}</span><ul class="chain-map__tree">${treeHtml}</ul>` : ''}
       ${
 outside.length
@@ -7433,9 +7432,7 @@ return `
 
     ${eventLinkHtml(list)}
 
-    ${inGroupHtml(list)}
-
-    ${state.remote ? shareBarHtml(`<button type="button" class="button button--primary" id="list-share">${escapeHtml(t('lists.share'))}</button>`) : ''}
+    ${shareBarHtml(state.remote ? `<button type="button" class="button button--primary" id="list-share">${escapeHtml(t('lists.share'))}</button>` : '', inGroupHtml(list))}
 
     <form id="add-line" class="card stack stack--tight">
       <label class="visually-hidden" for="new-line">${escapeHtml(t('lists.addLine'))}</label>
@@ -8125,7 +8122,8 @@ if (games.length) parts.push(t('count.games', { count: games.length }));
 const programme = activities.slice(0, 3).map((one) => [one.date ? whenText(one) : '', eventName(one) || pollTitle(one)].filter(Boolean).join(' '));
 if (activities.length > 3) programme.push('…');
 return `
-    <button type="button" class="game-card" data-goto="#/poll/${escapeHtml(poll.id)}">
+    <button type="button" class="game-card ${poll.date ? 'game-card--marked' : ''}" data-goto="#/poll/${escapeHtml(poll.id)}">
+      ${dateTileHtml(poll.date)}
       <span class="game-card__title">
         ${escapeHtml(eventName(poll) || pollTitle(poll))}
         <span class="pill">${escapeHtml(when)}</span>
@@ -8135,6 +8133,17 @@ return `
       ${programme.length ? `<span class="game-card__meta">${escapeHtml(t('activity.onProgramme', { items: programme.join(' · ') }))}</span>` : ''}
       ${talkSumHtml(poll)}
     </button>`;
+}
+function dateTileHtml(day) {
+const [year, month, date] = String(day || '').split('-').map(Number);
+if (!year || !month || !date) return '';
+let monthName = '';
+try {
+monthName = new Date(year, month - 1, date).toLocaleDateString(getLanguage(), { month: 'short' });
+} catch {
+monthName = String(month);
+}
+return `<span class="kind-mark date-tile" aria-hidden="true"><span class="date-tile__day">${date}</span><span class="date-tile__month">${escapeHtml(monthName)}</span></span>`;
 }
 function newEventView() {
 const suggestions = [...new Set([
@@ -8835,9 +8844,7 @@ return `
 
     ${eventLinkHtml(spend)}
 
-    ${inGroupHtml(spend)}
-
-    ${state.remote ? shareBarHtml(`<button type="button" class="button button--primary" id="spend-share">${escapeHtml(t('spends.share'))}</button>`) : ''}
+    ${shareBarHtml(state.remote ? `<button type="button" class="button button--primary" id="spend-share">${escapeHtml(t('spends.share'))}</button>` : '', inGroupHtml(spend))}
 
     ${segmented}
 
@@ -9401,9 +9408,7 @@ return `
 
     ${eventLinkHtml(board)}
 
-    ${inGroupHtml(board)}
-
-    ${state.remote ? shareBarHtml(`<button type="button" class="button button--primary" id="board-share">${escapeHtml(t('ideas.share'))}</button>`) : ''}
+    ${shareBarHtml(state.remote ? `<button type="button" class="button button--primary" id="board-share">${escapeHtml(t('ideas.share'))}</button>` : '', inGroupHtml(board))}
 
     <div class="row idea-add">
       <button type="button" class="button" id="board-add-note">${escapeHtml(t('ideas.addNote'))}</button>
@@ -11979,12 +11984,17 @@ return day;
 }
 }
 function newsRowHtml(entry) {
-const meta = entry.facts.map((fact) => factText(fact, entry.doc)).filter(Boolean).join(' · ');
+const href = documentHref(entry.doc);
+const meta = [kindLabel(entry.doc), agoText(entry.at), ...entry.facts.map((fact) => factText(fact, entry.doc))]
+.filter(Boolean)
+.join(' · ');
 return `
-    <button type="button" class="game-card" data-goto="${escapeHtml(documentHref(entry.doc))}">
-      <span class="game-card__title">${escapeHtml(documentTitle(entry.doc))}</span>
-      <span class="game-card__meta">${escapeHtml(kindLabel(entry.doc))} · ${escapeHtml(agoText(entry.at))}</span>
-      <span class="game-card__meta">${escapeHtml(meta)}</span>
+    <button type="button" class="news-row" data-goto="${escapeHtml(href)}">
+      ${kindMarkHtml(href)}
+      <span class="news-row__text">
+        <span class="news-row__title">${escapeHtml(documentTitle(entry.doc))}</span>
+        <span class="news-row__meta">${escapeHtml(meta)}</span>
+      </span>
     </button>`;
 }
 function newsSectionHtml(key, documents, here = null) {
@@ -11999,12 +12009,12 @@ return `
       <p class="muted small">${escapeHtml(since)}</p>
       ${
 entries.length
-? `<div class="game-list">${rows}</div>
+? `<div class="news-list">${rows}</div>
              ${
 rest.length
 ? `<details class="news-more">
                       <summary class="muted small">${escapeHtml(t('news.more', { count: rest.length }))}</summary>
-                      <div class="game-list">${rest.map(newsRowHtml).join('')}</div>
+                      <div class="news-list">${rest.map(newsRowHtml).join('')}</div>
                     </details>`
 : ''
 }`
@@ -12843,90 +12853,71 @@ return `
 )
 .join('')}</div>`;
 }
-function groupsHtml() {
-const held = groups();
+function groupManageHtml(group) {
 return `
-    <section class="section">
-      <div class="section__head"><h2>${escapeHtml(t('groups.manage'))}</h2></div>
-      <p class="muted small">${escapeHtml(t('groups.hint'))}</p>
-      ${
-held.length
-? `<p class="muted small">${escapeHtml(t('groups.keepKey'))}</p>`
-: ''
-}
-      ${
-held.length && !onHomeScreen()
-? `<p class="muted small">${escapeHtml(t('groups.beforeHomeScreen'))}</p>`
-: ''
-}
-      ${
-held.length
-? `<div class="stack stack--tight">${held
-.map(
-(group) => `
-                  <div class="group">
-                    <div>
-                      <strong>${escapeHtml(group.name)}</strong>
-                      <span class="muted small">${escapeHtml(t('groups.shared', {
-count: [...state.games, ...state.lists, ...state.polls, ...state.spends, ...state.boards]
-.filter((document_) => document_.groupId === group.id).length,
-}))}</span>
-                    </div>
-                    <div class="row">
-                      <button type="button" class="button button--small" data-invite="${escapeHtml(group.id)}">
-                        ${escapeHtml(t('groups.invite'))}
-                      </button>
-                      <button type="button" class="button button--small" data-catch-up="${escapeHtml(group.id)}">
-                        ${escapeHtml(t('groups.catchUp'))}
-                      </button>
-                      <button type="button" class="button button--small button--ghost" data-show-key="${escapeHtml(group.id)}">
-                        ${escapeHtml(t('groups.showKey'))}
-                      </button>
-                      ${
+      <div class="row group-actions">
+        <button type="button" class="button button--small" data-invite="${escapeHtml(group.id)}">
+          ${escapeHtml(t('groups.invite'))}
+        </button>
+        <button type="button" class="button button--small" data-catch-up="${escapeHtml(group.id)}">
+          ${escapeHtml(t('groups.catchUp'))}
+        </button>
+        <button type="button" class="button button--small" data-show-key="${escapeHtml(group.id)}">
+          ${escapeHtml(t('groups.showKey'))}
+        </button>
+        ${
 group.admits
 ? ''
-: `<button type="button" class="button button--small button--ghost" data-my-link="${escapeHtml(group.id)}">
-                               ${escapeHtml(t('back.myLink'))}
-                             </button>`
+: `<button type="button" class="button button--small" data-my-link="${escapeHtml(group.id)}">
+                 ${escapeHtml(t('back.myLink'))}
+               </button>`
 }
-                      <button type="button" class="button button--small button--ghost" data-calendar="${escapeHtml(group.id)}">
-                        ${escapeHtml(t('agenda.group'))}
-                      </button>
-                      ${
+        <button type="button" class="button button--small" data-calendar="${escapeHtml(group.id)}">
+          ${escapeHtml(t('agenda.group'))}
+        </button>
+        ${
 group.admits
 ? `<button type="button" class="button button--small button--ghost" data-cut-calendar="${escapeHtml(group.id)}">
-                               ${escapeHtml(t('agenda.cut'))}
-                             </button>`
+                 ${escapeHtml(t('agenda.cut'))}
+               </button>`
 : ''
 }
-                      <button type="button" class="button button--small button--ghost" data-leave="${escapeHtml(group.id)}">
-                        ${escapeHtml(t('groups.leave'))}
-                      </button>
-                    </div>
-                    ${
+        <button type="button" class="button button--small button--ghost button--quiet-danger" data-leave="${escapeHtml(group.id)}">
+          ${escapeHtml(t('groups.leave'))}
+        </button>
+      </div>
+      ${
 group.admits === false
 ? ''
 : `<div class="stack stack--tight">
-                             <span class="muted small">${escapeHtml(t('gate.knocking'))}</span>
-                             ${requestsHtml(group)}
-                             <details class="details">
-                               <summary>${escapeHtml(t('gate.who'))}</summary>
-                               ${devicesHtml(group)}
-                             </details>
-                           </div>`
+               <span class="muted small">${escapeHtml(t('gate.knocking'))}</span>
+               ${requestsHtml(group)}
+               <details class="details">
+                 <summary>${escapeHtml(t('gate.who'))}</summary>
+                 ${devicesHtml(group)}
+               </details>
+             </div>`
+}`;
 }
-                  </div>`,
-)
-.join('')}</div>`
+function groupsHtml() {
+const held = groups();
+const how = [
+t('groups.hint'),
+held.length ? t('groups.keepKey') : '',
+held.length && !onHomeScreen() ? t('groups.beforeHomeScreen') : '',
+].filter(Boolean);
+return `
+    <section class="section">
+      <div class="section__head">
+        <h2>${escapeHtml(t('groups.title'))}</h2>
+        ${held.length ? `<span class="muted small">${escapeHtml(t('dash.groupCount', { count: held.length }))}</span>` : ''}
+      </div>
+      ${
+held.length
+? groupsByName().map((group) => groupBoardHtml(group, groupManageHtml(group))).join('')
 : `<p class="muted small">${escapeHtml(t('groups.none'))}</p>
-             ${inAppWarningHtml()}
-             ${
-onHomeScreen()
-? `<p class="muted small">${escapeHtml(t('groups.standaloneNew'))}</p>`
-: ''
-}`
+             ${inAppWarningHtml()}`
 }
-
       ${
 pendings().length
 ? `<div class="stack stack--tight">
@@ -12935,8 +12926,16 @@ pendings().length
              </div>`
 : ''
 }
+    </section>
 
-      <label for="group-name">${escapeHtml(t('groups.add'))}</label>
+    <section class="section">
+      <div class="section__head"><h2>${escapeHtml(t('groups.add'))}</h2></div>
+      ${
+!held.length && onHomeScreen()
+? `<p class="muted small">${escapeHtml(t('groups.standaloneNew'))}</p>`
+: ''
+}
+      <label for="group-name">${escapeHtml(t('join.byHand'))}</label>
       <div class="row row--tight">
         <input type="text" id="group-name" autocomplete="off"
                placeholder="${escapeHtml(t('groups.namePlaceholder'))}" />
@@ -12955,7 +12954,12 @@ pendings().length
           <button type="button" class="button" id="group-paste">${escapeHtml(t('groups.join'))}</button>
         </div>
       </details>
-    </section>`;
+    </section>
+
+    <details class="details">
+      <summary>${escapeHtml(t('groups.how'))}</summary>
+      ${how.map((line) => `<p class="muted small">${escapeHtml(line)}</p>`).join('')}
+    </details>`;
 }
 function meHtml() {
 const name = myName();
@@ -13002,23 +13006,11 @@ return `
 .join('')}
     </div>`;
 }
-function byGroupHtml() {
-const held = groupsByName();
-if (!held.length) return '';
-return `
-    <section class="section">
-      <div class="section__head">
-        <h2>${escapeHtml(t('groups.title'))}</h2>
-        <span class="muted small">${escapeHtml(t('dash.groupCount', { count: held.length }))}</span>
-      </div>
-      ${held.map(groupBoardHtml).join('')}
-    </section>`;
-}
-function groupBoardHtml(group) {
+function groupBoardHtml(group, manage = '') {
 const counts = groupCounts(state, group.id);
 const fresh = groupNewsCount(group);
 return `
-    <div class="card stack stack--tight">
+    <div class="card group-card group stack stack--tight">
       <div class="spread">
         <button type="button" class="group-link" data-goto="#/group/${escapeHtml(encodeURIComponent(group.id))}">
           <strong>${escapeHtml(group.name)}</strong>
@@ -13038,6 +13030,7 @@ fresh ? ` · <span class="pill">${escapeHtml(t('news.badge', { count: fresh }))}
 }
       </p>
       ${rosterLineHtml(group)}
+      ${manage}
     </div>`;
 }
 function rosterLineHtml(group) {
@@ -13629,7 +13622,6 @@ accountOfferHtml() || accountNeededHtml()
     ${
 myName() ? '' : meHtml()
 }
-    ${byGroupHtml()}
     ${groupsHtml()}`;
 }
 function settingsView(part) {

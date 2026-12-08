@@ -114,7 +114,7 @@ const url = await page.inputValue('#export-text');
 check('l’adresse est servie par la fonction du projet',
   /^http:\/\/127\.0\.0\.1:8123\/functions\/v1\/agenda\/[0-9a-f]{32}\.ics$/.test(url), url);
 check('le dialogue dit ce que l’adresse coûte',
-  /pas à publier/.test(await page.locator('#export-hint').textContent()),
+  /À garder entre vous/.test(await page.locator('#export-hint').textContent()),
   (await page.locator('#export-hint').textContent()).slice(0, 60));
 await page.click('#export-close');
 

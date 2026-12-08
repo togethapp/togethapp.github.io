@@ -193,7 +193,8 @@ export function eventCardHtml(poll) {
   const programme = activities.slice(0, 3).map((one) => [one.date ? whenText(one) : '', eventName(one) || pollTitle(one)].filter(Boolean).join(' '));
   if (activities.length > 3) programme.push('…');
   return `
-    <button type="button" class="game-card" data-goto="#/poll/${escapeHtml(poll.id)}">
+    <button type="button" class="game-card ${poll.date ? 'game-card--marked' : ''}" data-goto="#/poll/${escapeHtml(poll.id)}">
+      ${dateTileHtml(poll.date)}
       <span class="game-card__title">
         ${escapeHtml(eventName(poll) || pollTitle(poll))}
         <span class="pill">${escapeHtml(when)}</span>
@@ -203,6 +204,22 @@ export function eventCardHtml(poll) {
       ${programme.length ? `<span class="game-card__meta">${escapeHtml(t('activity.onProgramme', { items: programme.join(' · ') }))}</span>` : ''}
       ${talkSumHtml(poll)}
     </button>`;
+}
+
+/**
+ * An event's day as a leaf of a calendar, at the head of its card: the date
+ * big, the month small — what one looks for first in a list of events.
+ */
+function dateTileHtml(day) {
+  const [year, month, date] = String(day || '').split('-').map(Number);
+  if (!year || !month || !date) return '';
+  let monthName = '';
+  try {
+    monthName = new Date(year, month - 1, date).toLocaleDateString(getLanguage(), { month: 'short' });
+  } catch {
+    monthName = String(month);
+  }
+  return `<span class="kind-mark date-tile" aria-hidden="true"><span class="date-tile__day">${date}</span><span class="date-tile__month">${escapeHtml(monthName)}</span></span>`;
 }
 
 /** A new event whose day is known: a name, the day, perhaps an hour, and who comes. */
@@ -1005,9 +1022,7 @@ export function spendView(spend) {
 
     ${eventLinkHtml(spend)}
 
-    ${inGroupHtml(spend)}
-
-    ${state.remote ? shareBarHtml(`<button type="button" class="button button--primary" id="spend-share">${escapeHtml(t('spends.share'))}</button>`) : ''}
+    ${shareBarHtml(state.remote ? `<button type="button" class="button button--primary" id="spend-share">${escapeHtml(t('spends.share'))}</button>` : '', inGroupHtml(spend))}
 
     ${segmented}
 

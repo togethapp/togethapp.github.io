@@ -58,7 +58,7 @@ check('au départ, deux lignes pour une personne',
 
 await page.locator('[data-rename-everywhere="Alex"]').click();
 await page.waitForSelector('#asked-text');
-check('le dialogue explique pourquoi', /prénom relie une personne/.test(
+check('le dialogue explique pourquoi', /écrit autrement ailleurs/.test(
   await page.locator('dialog[open] p').textContent()),
   (await page.locator('dialog[open] p').textContent()).trim());
 await page.fill('#asked-text', 'Alexandre');

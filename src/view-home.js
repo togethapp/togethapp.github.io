@@ -337,99 +337,87 @@ function myKnocksHtml() {
       .join('')}</div>`;
 }
 
+/**
+ * What to do with one group, under its board: invite, catch up, the backup
+ * key, its calendar, leaving — and, for a key that lets people in, who is
+ * knocking and who is in.
+ */
+function groupManageHtml(group) {
+  return `
+      <div class="row group-actions">
+        <button type="button" class="button button--small" data-invite="${escapeHtml(group.id)}">
+          ${escapeHtml(t('groups.invite'))}
+        </button>
+        <button type="button" class="button button--small" data-catch-up="${escapeHtml(group.id)}">
+          ${escapeHtml(t('groups.catchUp'))}
+        </button>
+        <button type="button" class="button button--small" data-show-key="${escapeHtml(group.id)}">
+          ${escapeHtml(t('groups.showKey'))}
+        </button>
+        ${
+          // The founder's key belongs to no person, so it has no
+          // return link — it is the one that gets pasted instead.
+          group.admits
+            ? ''
+            : `<button type="button" class="button button--small" data-my-link="${escapeHtml(group.id)}">
+                 ${escapeHtml(t('back.myLink'))}
+               </button>`
+        }
+        <button type="button" class="button button--small" data-calendar="${escapeHtml(group.id)}">
+          ${escapeHtml(t('agenda.group'))}
+        </button>
+        ${
+          // Cutting the address stops everyone's calendar: the
+          // database leaves it to a key that lets people in.
+          group.admits
+            ? `<button type="button" class="button button--small button--ghost" data-cut-calendar="${escapeHtml(group.id)}">
+                 ${escapeHtml(t('agenda.cut'))}
+               </button>`
+            : ''
+        }
+        <button type="button" class="button button--small button--ghost button--quiet-danger" data-leave="${escapeHtml(group.id)}">
+          ${escapeHtml(t('groups.leave'))}
+        </button>
+      </div>
+      ${
+        group.admits === false
+          ? ''
+          : `<div class="stack stack--tight">
+               <span class="muted small">${escapeHtml(t('gate.knocking'))}</span>
+               ${requestsHtml(group)}
+               <details class="details">
+                 <summary>${escapeHtml(t('gate.who'))}</summary>
+                 ${devicesHtml(group)}
+               </details>
+             </div>`
+      }`;
+}
+
+/**
+ * The groups tab: one card per group — what it holds, the way into its page,
+ * and what to do with it —, then joining one, then how it all works, folded.
+ */
 function groupsHtml() {
   const held = groups();
+  const how = [
+    t('groups.hint'),
+    held.length ? t('groups.keepKey') : '',
+    // Une app posée sur l'écran d'accueil part de zéro : le dire ici, avant
+    // qu'on la pose, plutôt que de la laisser paraître cassée une fois posée.
+    held.length && !onHomeScreen() ? t('groups.beforeHomeScreen') : '',
+  ].filter(Boolean);
   return `
     <section class="section">
-      <div class="section__head"><h2>${escapeHtml(t('groups.manage'))}</h2></div>
-      <p class="muted small">${escapeHtml(t('groups.hint'))}</p>
+      <div class="section__head">
+        <h2>${escapeHtml(t('groups.title'))}</h2>
+        ${held.length ? `<span class="muted small">${escapeHtml(t('dash.groupCount', { count: held.length }))}</span>` : ''}
+      </div>
       ${
         held.length
-          ? `<p class="muted small">${escapeHtml(t('groups.keepKey'))}</p>`
-          : ''
-      }
-      ${
-        // Une app posée sur l'écran d'accueil part de zéro : le dire ici, avant
-        // qu'on la pose, plutôt que de la laisser paraître cassée une fois posée.
-        held.length && !onHomeScreen()
-          ? `<p class="muted small">${escapeHtml(t('groups.beforeHomeScreen'))}</p>`
-          : ''
-      }
-      ${
-        held.length
-          ? `<div class="stack stack--tight">${held
-              .map(
-                (group) => `
-                  <div class="group">
-                    <div>
-                      <strong>${escapeHtml(group.name)}</strong>
-                      <span class="muted small">${escapeHtml(t('groups.shared', {
-                        count: [...state.games, ...state.lists, ...state.polls, ...state.spends, ...state.boards]
-                          .filter((document_) => document_.groupId === group.id).length,
-                      }))}</span>
-                    </div>
-                    <div class="row">
-                      <button type="button" class="button button--small" data-invite="${escapeHtml(group.id)}">
-                        ${escapeHtml(t('groups.invite'))}
-                      </button>
-                      <button type="button" class="button button--small" data-catch-up="${escapeHtml(group.id)}">
-                        ${escapeHtml(t('groups.catchUp'))}
-                      </button>
-                      <button type="button" class="button button--small button--ghost" data-show-key="${escapeHtml(group.id)}">
-                        ${escapeHtml(t('groups.showKey'))}
-                      </button>
-                      ${
-                        // The founder's key belongs to no person, so it has no
-                        // return link — it is the one that gets pasted instead.
-                        group.admits
-                          ? ''
-                          : `<button type="button" class="button button--small button--ghost" data-my-link="${escapeHtml(group.id)}">
-                               ${escapeHtml(t('back.myLink'))}
-                             </button>`
-                      }
-                      <button type="button" class="button button--small button--ghost" data-calendar="${escapeHtml(group.id)}">
-                        ${escapeHtml(t('agenda.group'))}
-                      </button>
-                      ${
-                        // Cutting the address stops everyone's calendar: the
-                        // database leaves it to a key that lets people in.
-                        group.admits
-                          ? `<button type="button" class="button button--small button--ghost" data-cut-calendar="${escapeHtml(group.id)}">
-                               ${escapeHtml(t('agenda.cut'))}
-                             </button>`
-                          : ''
-                      }
-                      <button type="button" class="button button--small button--ghost" data-leave="${escapeHtml(group.id)}">
-                        ${escapeHtml(t('groups.leave'))}
-                      </button>
-                    </div>
-                    ${
-                      group.admits === false
-                        ? ''
-                        : `<div class="stack stack--tight">
-                             <span class="muted small">${escapeHtml(t('gate.knocking'))}</span>
-                             ${requestsHtml(group)}
-                             <details class="details">
-                               <summary>${escapeHtml(t('gate.who'))}</summary>
-                               ${devicesHtml(group)}
-                             </details>
-                           </div>`
-                    }
-                  </div>`,
-              )
-              .join('')}</div>`
+          ? groupsByName().map((group) => groupBoardHtml(group, groupManageHtml(group))).join('')
           : `<p class="muted small">${escapeHtml(t('groups.none'))}</p>
-             ${inAppWarningHtml()}
-             ${
-               // An app added to the home screen keeps its own files and its own
-               // storage: it is a second device, not the same one, and the first
-               // time that surprises someone is when their group is not there.
-               onHomeScreen()
-                 ? `<p class="muted small">${escapeHtml(t('groups.standaloneNew'))}</p>`
-                 : ''
-             }`
+             ${inAppWarningHtml()}`
       }
-
       ${
         pendings().length
           ? `<div class="stack stack--tight">
@@ -438,8 +426,19 @@ function groupsHtml() {
              </div>`
           : ''
       }
+    </section>
 
-      <label for="group-name">${escapeHtml(t('groups.add'))}</label>
+    <section class="section">
+      <div class="section__head"><h2>${escapeHtml(t('groups.add'))}</h2></div>
+      ${
+        // An app added to the home screen keeps its own files and its own
+        // storage: it is a second device, not the same one, and the first
+        // time that surprises someone is when their group is not there.
+        !held.length && onHomeScreen()
+          ? `<p class="muted small">${escapeHtml(t('groups.standaloneNew'))}</p>`
+          : ''
+      }
+      <label for="group-name">${escapeHtml(t('join.byHand'))}</label>
       <div class="row row--tight">
         <input type="text" id="group-name" autocomplete="off"
                placeholder="${escapeHtml(t('groups.namePlaceholder'))}" />
@@ -458,7 +457,12 @@ function groupsHtml() {
           <button type="button" class="button" id="group-paste">${escapeHtml(t('groups.join'))}</button>
         </div>
       </details>
-    </section>`;
+    </section>
+
+    <details class="details">
+      <summary>${escapeHtml(t('groups.how'))}</summary>
+      ${how.map((line) => `<p class="muted small">${escapeHtml(line)}</p>`).join('')}
+    </details>`;
 }
 
 /**
@@ -519,29 +523,15 @@ function meInGroupsHtml() {
 }
 
 /**
- * The overview's group boards: what each group has on the go, said in a line.
- * The way in is the group itself — its page holds everything of the group; the
- * kinds, all groups together, are Home's row. The boards once had a tile per
- * kind too, a third road to the same lists.
+ * A group's board on the groups tab: what it has on the go, said in a line,
+ * and the way into its own page, which holds everything of the group — then
+ * `manage`, what to do with the group itself.
  */
-function byGroupHtml() {
-  const held = groupsByName();
-  if (!held.length) return '';
-  return `
-    <section class="section">
-      <div class="section__head">
-        <h2>${escapeHtml(t('groups.title'))}</h2>
-        <span class="muted small">${escapeHtml(t('dash.groupCount', { count: held.length }))}</span>
-      </div>
-      ${held.map(groupBoardHtml).join('')}
-    </section>`;
-}
-
-function groupBoardHtml(group) {
+function groupBoardHtml(group, manage = '') {
   const counts = groupCounts(state, group.id);
   const fresh = groupNewsCount(group);
   return `
-    <div class="card stack stack--tight">
+    <div class="card group-card group stack stack--tight">
       <div class="spread">
         <button type="button" class="group-link" data-goto="#/group/${escapeHtml(encodeURIComponent(group.id))}">
           <strong>${escapeHtml(group.name)}</strong>
@@ -563,6 +553,7 @@ function groupBoardHtml(group) {
         }
       </p>
       ${rosterLineHtml(group)}
+      ${manage}
     </div>`;
 }
 
@@ -1281,7 +1272,6 @@ export function groupsView() {
       // here than to be sent to the settings by an error.
       myName() ? '' : meHtml()
     }
-    ${byGroupHtml()}
     ${groupsHtml()}`;
 }
 

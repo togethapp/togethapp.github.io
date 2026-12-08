@@ -78,7 +78,7 @@ await home.waitForSelector('.app-bar');
 await home.waitForTimeout(500);
 const section = await home.locator('.section', { has: home.locator('#group-name') }).textContent();
 check('l’app de l’écran d’accueil dit qu’elle est une installation à part',
-  /installation à part|propre stockage/.test(section), section.replace(/\s+/g, ' ').slice(0, 120));
+  /installation à part|à part de Safari|propre stockage/.test(section), section.replace(/\s+/g, ' ').slice(0, 120));
 check('et elle propose la clé et la demande',
   (await home.locator('#group-key').count()) === 1 && (await home.locator('#group-join').count()) === 1);
 check('tirer la page ne va rien chercher tant qu’il n’y a pas de groupe',

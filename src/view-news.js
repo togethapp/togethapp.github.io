@@ -18,6 +18,7 @@ import { savePrefs } from './storage.js';
 import { myNameFor } from './view-groups.js';
 import { kindLabel } from './view-chain.js';
 import { money } from './view-spends.js';
+import { kindMarkHtml } from './view-bits.js';
 
 /** How many documents are listed before the rest folds away. */
 const NEWS_SHOWN = 5;
@@ -107,13 +108,23 @@ function formatNewsDay(day) {
   }
 }
 
+/**
+ * One line of the news: the mark of its kind, its title, and what changed —
+ * rows of one list rather than cards, so that a busy week does not push the
+ * group's own things off the screen.
+ */
 function newsRowHtml(entry) {
-  const meta = entry.facts.map((fact) => factText(fact, entry.doc)).filter(Boolean).join(' · ');
+  const href = documentHref(entry.doc);
+  const meta = [kindLabel(entry.doc), agoText(entry.at), ...entry.facts.map((fact) => factText(fact, entry.doc))]
+    .filter(Boolean)
+    .join(' · ');
   return `
-    <button type="button" class="game-card" data-goto="${escapeHtml(documentHref(entry.doc))}">
-      <span class="game-card__title">${escapeHtml(documentTitle(entry.doc))}</span>
-      <span class="game-card__meta">${escapeHtml(kindLabel(entry.doc))} · ${escapeHtml(agoText(entry.at))}</span>
-      <span class="game-card__meta">${escapeHtml(meta)}</span>
+    <button type="button" class="news-row" data-goto="${escapeHtml(href)}">
+      ${kindMarkHtml(href)}
+      <span class="news-row__text">
+        <span class="news-row__title">${escapeHtml(documentTitle(entry.doc))}</span>
+        <span class="news-row__meta">${escapeHtml(meta)}</span>
+      </span>
     </button>`;
 }
 
@@ -130,12 +141,12 @@ function newsSectionHtml(key, documents, here = null) {
       <p class="muted small">${escapeHtml(since)}</p>
       ${
         entries.length
-          ? `<div class="game-list">${rows}</div>
+          ? `<div class="news-list">${rows}</div>
              ${
                rest.length
                  ? `<details class="news-more">
                       <summary class="muted small">${escapeHtml(t('news.more', { count: rest.length }))}</summary>
-                      <div class="game-list">${rest.map(newsRowHtml).join('')}</div>
+                      <div class="news-list">${rest.map(newsRowHtml).join('')}</div>
                     </details>`
                  : ''
              }`

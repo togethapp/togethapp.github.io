@@ -133,7 +133,7 @@ const HINT_ART = {
  * so that a list, a poll, an account and a game no longer look alike. The kind
  * is read from where the card goes; anything else gets no mark.
  */
-const KIND_OF_ROUTE = { list: 'lists', poll: 'polls', spend: 'spends', game: 'games', board: 'ideas' };
+const KIND_OF_ROUTE = { list: 'lists', poll: 'polls', spend: 'spends', game: 'games', board: 'ideas', idea: 'ideas' };
 
 export function kindMarkHtml(goto) {
   const kind = KIND_OF_ROUTE[(/^#\/([a-z]+)\//.exec(goto || '') || [])[1]];

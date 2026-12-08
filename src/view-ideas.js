@@ -193,9 +193,7 @@ export function boardView(board) {
 
     ${eventLinkHtml(board)}
 
-    ${inGroupHtml(board)}
-
-    ${state.remote ? shareBarHtml(`<button type="button" class="button button--primary" id="board-share">${escapeHtml(t('ideas.share'))}</button>`) : ''}
+    ${shareBarHtml(state.remote ? `<button type="button" class="button button--primary" id="board-share">${escapeHtml(t('ideas.share'))}</button>` : '', inGroupHtml(board))}
 
     <div class="row idea-add">
       <button type="button" class="button" id="board-add-note">${escapeHtml(t('ideas.addNote'))}</button>

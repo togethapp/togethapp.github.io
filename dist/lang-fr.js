@@ -861,6 +861,7 @@
 'browser.copyTitle': 'Le lien de cette page',
 'browser.copyHint':
 'Collez-le dans Safari, puis rejoignez le groupe depuis là : c’est ce navigateur-là qui gardera votre place, et c’est de là qu’on ajoute l’app à l’écran d’accueil.',
+'groups.how': 'Comment ça marche',
 'groups.title': 'Mes groupes',
 'groups.manage': 'Rejoindre, inviter, gérer',
 'groups.hint': 'Un cercle de proches : la famille, les copains. Vous invitez, et un admin accepte.',
