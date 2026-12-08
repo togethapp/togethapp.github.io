@@ -18,12 +18,13 @@
  * Calls back into app.js and the other views only from inside functions.
  */
 
-import { escapeHtml, render, state, view } from './app.js';
+import { render, state, view } from './app.js';
+import { escapeHtml } from './format.js';
 import { groups, onHomeScreen } from './view-groups.js';
 import { account } from './view-account.js';
 import { inAppBrowser, phoneKind } from './helpers.js';
 import { savePrefs } from './storage.js';
-import { makeDialog } from './view-games.js';
+import { makeDialog } from './view-share.js';
 import { t } from './i18n.js';
 
 /** Chrome's offer to install, kept for when someone asks for it. */

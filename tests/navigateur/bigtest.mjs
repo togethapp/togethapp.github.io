@@ -71,7 +71,8 @@ for (const [id, ext] of [['#export-docx', 'docx'], ['#export-pdf', 'pdf']]) {
 const beforeReplay = await page.evaluate(() => location.hash);
 await page.click('#replay');
 await page.waitForFunction((was) => location.hash !== was, beforeReplay, { timeout: 10000 });
-await page.waitForSelector('#round-form');
+// The old page also has a #round-form: wait for the new one, drawn without scores.
+await page.waitForFunction(() => document.querySelector('#round-form') && !document.querySelector('table.scores'), null, { timeout: 5000 }).catch(() => {});
 check('rejouer garde les joueurs', (await page.locator('.standing__name').allTextContents()).join(',') === 'Gui,Alice,Bob');
 check('rejouer repart de zéro', (await page.locator('table.scores').count()) === 0);
 

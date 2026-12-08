@@ -12031,6 +12031,803 @@ hide();
 });
 }
 
+// ---- src/routes.js ---------------------------------------------------
+const SETTINGS_PARTS = ['profile', 'account', 'look', 'notify', 'lang', 'data'];
+function route() {
+return routeOf(location.hash);
+}
+function routeOf(address) {
+const hash = withoutPrefill(address).replace(/^#\/?/, '');
+const [name, param] = hash.split('/');
+if (name === 'games') return { name: 'home' };
+if (name === 'back' && param) return { name: 'back', token: backTokenFrom(address) };
+if (name === 'join' && param) {
+const invitation = joinFrom(address);
+if (invitation) return { name: 'join', code: invitation.code, group: invitation.name };
+return { name: 'join', code: readCode(param), group: groupSegment(hash) };
+}
+if ((name === 'person' || name === 'personne') && param) {
+return { name: 'person', who: personFrom(param) };
+}
+if (name === 'group' && param) return { name: 'group', id: decodeSegment(param) };
+if (name === 'groups') return { name: 'groups' };
+if (name === 'settings' || name === 'reglages') {
+return SETTINGS_PARTS.includes(param) ? { name: 'settings', part: param } : { name: 'settings' };
+}
+if (name === 'privacy' || name === 'confidentialite') return { name: 'privacy' };
+if (name === 'search' || name === 'recherche') return { name: 'search', words: param ? decodeSegment(param) : '' };
+if (name === 'new') return { name: 'new' };
+if (name === 'stats') return { name: 'stats' };
+if (name === 'game' && param) return { name: 'game', id: param };
+if (name === 'arcade' && param) return { name: 'arcade', id: param };
+if (name === 'set' && param) return { name: 'set', id: param };
+if (name === 'lists' && param === 'new') return { name: 'new-list' };
+if (name === 'lists') return { name: 'lists' };
+if (name === 'list' && param) return { name: 'list', id: param };
+if (name === 'spends' && param === 'new') return { name: 'new-spend' };
+if (name === 'spends') return { name: 'spends' };
+if (name === 'agenda' && param === 'new') return { name: 'new-event' };
+if (name === 'agenda') return { name: 'agenda' };
+if (name === 'spend' && param) return { name: 'spend', id: param };
+if (name === 'ideas' && param === 'new') return { name: 'new-board' };
+if (name === 'ideas') return { name: 'ideas' };
+if (name === 'idea' && param) return { name: 'board', id: param };
+if (name === 'polls' && param === 'new') return { name: 'new-poll' };
+if (name === 'polls') return { name: 'polls' };
+if (name === 'poll' && param) return { name: 'poll', id: param, solo: hash.split('/')[2] === 'solo' };
+return { name: 'overview' };
+}
+function pollHome(poll) {
+return isEvent(poll) || poll.date || (!poll.closedAt && seeksDay(poll)) ? '#/agenda' : '#/polls';
+}
+function decodeSegment(segment) {
+try {
+return decodeURIComponent(segment);
+} catch {
+return segment;
+}
+}
+function personFrom(segment) {
+try {
+return decodeURIComponent(segment).trim();
+} catch {
+return String(segment).trim();
+}
+}
+function groupSegment(hash) {
+const segment = hash.split('/')[2] || '';
+try {
+return decodeURIComponent(segment).trim();
+} catch {
+return segment.trim();
+}
+}
+function navigate(hash) {
+if (location.hash === hash) render();
+else location.hash = hash;
+}
+function rewriteHere(hash) {
+const before = hereHash();
+history.replaceState(null, '', `${location.pathname}${location.search}${hash}`);
+state.trail = state.trail.map((one) => (one === before ? hash : one));
+}
+function hereHash() {
+return location.hash && location.hash !== '#' ? location.hash : '#/';
+}
+function followTrail() {
+const here = hereHash();
+const trail = state.trail;
+if (trail[trail.length - 1] === here) return;
+if (trail[trail.length - 2] === here) state.trail = trail.slice(0, -1);
+else state.trail = [...trail.filter((hash) => hash !== here), here].slice(-50);
+}
+function backTarget(fallback) {
+const here = hereHash();
+for (let index = state.trail.length - 1; index >= 0; index -= 1) {
+const hash = state.trail[index];
+if (hash === here || /^#\/(lists|polls|spends|agenda|ideas)\/new$|^#\/new$/.test(hash)) continue;
+return hash;
+}
+return fallback;
+}
+
+// ---- src/format.js ---------------------------------------------------
+function escapeHtml(value) {
+return String(value ?? '').replace(/[&<>"']/g, (char) =>
+({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]),
+);
+}
+function parseScore(raw) {
+const value = String(raw ?? '').trim().replace(',', '.');
+if (value === '') return null;
+const number = Number(value);
+return Number.isNaN(number) ? NaN : number;
+}
+function parseIntOrNull(raw) {
+const value = String(raw ?? '').trim();
+if (value === '') return null;
+const number = Number(value);
+return Number.isFinite(number) ? Math.trunc(number) : null;
+}
+function presetLabel(preset) {
+return preset.labelKey ? t(preset.labelKey) : preset.name;
+}
+function gameTitle(game) {
+if (game.name) return game.name;
+const preset = getPreset(game.presetId);
+return preset ? presetLabel(preset) : t('new.customLabel');
+}
+function documentTitle(document_) {
+if (isValidList(document_)) return listTitle(document_);
+if (isValidPoll(document_)) return pollTitle(document_);
+if (isValidBoard(document_)) return boardTitle(document_);
+if (isValidSpend(document_)) return spendTitle(document_);
+return gameTitle(document_);
+}
+function documentHref(document_) {
+const page = { list: 'list', poll: 'poll', spend: 'spend', board: 'idea', game: 'game' }[kindOf(document_)] || 'game';
+return `#/${page}/${document_.id}`;
+}
+function everything() {
+return allDocuments(state);
+}
+function chainOf(document_) {
+return ancestorsOf(document_, everything());
+}
+function chainLabel(document_) {
+const title = isEventDoc(document_) ? eventName(document_) || pollTitle(document_) : documentTitle(document_);
+return isEventDoc(document_) && document_.date ? t('event.named', { name: title, day: formatDay(document_.date) }) : title;
+}
+function formatDay(day) {
+const [year, month, date] = String(day || '').split('-').map(Number);
+if (!year || !month || !date) return String(day || '');
+try {
+return new Date(year, month - 1, date).toLocaleDateString(getLanguage(), {
+day: 'numeric',
+month: 'short',
+});
+} catch {
+return String(day);
+}
+}
+function whenText(poll, { long = false } = {}) {
+const show = long ? formatDayLong : formatDay;
+const days = poll.until && poll.until > poll.date
+? t('events.range', { from: show(poll.date), to: show(poll.until) })
+: show(poll.date);
+return [days, poll.at].filter(Boolean).join(' · ');
+}
+function formatDayLong(day) {
+const [year, month, date] = String(day || '').split('-').map(Number);
+if (!year || !month || !date) return String(day || '');
+try {
+return new Date(year, month - 1, date).toLocaleDateString(getLanguage(), {
+weekday: 'short',
+day: 'numeric',
+month: 'short',
+});
+} catch {
+return formatDay(day);
+}
+}
+function formatDate(timestamp) {
+try {
+return new Date(timestamp).toLocaleDateString(getLanguage(), {
+day: 'numeric',
+month: 'short',
+year: 'numeric',
+});
+} catch {
+return '';
+}
+}
+function appLink() {
+const { origin, pathname, search } = location;
+return `${origin}${pathname}${search}`;
+}
+
+// ---- src/view-bits.js ------------------------------------------------
+const FLASH_KEPT = 4000;
+function announce(message) {
+const out = document.getElementById('announce');
+if (!out) return;
+out.textContent = '';
+setTimeout(() => { out.textContent = message; }, 60);
+}
+function flashHtml() {
+if (!state.flash) return '';
+const { message, kind, shownAt } = state.flash;
+if (!shownAt) {
+state.flash = { ...state.flash, shownAt: Date.now() };
+state.flashFresh = kind === 'error';
+announce(message);
+} else if (Date.now() - shownAt > FLASH_KEPT) {
+state.flash = null;
+return '';
+}
+return `<p class="banner ${kind === 'error' ? 'banner--warn' : ''}">${escapeHtml(message)}</p>`;
+}
+function newButtonHtml(target, label, quiet) {
+return `<button type="button" class="button ${quiet ? 'button--small button--new' : 'button--primary button--block'}" data-goto="${escapeHtml(target)}">
+      + ${escapeHtml(label)}
+    </button>`;
+}
+const FACE_COLOURS = ['red', 'orange', 'amber', 'green', 'cyan', 'blue', 'violet', 'pink'];
+function faceColour(name) {
+let hash = 0;
+for (const char of name.trim().toLowerCase()) hash = (hash * 31 + char.codePointAt(0)) % 1000003;
+return FACE_COLOURS[hash % FACE_COLOURS.length];
+}
+function peopleHtml(names) {
+const named = names.map((name) => String(name || '').trim()).filter(Boolean);
+if (!named.length) return '';
+const shown = named.slice(0, 4);
+const faces = shown
+.map((name) => `<i class="face" style="--face: var(--night-${faceColour(name)})" data-initial="${escapeHtml(Array.from(name)[0].toUpperCase())}"></i>`)
+.join('');
+const more = named.length > shown.length ? `<i class="face face--more" data-initial="+${named.length - shown.length}"></i>` : '';
+return `
+    <span class="game-card__meta people">
+      <span class="faces" aria-hidden="true">${faces}${more}</span>
+      <span>${escapeHtml(named.join(' · '))}</span>
+    </span>`;
+}
+const HINT_ART = {
+lists: '<rect x="14" y="10" width="36" height="46" rx="6"/><path d="M21 23l3 3 6-6M21 35l3 3 6-6M34 24h9M34 36h9M21 47h22"/>',
+polls: '<rect x="10" y="14" width="44" height="40" rx="6"/><path d="M10 25h44M22 9v9M42 9v9M24 39l6 6 11-12"/>',
+games: '<g transform="rotate(-8 32 32)"><rect x="14" y="14" width="36" height="36" rx="8"/>'
++ '<g class="hint__fill"><circle cx="24" cy="24" r="2.6"/><circle cx="40" cy="24" r="2.6"/><circle cx="32" cy="32" r="2.6"/>'
++ '<circle cx="24" cy="40" r="2.6"/><circle cx="40" cy="40" r="2.6"/></g></g>',
+spends: '<path d="M18 8h28v48l-4.7-3.5-4.6 3.5-4.7-3.5-4.7 3.5-4.6-3.5L18 56z"/><path d="M25 20h14M25 29h14M25 38h8"/>',
+ideas: '<path d="M24 40c-4-3.2-7-7.6-7-13a15 15 0 0 1 30 0c0 5.4-3 9.8-7 13v5H24z"/>'
++ '<path d="M25 51h14M28 56h8M32 4v3M9 27H6M58 27h-3M15 11l2 2M49 11l-2 2"/>',
+agenda: '<rect x="10" y="14" width="44" height="40" rx="6"/><path d="M10 25h44M22 9v9M42 9v9"/>'
++ '<path d="M32 31l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
+};
+const KIND_OF_ROUTE = { list: 'lists', poll: 'polls', spend: 'spends', game: 'games', board: 'ideas' };
+function kindMarkHtml(goto) {
+const kind = KIND_OF_ROUTE[(/^#\/([a-z]+)\//.exec(goto || '') || [])[1]];
+if (!kind) return '';
+return `<svg class="kind-mark kind-mark--${kind}" viewBox="0 0 64 64" aria-hidden="true">${HINT_ART[kind]}</svg>`;
+}
+function hintHtml(art, text) {
+return `
+    <div class="hint">
+      <svg class="hint__art" viewBox="0 0 64 64" aria-hidden="true">${HINT_ART[art] || HINT_ART.lists}</svg>
+      <p class="hint__text">${escapeHtml(text)}</p>
+    </div>`;
+}
+function backButtonHtml(target) {
+const label = escapeHtml(t('action.back'));
+return `<button type="button" class="back-button" data-goto="${escapeHtml(target)}" data-back aria-label="${label}" title="${label}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+  </button>`;
+}
+function groupChipsHtml() {
+const held = groupsByName();
+const everything = [...state.lists, ...state.polls, ...state.games, ...state.spends, ...state.boards];
+const outside = everything.some(outsideGroups);
+if (!held.length || (held.length < 2 && !outside)) return '';
+const active = groupFilter();
+const counted = active === OUTSIDE_GROUPS
+? groupCounts({
+lists: shownDocs(state.lists), polls: shownDocs(state.polls),
+games: shownDocs(state.games), spends: shownDocs(state.spends), boards: shownDocs(state.boards),
+})
+: groupCounts(state, active);
+const chip = (id, label) => `
+    <button type="button" class="chip ${active === id ? 'chip--on' : ''}"
+            data-group-filter="${escapeHtml(id)}" aria-pressed="${active === id ? 'true' : 'false'}">
+      ${escapeHtml(label)}
+    </button>`;
+return `
+    <div class="row" role="group" aria-label="${escapeHtml(t('filter.by'))}">
+      ${chip('', t('filter.all'))}
+      ${held.map((group) => chip(group.id, group.name)).join('')}
+      ${outside || active === OUTSIDE_GROUPS ? chip(OUTSIDE_GROUPS, t('filter.others')) : ''}
+    </div>
+    <p class="muted small">${escapeHtml(countsText(counted))}</p>`;
+}
+function countsText(counts) {
+const said = ['lists', 'polls', 'games', 'spends', 'boards']
+.filter((kind) => counts[kind])
+.map((kind) => t(`count.${kind}`, { count: counts[kind] }));
+return said.length ? said.join(' · ') : t('count.none');
+}
+function gameCardHtml(game) {
+const status = gameStatus(game);
+const names = status.finished
+? status.winners.map((row) => row.name)
+: status.leaders.map((row) => row.name);
+let line = '';
+if (game.rounds.length && names.length) {
+const key = status.finished
+? names.length > 1 ? 'home.winners' : 'home.winner'
+: 'home.leader';
+line = t(key, { name: names.join(', ') });
+}
+return `
+    <button type="button" class="game-card" data-goto="#/game/${escapeHtml(game.id)}">
+      <span class="game-card__title">
+        ${escapeHtml(gameTitle(game))}
+        <span class="pill ${status.finished ? 'pill--done' : ''}">
+          ${status.finished ? escapeHtml(t('game.finished')) : escapeHtml(t('home.rounds', { count: game.rounds.length }))}
+        </span>
+      </span>
+      ${peopleHtml(game.players.map((p) => p.name))}
+      <span class="game-card__meta">${escapeHtml(formatDate(game.updatedAt))}${line ? ` — ${escapeHtml(line)}` : ''}</span>
+      ${eventTagHtml(game)}
+    </button>`;
+}
+function forEventText(document_) {
+const chain = document_ ? chainOf(document_) : [];
+return chain.length ? ` · ${t('event.tagUndated', { name: chain.map(chainLabelShort).join(' › ') })}` : '';
+}
+function documentCardHtml(document_) {
+const kind = kindOf(document_);
+if (kind === 'list') return listCardHtml(document_);
+if (kind === 'poll') return isEventDoc(document_) ? eventCardHtml(document_) : pollCardHtml(document_);
+if (kind === 'spend') return spendCardHtml(document_);
+if (kind === 'board') return boardCardHtml(document_);
+return gameCardHtml(document_);
+}
+function attachedHtml(document_) {
+const children = childrenOf(document_, everything()).filter(isLive);
+if (!children.length) return '';
+return `
+    <section class="section">
+      <div class="section__head"><h2>${escapeHtml(t('chain.here'))}</h2></div>
+      <div class="game-list">${children.map(documentCardHtml).join('')}</div>
+    </section>`;
+}
+function chainButtonsHtml(document_) {
+const all = everything();
+const attach = isEventDoc(document_) && !attachTargets(document_, all).length && !parentId(document_)
+? ''
+: `<button type="button" class="button button--small button--ghost" data-attach-doc="${escapeHtml(document_.id)}">${escapeHtml(t(isEventDoc(document_) ? 'activity.attach' : 'chain.attach'))}</button>`;
+return `${attach}<button type="button" class="button button--small button--ghost" data-relate-doc="${escapeHtml(document_.id)}">${escapeHtml(t('relate.button'))}</button>`;
+}
+function chainLabelShort(document_) {
+return isEventDoc(document_) ? eventName(document_) || pollTitle(document_) : documentTitle(document_);
+}
+function kindsHtml(active) {
+const kind = (id, goto, label) => `
+    <button type="button" class="segmented__option" data-goto="${goto}"
+            aria-current="${active === id ? 'true' : 'false'}">${escapeHtml(label)}</button>`;
+return `
+    <nav class="segmented segmented--kinds" aria-label="${escapeHtml(t('home.kinds'))}">
+      ${kind('overview', '#/', t('tab.all'))}
+      ${kind('lists', '#/lists', t('tab.lists'))}
+      ${kind('polls', '#/polls', t('tab.polls'))}
+      ${kind('games', '#/games', t('tab.games'))}
+      ${kind('spends', '#/spends', t('tab.spends'))}
+      ${kind('ideas', '#/ideas', t('tab.ideas'))}
+    </nav>`;
+}
+function askForText({ title, hint, value = '', confirmLabel, maxLength = 40 }) {
+return new Promise((resolve) => {
+const dialog = makeDialog('dialog dialog--ask');
+dialog.innerHTML = `
+      <div class="stack">
+        <h2>${escapeHtml(title)}</h2>
+        <p class="muted small">${escapeHtml(hint)}</p>
+        <input type="text" id="asked-text" value="${escapeHtml(value)}" maxlength="${Number(maxLength) || 40}" />
+        <div class="row">
+          <button type="button" class="button button--primary" id="asked-ok">${escapeHtml(confirmLabel)}</button>
+          <button type="button" class="button" id="asked-cancel">${escapeHtml(t('action.cancel'))}</button>
+        </div>
+      </div>`;
+let answered = false;
+const done = (answer) => {
+if (answered) return;
+answered = true;
+resolve(answer);
+dialog.close();
+};
+dialog.addEventListener('close', () => done(null));
+dialog.querySelector('#asked-cancel').addEventListener('click', () => done(null));
+dialog.querySelector('#asked-ok').addEventListener('click', () => done(dialog.querySelector('#asked-text').value));
+dialog.querySelector('#asked-text').addEventListener('keydown', (event) => {
+if (event.key === 'Enter') done(dialog.querySelector('#asked-text').value);
+});
+dialog.showModal();
+dialog.querySelector('#asked-text').select();
+});
+}
+function faceHtml(name, extra = '') {
+const clean = String(name || '').trim();
+if (!clean) return '';
+return `<i class="face ${extra}" style="--face: var(--night-${faceColour(clean)})" data-initial="${escapeHtml(Array.from(clean)[0].toUpperCase())}" aria-hidden="true"></i>`;
+}
+function loadingHtml(text) {
+return `
+    <div class="loading" role="status">
+      <span class="loading__bar loading__bar--title" aria-hidden="true"></span>
+      <span class="loading__bar" aria-hidden="true"></span>
+      <span class="loading__bar loading__bar--short" aria-hidden="true"></span>
+      <p class="muted small">${escapeHtml(text)}</p>
+    </div>`;
+}
+
+// ---- src/view-share.js -----------------------------------------------
+function makeDialog(className = 'dialog') {
+const dialog = document.createElement('dialog');
+dialog.className = className;
+dialog.addEventListener('close', () => dialog.remove());
+document.body.append(dialog);
+return dialog;
+}
+function ask(message, { confirmLabel, danger = false } = {}) {
+return new Promise((resolve) => {
+const dialog = makeDialog('dialog dialog--ask');
+dialog.innerHTML = `
+      <div class="stack">
+        <p class="ask-message"></p>
+        <div class="row">
+          <button type="button" class="button ${danger ? 'button--danger' : 'button--primary'}"
+                  data-answer="yes"></button>
+          <button type="button" class="button" data-answer="no"></button>
+        </div>
+      </div>`;
+dialog.querySelector('.ask-message').textContent = message;
+dialog.querySelector('[data-answer="yes"]').textContent = confirmLabel || t('action.save');
+dialog.querySelector('[data-answer="no"]').textContent = t('action.cancel');
+let settled = false;
+const finish = (answer) => {
+if (settled) return;
+settled = true;
+resolve(answer);
+dialog.close();
+};
+dialog.querySelector('[data-answer="yes"]').addEventListener('click', () => finish(true));
+dialog.querySelector('[data-answer="no"]').addEventListener('click', () => finish(false));
+dialog.addEventListener('close', () => finish(false));
+dialog.showModal();
+dialog.querySelector('[data-answer="no"]').focus();
+});
+}
+const EXPORT_MODE = globalThis.MARQUE_POINTS_EXPORT_MODE === 'copy' ? 'copy' : 'download';
+function exportGames() {
+const json = JSON.stringify(
+{
+version: 1,
+games: state.games,
+lists: state.lists,
+polls: state.polls,
+spends: state.spends,
+boards: state.boards,
+organiser: heldOrganiserSecrets(),
+},
+null,
+2,
+);
+if (EXPORT_MODE === 'copy') {
+showExportDialog(json);
+return;
+}
+const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+const link = document.createElement('a');
+link.href = url;
+link.download = `marque-points-${new Date().toISOString().slice(0, 10)}.json`;
+link.click();
+URL.revokeObjectURL(url);
+}
+function showExportDialog(json) {
+showCopyDialog({ title: t('export.title'), hint: t('export.hint'), text: json });
+}
+function qrFor(text) {
+const modules = qrMatrix(text);
+if (!modules) return null;
+const side = modules.length + 8;
+const scale = Math.max(4, Math.floor(260 / side));
+return qrSvg(text, { size: side * scale });
+}
+function showCopyDialog({
+title,
+hint,
+text: content,
+qr = false,
+qrText = null,
+code = null,
+send = false,
+codeLabel = 'shareSet.codeLabel',
+codeHint = 'shareSet.codeApart',
+}) {
+let dialog = document.getElementById('export-dialog');
+if (!dialog) {
+dialog = document.createElement('dialog');
+dialog.id = 'export-dialog';
+dialog.className = 'dialog';
+dialog.innerHTML = `
+      <div class="stack">
+        <h2 id="export-title"></h2>
+        <p class="muted small" id="export-hint"></p>
+        <div class="code-box" id="export-code" hidden>
+          <span class="code-box__label" id="export-code-label"></span>
+          <strong class="code-box__value" id="export-code-value"></strong>
+          <span class="muted small" id="export-code-hint"></span>
+        </div>
+        <div id="export-qr" class="qr" hidden></div>
+        <textarea id="export-text" readonly rows="12"></textarea>
+        <div class="row">
+          <button type="button" class="button button--primary" id="export-copy"></button>
+          <button type="button" class="button" id="export-send" hidden></button>
+          <button type="button" class="button" id="export-close"></button>
+        </div>
+      </div>`;
+document.body.append(dialog);
+dialog.querySelector('#export-close').addEventListener('click', () => dialog.close());
+dialog.querySelector('#export-send').addEventListener('click', async () => {
+const content = dialog.querySelector('#export-text').value.trim();
+try {
+await navigator.share(/\s/.test(content)
+? { title: t('app.title'), text: content }
+: { title: t('app.title'), text: t('shareSet.text'), url: content });
+} catch {
+}
+});
+dialog.querySelector('#export-copy').addEventListener('click', async (event) => {
+const button = event.currentTarget;
+const text = dialog.querySelector('#export-text');
+text.select();
+const copied = await Promise.race([
+Promise.resolve(navigator.clipboard?.writeText(text.value)).then(() => true, () => false),
+new Promise((done) => setTimeout(() => done(false), 600)),
+]);
+button.textContent = copied ? t('export.copied') : t('export.copyByHand');
+});
+}
+dialog.querySelector('#export-title').textContent = title;
+dialog.querySelector('#export-hint').textContent = hint;
+const text = dialog.querySelector('#export-text');
+text.value = content;
+text.setAttribute('aria-label', title);
+const image = dialog.querySelector('#export-qr');
+const svg = qr ? qrFor(qrText || content) : null;
+image.innerHTML = svg || '';
+image.hidden = !svg;
+if (svg) image.setAttribute('aria-label', t('share.qrLabel'));
+const box = dialog.querySelector('#export-code');
+box.hidden = !code;
+if (code) {
+dialog.querySelector('#export-code-label').textContent = t(codeLabel);
+dialog.querySelector('#export-code-value').textContent = code;
+dialog.querySelector('#export-code-hint').textContent = t(codeHint);
+}
+const sendButton = dialog.querySelector('#export-send');
+sendButton.hidden = !(send && navigator.share);
+sendButton.textContent = t('shareSet.send');
+dialog.querySelector('#export-copy').textContent = t('action.copy');
+dialog.querySelector('#export-close').textContent = t('action.close');
+dialog.showModal();
+text.scrollTop = 0;
+}
+function importGames(source) {
+let parsed = null;
+try {
+parsed = JSON.parse(source);
+} catch {
+flash(t('home.importFailed'), 'error');
+return false;
+}
+const all = Array.isArray(parsed)
+? parsed
+: [
+...(parsed?.games || []), ...(parsed?.lists || []), ...(parsed?.polls || []), ...(parsed?.spends || []),
+...(parsed?.boards || []),
+];
+const games = all.filter(isValidGame);
+const lists = all.filter(isValidList);
+const polls = all.filter(isValidPoll);
+const spends = all.filter(isValidSpend);
+const boards = all.filter(isValidBoard);
+if (!games.length && !lists.length && !polls.length && !spends.length && !boards.length) {
+flash(t('home.importFailed'), 'error');
+return false;
+}
+const organising = restoreOrganiserSecrets(Array.isArray(parsed) ? null : parsed?.organiser);
+const knownGames = new Set(state.games.map((game) => game.id));
+const freshGames = games.filter((game) => !knownGames.has(game.id));
+state.games = [...state.games, ...freshGames];
+saveGames(state.games);
+const knownLists = new Set(state.lists.map((list) => list.id));
+const freshLists = lists.filter((list) => !knownLists.has(list.id));
+state.lists = [...state.lists, ...freshLists];
+saveLists(state.lists);
+const knownPolls = new Set(state.polls.map((poll) => poll.id));
+const freshPolls = polls.filter((poll) => !knownPolls.has(poll.id));
+state.polls = [...state.polls, ...freshPolls];
+savePolls(state.polls);
+const knownSpends = new Set(state.spends.map((spend) => spend.id));
+const freshSpends = spends.filter((spend) => !knownSpends.has(spend.id));
+state.spends = [...state.spends, ...freshSpends];
+saveSpends(state.spends);
+const knownBoards = new Set(state.boards.map((board) => board.id));
+const freshBoards = boards.filter((board) => !knownBoards.has(board.id));
+state.boards = [...state.boards, ...freshBoards];
+saveBoards(state.boards);
+for (const document_ of [...freshGames, ...freshLists, ...freshPolls, ...freshSpends, ...freshBoards]) {
+if (state.store) void state.store.save(document_);
+if (state.remote && document_.shared) {
+state.remote.put(document_, keyFor(document_), organiserSecret(document_.id))
+.catch((error) => wasDeleted(error) && dropDeleted(document_.id));
+}
+}
+const count = freshGames.length + freshLists.length + freshPolls.length + freshSpends.length + freshBoards.length;
+flash(organising
+? t('home.importOrganiser', { count, polls: organising })
+: t('home.importDone', { count }));
+return true;
+}
+function openPasteDialog() {
+const dialog = makeDialog();
+dialog.innerHTML = `
+    <div class="stack">
+      <h2>${escapeHtml(t('paste.title'))}</h2>
+      <p class="muted small">${escapeHtml(t('paste.hint'))}</p>
+      <textarea id="paste-text" rows="8" aria-label="${escapeHtml(t('paste.title'))}"></textarea>
+      <p class="banner banner--warn" id="paste-error" hidden></p>
+      <div class="row">
+        <button type="button" class="button button--primary" id="paste-import">${escapeHtml(t('action.import'))}</button>
+        <button type="button" class="button" id="paste-cancel">${escapeHtml(t('action.cancel'))}</button>
+      </div>
+    </div>`;
+const close = () => dialog.close();
+dialog.querySelector('#paste-cancel').addEventListener('click', close);
+dialog.querySelector('#paste-import').addEventListener('click', () => {
+const value = dialog.querySelector('#paste-text').value.trim();
+if (!value) return;
+if (!importGames(value)) {
+const error = dialog.querySelector('#paste-error');
+error.textContent = t('home.importFailed');
+error.hidden = false;
+return;
+}
+close();
+render();
+});
+dialog.showModal();
+dialog.querySelector('#paste-text').focus();
+}
+function openLinkDialog() {
+const dialog = makeDialog();
+dialog.innerHTML = `
+    <div class="stack">
+      <h2>${escapeHtml(t('openLink.title'))}</h2>
+      <p class="muted small">${escapeHtml(t('openLink.hint'))}</p>
+      <textarea id="link-text" rows="3" aria-label="${escapeHtml(t('openLink.title'))}"></textarea>
+      <p class="banner banner--warn" id="link-error" hidden></p>
+      <div class="row">
+        <button type="button" class="button button--primary" id="link-open">${escapeHtml(t('openLink.open'))}</button>
+        <button type="button" class="button" id="link-cancel">${escapeHtml(t('action.cancel'))}</button>
+      </div>
+    </div>`;
+const close = () => dialog.close();
+const fail = (message) => {
+const error = dialog.querySelector('#link-error');
+error.textContent = message;
+error.hidden = false;
+dialog.querySelector('#link-open').disabled = false;
+dialog.querySelector('#link-open').textContent = t('openLink.open');
+};
+dialog.querySelector('#link-cancel').addEventListener('click', close);
+dialog.querySelector('#link-open').addEventListener('click', async (event) => {
+const pasted = dialog.querySelector('#link-text').value;
+const invitation = joinFrom(pasted);
+if (invitation) {
+close();
+navigate(`#/join/${invitation.code}/${encodeURIComponent(invitation.name)}`);
+return;
+}
+const form = prefillLinkFrom(pasted);
+if (form) {
+close();
+navigate(form);
+return;
+}
+const setId = setIdFrom(pasted);
+if (setId) {
+event.currentTarget.disabled = true;
+event.currentTarget.textContent = t('share.sending');
+await openSet(setId);
+close();
+navigate('#/');
+return;
+}
+const listId = listIdFrom(pasted);
+if (listId) {
+event.currentTarget.disabled = true;
+event.currentTarget.textContent = t('share.sending');
+if (!getList(listId) && !(await pullList(listId))) return fail(t('openLink.notFound'));
+close();
+navigate(`#/list/${listId}`);
+return;
+}
+const pollId = pollIdFrom(pasted);
+if (pollId) {
+event.currentTarget.disabled = true;
+event.currentTarget.textContent = t('share.sending');
+if (!getPoll(pollId) && !(await pullPoll(pollId))) return fail(t('openLink.notFound'));
+close();
+navigate(`#/poll/${pollId}`);
+return;
+}
+const id = gameIdFrom(pasted);
+if (!id) return fail(t('openLink.noId'));
+event.currentTarget.disabled = true;
+event.currentTarget.textContent = t('share.sending');
+if (getGame(id)) {
+close();
+navigate(`#/game/${id}`);
+return;
+}
+if (await pullGame(id)) {
+close();
+navigate(`#/game/${id}`);
+return;
+}
+if (await pullList(id)) {
+close();
+navigate(`#/list/${id}`);
+return;
+}
+if (await pullPoll(id)) {
+close();
+navigate(`#/poll/${id}`);
+return;
+}
+return fail(t('openLink.notFound'));
+});
+dialog.showModal();
+dialog.querySelector('#link-text').focus();
+}
+async function shareMessage({ title, hint, message, url, code = null }) {
+if (navigator.share) {
+try {
+await navigator.share({ title: t('app.title'), text: message.includes(url) ? message : `${message}\n${url}` });
+return;
+} catch (error) {
+if (error?.name === 'AbortError') return;
+}
+}
+showCopyDialog({
+title,
+hint,
+text: message,
+qr: true,
+qrText: url,
+code,
+codeLabel: 'groups.codeLabel',
+codeHint: 'groups.codeInLink',
+});
+}
+async function shareUrl({ url, title, hint, text, code = null, codeLabel, codeHint }) {
+if (navigator.share) {
+try {
+await navigator.share({ title: t('app.title'), text, url });
+return;
+} catch (error) {
+if (error?.name === 'AbortError') return;
+}
+}
+showCopyDialog({ title, hint, text: url, qr: true, code, codeLabel, codeHint });
+}
+function download(filename, bytes, type) {
+const url = URL.createObjectURL(new Blob([bytes], { type }));
+const link = document.createElement('a');
+link.href = url;
+link.download = filename;
+link.click();
+URL.revokeObjectURL(url);
+}
+function fileName(title) {
+const base = String(title || '')
+.replace(/[^\p{L}\p{N} _-]/gu, '')
+.trim()
+.replace(/\s+/g, '-');
+return base || 'together';
+}
+
 // ---- src/view-polls.js -----------------------------------------------
 function pollTitle(poll) {
 return poll.question || t('polls.untitled');
@@ -16463,42 +17260,6 @@ if (issue.code === 'missing') return t('warn.missing', { players: issue.players.
 if (issue.code === 'sum') return t('warn.sum', { sum: issue.sum, expected: issue.expected });
 return t(`error.${issue.code}`, { player: issue.player });
 }
-function makeDialog(className = 'dialog') {
-const dialog = document.createElement('dialog');
-dialog.className = className;
-dialog.addEventListener('close', () => dialog.remove());
-document.body.append(dialog);
-return dialog;
-}
-function ask(message, { confirmLabel, danger = false } = {}) {
-return new Promise((resolve) => {
-const dialog = makeDialog('dialog dialog--ask');
-dialog.innerHTML = `
-      <div class="stack">
-        <p class="ask-message"></p>
-        <div class="row">
-          <button type="button" class="button ${danger ? 'button--danger' : 'button--primary'}"
-                  data-answer="yes"></button>
-          <button type="button" class="button" data-answer="no"></button>
-        </div>
-      </div>`;
-dialog.querySelector('.ask-message').textContent = message;
-dialog.querySelector('[data-answer="yes"]').textContent = confirmLabel || t('action.save');
-dialog.querySelector('[data-answer="no"]').textContent = t('action.cancel');
-let settled = false;
-const finish = (answer) => {
-if (settled) return;
-settled = true;
-resolve(answer);
-dialog.close();
-};
-dialog.querySelector('[data-answer="yes"]').addEventListener('click', () => finish(true));
-dialog.querySelector('[data-answer="no"]').addEventListener('click', () => finish(false));
-dialog.addEventListener('close', () => finish(false));
-dialog.showModal();
-dialog.querySelector('[data-answer="no"]').focus();
-});
-}
 async function submitRound(game) {
 const scores = readScores(game);
 const result = validateRound(game, scores);
@@ -16524,332 +17285,6 @@ const next = state.editingRoundId
 state.editingRoundId = null;
 replaceGame(next);
 render();
-}
-const EXPORT_MODE = globalThis.MARQUE_POINTS_EXPORT_MODE === 'copy' ? 'copy' : 'download';
-function exportGames() {
-const json = JSON.stringify(
-{
-version: 1,
-games: state.games,
-lists: state.lists,
-polls: state.polls,
-spends: state.spends,
-boards: state.boards,
-organiser: heldOrganiserSecrets(),
-},
-null,
-2,
-);
-if (EXPORT_MODE === 'copy') {
-showExportDialog(json);
-return;
-}
-const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-const link = document.createElement('a');
-link.href = url;
-link.download = `marque-points-${new Date().toISOString().slice(0, 10)}.json`;
-link.click();
-URL.revokeObjectURL(url);
-}
-function showExportDialog(json) {
-showCopyDialog({ title: t('export.title'), hint: t('export.hint'), text: json });
-}
-function qrFor(text) {
-const modules = qrMatrix(text);
-if (!modules) return null;
-const side = modules.length + 8;
-const scale = Math.max(4, Math.floor(260 / side));
-return qrSvg(text, { size: side * scale });
-}
-function showCopyDialog({
-title,
-hint,
-text: content,
-qr = false,
-qrText = null,
-code = null,
-send = false,
-codeLabel = 'shareSet.codeLabel',
-codeHint = 'shareSet.codeApart',
-}) {
-let dialog = document.getElementById('export-dialog');
-if (!dialog) {
-dialog = document.createElement('dialog');
-dialog.id = 'export-dialog';
-dialog.className = 'dialog';
-dialog.innerHTML = `
-      <div class="stack">
-        <h2 id="export-title"></h2>
-        <p class="muted small" id="export-hint"></p>
-        <div class="code-box" id="export-code" hidden>
-          <span class="code-box__label" id="export-code-label"></span>
-          <strong class="code-box__value" id="export-code-value"></strong>
-          <span class="muted small" id="export-code-hint"></span>
-        </div>
-        <div id="export-qr" class="qr" hidden></div>
-        <textarea id="export-text" readonly rows="12"></textarea>
-        <div class="row">
-          <button type="button" class="button button--primary" id="export-copy"></button>
-          <button type="button" class="button" id="export-send" hidden></button>
-          <button type="button" class="button" id="export-close"></button>
-        </div>
-      </div>`;
-document.body.append(dialog);
-dialog.querySelector('#export-close').addEventListener('click', () => dialog.close());
-dialog.querySelector('#export-send').addEventListener('click', async () => {
-const content = dialog.querySelector('#export-text').value.trim();
-try {
-await navigator.share(/\s/.test(content)
-? { title: t('app.title'), text: content }
-: { title: t('app.title'), text: t('shareSet.text'), url: content });
-} catch {
-}
-});
-dialog.querySelector('#export-copy').addEventListener('click', async (event) => {
-const button = event.currentTarget;
-const text = dialog.querySelector('#export-text');
-text.select();
-const copied = await Promise.race([
-Promise.resolve(navigator.clipboard?.writeText(text.value)).then(() => true, () => false),
-new Promise((done) => setTimeout(() => done(false), 600)),
-]);
-button.textContent = copied ? t('export.copied') : t('export.copyByHand');
-});
-}
-dialog.querySelector('#export-title').textContent = title;
-dialog.querySelector('#export-hint').textContent = hint;
-const text = dialog.querySelector('#export-text');
-text.value = content;
-text.setAttribute('aria-label', title);
-const image = dialog.querySelector('#export-qr');
-const svg = qr ? qrFor(qrText || content) : null;
-image.innerHTML = svg || '';
-image.hidden = !svg;
-if (svg) image.setAttribute('aria-label', t('share.qrLabel'));
-const box = dialog.querySelector('#export-code');
-box.hidden = !code;
-if (code) {
-dialog.querySelector('#export-code-label').textContent = t(codeLabel);
-dialog.querySelector('#export-code-value').textContent = code;
-dialog.querySelector('#export-code-hint').textContent = t(codeHint);
-}
-const sendButton = dialog.querySelector('#export-send');
-sendButton.hidden = !(send && navigator.share);
-sendButton.textContent = t('shareSet.send');
-dialog.querySelector('#export-copy').textContent = t('action.copy');
-dialog.querySelector('#export-close').textContent = t('action.close');
-dialog.showModal();
-text.scrollTop = 0;
-}
-function importGames(source) {
-let parsed = null;
-try {
-parsed = JSON.parse(source);
-} catch {
-flash(t('home.importFailed'), 'error');
-return false;
-}
-const all = Array.isArray(parsed)
-? parsed
-: [
-...(parsed?.games || []), ...(parsed?.lists || []), ...(parsed?.polls || []), ...(parsed?.spends || []),
-...(parsed?.boards || []),
-];
-const games = all.filter(isValidGame);
-const lists = all.filter(isValidList);
-const polls = all.filter(isValidPoll);
-const spends = all.filter(isValidSpend);
-const boards = all.filter(isValidBoard);
-if (!games.length && !lists.length && !polls.length && !spends.length && !boards.length) {
-flash(t('home.importFailed'), 'error');
-return false;
-}
-const organising = restoreOrganiserSecrets(Array.isArray(parsed) ? null : parsed?.organiser);
-const knownGames = new Set(state.games.map((game) => game.id));
-const freshGames = games.filter((game) => !knownGames.has(game.id));
-state.games = [...state.games, ...freshGames];
-saveGames(state.games);
-const knownLists = new Set(state.lists.map((list) => list.id));
-const freshLists = lists.filter((list) => !knownLists.has(list.id));
-state.lists = [...state.lists, ...freshLists];
-saveLists(state.lists);
-const knownPolls = new Set(state.polls.map((poll) => poll.id));
-const freshPolls = polls.filter((poll) => !knownPolls.has(poll.id));
-state.polls = [...state.polls, ...freshPolls];
-savePolls(state.polls);
-const knownSpends = new Set(state.spends.map((spend) => spend.id));
-const freshSpends = spends.filter((spend) => !knownSpends.has(spend.id));
-state.spends = [...state.spends, ...freshSpends];
-saveSpends(state.spends);
-const knownBoards = new Set(state.boards.map((board) => board.id));
-const freshBoards = boards.filter((board) => !knownBoards.has(board.id));
-state.boards = [...state.boards, ...freshBoards];
-saveBoards(state.boards);
-for (const document_ of [...freshGames, ...freshLists, ...freshPolls, ...freshSpends, ...freshBoards]) {
-if (state.store) void state.store.save(document_);
-if (state.remote && document_.shared) {
-state.remote.put(document_, keyFor(document_), organiserSecret(document_.id))
-.catch((error) => wasDeleted(error) && dropDeleted(document_.id));
-}
-}
-const count = freshGames.length + freshLists.length + freshPolls.length + freshSpends.length + freshBoards.length;
-flash(organising
-? t('home.importOrganiser', { count, polls: organising })
-: t('home.importDone', { count }));
-return true;
-}
-function openPasteDialog() {
-const dialog = makeDialog();
-dialog.innerHTML = `
-    <div class="stack">
-      <h2>${escapeHtml(t('paste.title'))}</h2>
-      <p class="muted small">${escapeHtml(t('paste.hint'))}</p>
-      <textarea id="paste-text" rows="8" aria-label="${escapeHtml(t('paste.title'))}"></textarea>
-      <p class="banner banner--warn" id="paste-error" hidden></p>
-      <div class="row">
-        <button type="button" class="button button--primary" id="paste-import">${escapeHtml(t('action.import'))}</button>
-        <button type="button" class="button" id="paste-cancel">${escapeHtml(t('action.cancel'))}</button>
-      </div>
-    </div>`;
-const close = () => dialog.close();
-dialog.querySelector('#paste-cancel').addEventListener('click', close);
-dialog.querySelector('#paste-import').addEventListener('click', () => {
-const value = dialog.querySelector('#paste-text').value.trim();
-if (!value) return;
-if (!importGames(value)) {
-const error = dialog.querySelector('#paste-error');
-error.textContent = t('home.importFailed');
-error.hidden = false;
-return;
-}
-close();
-render();
-});
-dialog.showModal();
-dialog.querySelector('#paste-text').focus();
-}
-function openLinkDialog() {
-const dialog = makeDialog();
-dialog.innerHTML = `
-    <div class="stack">
-      <h2>${escapeHtml(t('openLink.title'))}</h2>
-      <p class="muted small">${escapeHtml(t('openLink.hint'))}</p>
-      <textarea id="link-text" rows="3" aria-label="${escapeHtml(t('openLink.title'))}"></textarea>
-      <p class="banner banner--warn" id="link-error" hidden></p>
-      <div class="row">
-        <button type="button" class="button button--primary" id="link-open">${escapeHtml(t('openLink.open'))}</button>
-        <button type="button" class="button" id="link-cancel">${escapeHtml(t('action.cancel'))}</button>
-      </div>
-    </div>`;
-const close = () => dialog.close();
-const fail = (message) => {
-const error = dialog.querySelector('#link-error');
-error.textContent = message;
-error.hidden = false;
-dialog.querySelector('#link-open').disabled = false;
-dialog.querySelector('#link-open').textContent = t('openLink.open');
-};
-dialog.querySelector('#link-cancel').addEventListener('click', close);
-dialog.querySelector('#link-open').addEventListener('click', async (event) => {
-const pasted = dialog.querySelector('#link-text').value;
-const invitation = joinFrom(pasted);
-if (invitation) {
-close();
-navigate(`#/join/${invitation.code}/${encodeURIComponent(invitation.name)}`);
-return;
-}
-const form = prefillLinkFrom(pasted);
-if (form) {
-close();
-navigate(form);
-return;
-}
-const setId = setIdFrom(pasted);
-if (setId) {
-event.currentTarget.disabled = true;
-event.currentTarget.textContent = t('share.sending');
-await openSet(setId);
-close();
-navigate('#/');
-return;
-}
-const listId = listIdFrom(pasted);
-if (listId) {
-event.currentTarget.disabled = true;
-event.currentTarget.textContent = t('share.sending');
-if (!getList(listId) && !(await pullList(listId))) return fail(t('openLink.notFound'));
-close();
-navigate(`#/list/${listId}`);
-return;
-}
-const pollId = pollIdFrom(pasted);
-if (pollId) {
-event.currentTarget.disabled = true;
-event.currentTarget.textContent = t('share.sending');
-if (!getPoll(pollId) && !(await pullPoll(pollId))) return fail(t('openLink.notFound'));
-close();
-navigate(`#/poll/${pollId}`);
-return;
-}
-const id = gameIdFrom(pasted);
-if (!id) return fail(t('openLink.noId'));
-event.currentTarget.disabled = true;
-event.currentTarget.textContent = t('share.sending');
-if (getGame(id)) {
-close();
-navigate(`#/game/${id}`);
-return;
-}
-if (await pullGame(id)) {
-close();
-navigate(`#/game/${id}`);
-return;
-}
-if (await pullList(id)) {
-close();
-navigate(`#/list/${id}`);
-return;
-}
-if (await pullPoll(id)) {
-close();
-navigate(`#/poll/${id}`);
-return;
-}
-return fail(t('openLink.notFound'));
-});
-dialog.showModal();
-dialog.querySelector('#link-text').focus();
-}
-async function shareMessage({ title, hint, message, url, code = null }) {
-if (navigator.share) {
-try {
-await navigator.share({ title: t('app.title'), text: message.includes(url) ? message : `${message}\n${url}` });
-return;
-} catch (error) {
-if (error?.name === 'AbortError') return;
-}
-}
-showCopyDialog({
-title,
-hint,
-text: message,
-qr: true,
-qrText: url,
-code,
-codeLabel: 'groups.codeLabel',
-codeHint: 'groups.codeInLink',
-});
-}
-async function shareUrl({ url, title, hint, text, code = null, codeLabel, codeHint }) {
-if (navigator.share) {
-try {
-await navigator.share({ title: t('app.title'), text, url });
-return;
-} catch (error) {
-if (error?.name === 'AbortError') return;
-}
-}
-showCopyDialog({ title, hint, text: url, qr: true, code, codeLabel, codeHint });
 }
 function bindNewGame() {
 const form = view.querySelector('#new-game');
@@ -17219,21 +17654,6 @@ state.deal = emptyDeal(game);
 replaceGame(next);
 render();
 }
-function download(filename, bytes, type) {
-const url = URL.createObjectURL(new Blob([bytes], { type }));
-const link = document.createElement('a');
-link.href = url;
-link.download = filename;
-link.click();
-URL.revokeObjectURL(url);
-}
-function fileName(title) {
-const base = String(title || '')
-.replace(/[^\p{L}\p{N} _-]/gu, '')
-.trim()
-.replace(/\s+/g, '-');
-return base || 'together';
-}
 function fileNameFor(game, extension) {
 const base = `${gameTitle(game)} ${formatDate(game.updatedAt)}`
 .replace(/[^\p{L}\p{N} _-]/gu, '')
@@ -17440,182 +17860,6 @@ navigate('#/games');
 }
 
 // ---- src/view-groups.js ----------------------------------------------
-function replaceAny(next) {
-const kind = kindOf(next);
-if (kind === 'list') replaceList(next);
-else if (kind === 'poll') replacePoll(next);
-else if (kind === 'spend') replaceSpend(next);
-else if (kind === 'board') replaceBoard(next);
-else replaceGame(next);
-}
-function kindLabel(document_) {
-if (isEventDoc(document_)) return t('chain.kind.event');
-return t(`chain.kind.${kindOf(document_) || 'game'}`);
-}
-function candidatesHtml(documents, { on = null, attr }) {
-const events = documents.filter(isEventDoc).sort((a, b) => String(a.date).localeCompare(String(b.date)));
-const others = documents.filter((one) => !isEventDoc(one)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-const row = (one) => `
-    <button type="button" class="game-card ${one.id === on ? 'game-card--on' : ''}" ${attr}="${escapeHtml(one.id)}"
-            ${one.id === on ? 'aria-current="true"' : ''}>
-      <span class="game-card__title">${escapeHtml(chainLabel(one))}</span>
-      <span class="game-card__meta">${escapeHtml([kindLabel(one), ...chainOf(one).map(chainLabel)].join(' · '))}</span>
-    </button>`;
-const block = (title, rows) => (rows.length
-? `<span class="muted small">${escapeHtml(title)}</span><div class="game-list">${rows.map(row).join('')}</div>`
-: '');
-return `${block(t('events.title'), events)}${block(t('chain.others'), others)}`;
-}
-function openAttachDialog(document_) {
-const targets = attachTargets(document_, everything());
-const chain = chainOf(document_);
-const current = parentId(document_) && chain.length ? chain[chain.length - 1] : null;
-const dialog = makeDialog();
-dialog.innerHTML = `
-    <div class="stack">
-      <h2>${escapeHtml(t('chain.attachTitle', { name: documentTitle(document_) }))}</h2>
-      ${
-current
-? `<p class="small">${escapeHtml(t('chain.now', { chain: chain.map(chainLabel).join(' › ') }))}</p>
-             <div class="row"><button type="button" class="button" data-detach>${escapeHtml(t('chain.detach'))}</button></div>`
-: `<p class="muted small">${escapeHtml(t(isEventDoc(document_) ? 'activity.attachHint' : 'chain.attachHint'))}</p>`
-}
-      ${targets.length ? candidatesHtml(targets, { on: current?.id, attr: 'data-attach-to' }) : `<p class="muted small">${escapeHtml(t('chain.nothing'))}</p>`}
-      <div class="row">
-        <button type="button" class="button button--ghost" data-attach-cancel>${escapeHtml(t('action.cancel'))}</button>
-      </div>
-    </div>`;
-dialog.querySelector('[data-attach-cancel]').addEventListener('click', () => dialog.close());
-dialog.querySelector('[data-detach]')?.addEventListener('click', () => {
-dialog.close();
-replaceAny(attach(document_, null));
-flash(t('chain.detached', { name: chainLabel(current) }));
-});
-dialog.querySelectorAll('[data-attach-to]').forEach((node) => {
-node.addEventListener('click', () => {
-const target = targets.find((one) => one.id === node.dataset.attachTo);
-dialog.close();
-if (!target || target.id === current?.id) return;
-replaceAny(attach(document_, target.id));
-flash(t('chain.attached', { name: chainLabel(target) }));
-});
-});
-dialog.showModal();
-}
-function openGatherDialog(target) {
-const all = everything();
-const offered = all.filter(
-(one) => parentId(one) !== target.id && attachTargets(one, all).some((candidate) => candidate.id === target.id),
-);
-const dialog = makeDialog();
-dialog.innerHTML = `
-    <div class="stack">
-      <h2>${escapeHtml(t('chain.gatherTitle', { name: chainLabel(target) }))}</h2>
-      <p class="muted small">${escapeHtml(t('chain.gatherHint'))}</p>
-      ${offered.length ? candidatesHtml(offered, { attr: 'data-gather' }) : `<p class="muted small">${escapeHtml(t('chain.nothingToGather'))}</p>`}
-      <div class="row">
-        <button type="button" class="button button--ghost" data-gather-close>${escapeHtml(t('action.close'))}</button>
-      </div>
-    </div>`;
-dialog.querySelector('[data-gather-close]').addEventListener('click', () => dialog.close());
-dialog.querySelectorAll('[data-gather]').forEach((node) => {
-node.addEventListener('click', () => {
-const one = offered.find((candidate) => candidate.id === node.dataset.gather);
-dialog.close();
-if (!one) return;
-replaceAny(attach(one, target.id));
-flash(t('chain.gathered', { name: documentTitle(one), target: chainLabel(target) }));
-});
-});
-dialog.showModal();
-}
-function openRelateDialog(document_) {
-const dialog = makeDialog();
-let target = null;
-const sentence = (kind, other) => t(`relate.says.${kind}`, { name: chainLabelShort(document_), other: chainLabelShort(other) });
-const fromHere = { with: 'with', waits: 'after', unblocks: 'before' };
-const draw = () => {
-const all = everything();
-const relations = relationsOf(document_, all);
-const targets = linkTargets(document_, all, 'with');
-const ways = target
-? ['with', 'after'].filter((kind) => linkTargets(document_, all, kind).some((one) => one.id === target.id))
-: [];
-const close = `<button type="button" class="button button--ghost" data-relate-close>${escapeHtml(t('action.close'))}</button>`;
-dialog.innerHTML = `
-      <div class="stack">
-        <h2>${escapeHtml(t('relate.title', { name: documentTitle(document_) }))}</h2>
-        ${
-target
-? `<span class="muted small">${escapeHtml(t('relate.how'))}</span>
-               ${
-ways.length
-? `<div class="game-list">${ways.map((kind) => `
-                       <button type="button" class="game-card" data-relate-kind="${kind}">
-                         <span class="game-card__title">${escapeHtml(sentence(kind, target))}</span>
-                       </button>`).join('')}</div>`
-: `<p class="muted small">${escapeHtml(t('relate.nothing'))}</p>`
-}
-               <div class="row">
-                 <button type="button" class="button" data-relate-back>${escapeHtml(t('relate.back'))}</button>
-                 ${close}
-               </div>`
-: `<p class="muted small">${escapeHtml(t('relate.hint'))}</p>
-               ${
-relations.length
-? `<span class="muted small">${escapeHtml(t('relate.current'))}</span>
-                      <ul class="relate-list">${relations.map((one) => `
-                        <li class="relate-list__row">
-                          <span>${escapeHtml(sentence(fromHere[one.kind], one.document))}</span>
-                          <button type="button" class="button button--small button--ghost" data-unrelate="${escapeHtml(one.document.id)}">${escapeHtml(t('relate.undo'))}</button>
-                        </li>`).join('')}</ul>`
-: ''
-}
-               <span class="muted small">${escapeHtml(t('relate.pick'))}</span>
-               ${targets.length ? candidatesHtml(targets, { attr: 'data-relate-to' }) : `<p class="muted small">${escapeHtml(t('relate.nothing'))}</p>`}
-               <div class="row">${close}</div>`
-}
-      </div>`;
-dialog.querySelector('[data-relate-close]').addEventListener('click', () => dialog.close());
-dialog.querySelector('[data-relate-back]')?.addEventListener('click', () => {
-const was = target;
-target = null;
-draw();
-[...dialog.querySelectorAll('[data-relate-to]')].find((one) => one.dataset.relateTo === was?.id)?.focus();
-});
-dialog.querySelectorAll('[data-relate-to]').forEach((node) => {
-node.addEventListener('click', () => {
-target = targets.find((one) => one.id === node.dataset.relateTo) || null;
-draw();
-dialog.querySelector('[data-relate-kind], [data-relate-back]')?.focus();
-});
-});
-dialog.querySelectorAll('[data-relate-kind]').forEach((node) => {
-node.addEventListener('click', () => {
-const kind = node.dataset.relateKind;
-dialog.close();
-if (!target) return;
-const fresh = everything().find((one) => one.id === document_.id) || document_;
-replaceAny(linkTo(fresh, target.id, kind));
-flash(t('relate.done', { name: chainLabel(target) }));
-});
-});
-dialog.querySelectorAll('[data-unrelate]').forEach((node) => {
-node.addEventListener('click', () => {
-const one = relations.find((relation) => relation.document.id === node.dataset.unrelate);
-if (!one) return;
-for (const [holder, other] of [[document_.id, one.document.id], [one.document.id, document_.id]]) {
-const held = everything().find((doc) => doc.id === holder);
-if (held && (held.links || []).some((link) => link?.id === other)) replaceAny(unlinkFrom(held, other));
-}
-flash(t('relate.undone', { name: chainLabel(one.document) }));
-draw();
-});
-});
-};
-draw();
-dialog.showModal();
-}
 function groups() {
 const value = state.prefs.groups;
 return Array.isArray(value)
@@ -18339,6 +18583,233 @@ learnt = true;
 }
 return learnt;
 }
+function bindHome() {
+const search = view.querySelector('#search');
+search?.addEventListener('input', (event) => {
+state.search = event.target.value;
+const at = event.target.selectionStart;
+render();
+const again = view.querySelector('#search');
+if (again) {
+again.focus();
+try { again.setSelectionRange(at, at); } catch {   }
+}
+});
+}
+function bindData() {
+view.querySelector('#look-update')?.addEventListener('click', async (event) => {
+const button = event.currentTarget;
+button.disabled = true;
+const answer = await lookForUpdate();
+button.disabled = false;
+if (answer === 'coming') flash(t('data.updateComing'));
+else if (answer === 'current') flash(t('data.updateNone'));
+else flash(t('data.updateUnknown'), 'error');
+render();
+});
+view.querySelector('#share-app')?.addEventListener('click', openShareAppDialog);
+view.querySelector('#my-shares')?.addEventListener('click', openMySharesDialog);
+view.querySelector('#auto-share')?.addEventListener('change', (event) => {
+state.prefs = { ...state.prefs, autoShare: event.target.checked };
+savePrefs(state.prefs);
+});
+view.querySelector('#export')?.addEventListener('click', exportGames);
+view.querySelector('#import-paste')?.addEventListener('click', openPasteDialog);
+view.querySelector('#open-link')?.addEventListener('click', openLinkDialog);
+view.querySelector('#claude-guide')?.addEventListener('click', openClaudeGuide);
+const fileInput = view.querySelector('#import-file');
+view.querySelector('#import')?.addEventListener('click', () => fileInput?.click());
+fileInput?.addEventListener('change', async () => {
+const file = fileInput.files?.[0];
+if (!file) return;
+try {
+importGames(await file.text());
+} catch {
+flash(t('home.importFailed'), 'error');
+}
+render();
+});
+}
+
+// ---- src/view-chain.js -----------------------------------------------
+function replaceAny(next) {
+const kind = kindOf(next);
+if (kind === 'list') replaceList(next);
+else if (kind === 'poll') replacePoll(next);
+else if (kind === 'spend') replaceSpend(next);
+else if (kind === 'board') replaceBoard(next);
+else replaceGame(next);
+}
+function kindLabel(document_) {
+if (isEventDoc(document_)) return t('chain.kind.event');
+return t(`chain.kind.${kindOf(document_) || 'game'}`);
+}
+function candidatesHtml(documents, { on = null, attr }) {
+const events = documents.filter(isEventDoc).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+const others = documents.filter((one) => !isEventDoc(one)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+const row = (one) => `
+    <button type="button" class="game-card ${one.id === on ? 'game-card--on' : ''}" ${attr}="${escapeHtml(one.id)}"
+            ${one.id === on ? 'aria-current="true"' : ''}>
+      <span class="game-card__title">${escapeHtml(chainLabel(one))}</span>
+      <span class="game-card__meta">${escapeHtml([kindLabel(one), ...chainOf(one).map(chainLabel)].join(' · '))}</span>
+    </button>`;
+const block = (title, rows) => (rows.length
+? `<span class="muted small">${escapeHtml(title)}</span><div class="game-list">${rows.map(row).join('')}</div>`
+: '');
+return `${block(t('events.title'), events)}${block(t('chain.others'), others)}`;
+}
+function openAttachDialog(document_) {
+const targets = attachTargets(document_, everything());
+const chain = chainOf(document_);
+const current = parentId(document_) && chain.length ? chain[chain.length - 1] : null;
+const dialog = makeDialog();
+dialog.innerHTML = `
+    <div class="stack">
+      <h2>${escapeHtml(t('chain.attachTitle', { name: documentTitle(document_) }))}</h2>
+      ${
+current
+? `<p class="small">${escapeHtml(t('chain.now', { chain: chain.map(chainLabel).join(' › ') }))}</p>
+             <div class="row"><button type="button" class="button" data-detach>${escapeHtml(t('chain.detach'))}</button></div>`
+: `<p class="muted small">${escapeHtml(t(isEventDoc(document_) ? 'activity.attachHint' : 'chain.attachHint'))}</p>`
+}
+      ${targets.length ? candidatesHtml(targets, { on: current?.id, attr: 'data-attach-to' }) : `<p class="muted small">${escapeHtml(t('chain.nothing'))}</p>`}
+      <div class="row">
+        <button type="button" class="button button--ghost" data-attach-cancel>${escapeHtml(t('action.cancel'))}</button>
+      </div>
+    </div>`;
+dialog.querySelector('[data-attach-cancel]').addEventListener('click', () => dialog.close());
+dialog.querySelector('[data-detach]')?.addEventListener('click', () => {
+dialog.close();
+replaceAny(attach(document_, null));
+flash(t('chain.detached', { name: chainLabel(current) }));
+});
+dialog.querySelectorAll('[data-attach-to]').forEach((node) => {
+node.addEventListener('click', () => {
+const target = targets.find((one) => one.id === node.dataset.attachTo);
+dialog.close();
+if (!target || target.id === current?.id) return;
+replaceAny(attach(document_, target.id));
+flash(t('chain.attached', { name: chainLabel(target) }));
+});
+});
+dialog.showModal();
+}
+function openGatherDialog(target) {
+const all = everything();
+const offered = all.filter(
+(one) => parentId(one) !== target.id && attachTargets(one, all).some((candidate) => candidate.id === target.id),
+);
+const dialog = makeDialog();
+dialog.innerHTML = `
+    <div class="stack">
+      <h2>${escapeHtml(t('chain.gatherTitle', { name: chainLabel(target) }))}</h2>
+      <p class="muted small">${escapeHtml(t('chain.gatherHint'))}</p>
+      ${offered.length ? candidatesHtml(offered, { attr: 'data-gather' }) : `<p class="muted small">${escapeHtml(t('chain.nothingToGather'))}</p>`}
+      <div class="row">
+        <button type="button" class="button button--ghost" data-gather-close>${escapeHtml(t('action.close'))}</button>
+      </div>
+    </div>`;
+dialog.querySelector('[data-gather-close]').addEventListener('click', () => dialog.close());
+dialog.querySelectorAll('[data-gather]').forEach((node) => {
+node.addEventListener('click', () => {
+const one = offered.find((candidate) => candidate.id === node.dataset.gather);
+dialog.close();
+if (!one) return;
+replaceAny(attach(one, target.id));
+flash(t('chain.gathered', { name: documentTitle(one), target: chainLabel(target) }));
+});
+});
+dialog.showModal();
+}
+function openRelateDialog(document_) {
+const dialog = makeDialog();
+let target = null;
+const sentence = (kind, other) => t(`relate.says.${kind}`, { name: chainLabelShort(document_), other: chainLabelShort(other) });
+const fromHere = { with: 'with', waits: 'after', unblocks: 'before' };
+const draw = () => {
+const all = everything();
+const relations = relationsOf(document_, all);
+const targets = linkTargets(document_, all, 'with');
+const ways = target
+? ['with', 'after'].filter((kind) => linkTargets(document_, all, kind).some((one) => one.id === target.id))
+: [];
+const close = `<button type="button" class="button button--ghost" data-relate-close>${escapeHtml(t('action.close'))}</button>`;
+dialog.innerHTML = `
+      <div class="stack">
+        <h2>${escapeHtml(t('relate.title', { name: documentTitle(document_) }))}</h2>
+        ${
+target
+? `<span class="muted small">${escapeHtml(t('relate.how'))}</span>
+               ${
+ways.length
+? `<div class="game-list">${ways.map((kind) => `
+                       <button type="button" class="game-card" data-relate-kind="${kind}">
+                         <span class="game-card__title">${escapeHtml(sentence(kind, target))}</span>
+                       </button>`).join('')}</div>`
+: `<p class="muted small">${escapeHtml(t('relate.nothing'))}</p>`
+}
+               <div class="row">
+                 <button type="button" class="button" data-relate-back>${escapeHtml(t('relate.back'))}</button>
+                 ${close}
+               </div>`
+: `<p class="muted small">${escapeHtml(t('relate.hint'))}</p>
+               ${
+relations.length
+? `<span class="muted small">${escapeHtml(t('relate.current'))}</span>
+                      <ul class="relate-list">${relations.map((one) => `
+                        <li class="relate-list__row">
+                          <span>${escapeHtml(sentence(fromHere[one.kind], one.document))}</span>
+                          <button type="button" class="button button--small button--ghost" data-unrelate="${escapeHtml(one.document.id)}">${escapeHtml(t('relate.undo'))}</button>
+                        </li>`).join('')}</ul>`
+: ''
+}
+               <span class="muted small">${escapeHtml(t('relate.pick'))}</span>
+               ${targets.length ? candidatesHtml(targets, { attr: 'data-relate-to' }) : `<p class="muted small">${escapeHtml(t('relate.nothing'))}</p>`}
+               <div class="row">${close}</div>`
+}
+      </div>`;
+dialog.querySelector('[data-relate-close]').addEventListener('click', () => dialog.close());
+dialog.querySelector('[data-relate-back]')?.addEventListener('click', () => {
+const was = target;
+target = null;
+draw();
+[...dialog.querySelectorAll('[data-relate-to]')].find((one) => one.dataset.relateTo === was?.id)?.focus();
+});
+dialog.querySelectorAll('[data-relate-to]').forEach((node) => {
+node.addEventListener('click', () => {
+target = targets.find((one) => one.id === node.dataset.relateTo) || null;
+draw();
+dialog.querySelector('[data-relate-kind], [data-relate-back]')?.focus();
+});
+});
+dialog.querySelectorAll('[data-relate-kind]').forEach((node) => {
+node.addEventListener('click', () => {
+const kind = node.dataset.relateKind;
+dialog.close();
+if (!target) return;
+const fresh = everything().find((one) => one.id === document_.id) || document_;
+replaceAny(linkTo(fresh, target.id, kind));
+flash(t('relate.done', { name: chainLabel(target) }));
+});
+});
+dialog.querySelectorAll('[data-unrelate]').forEach((node) => {
+node.addEventListener('click', () => {
+const one = relations.find((relation) => relation.document.id === node.dataset.unrelate);
+if (!one) return;
+for (const [holder, other] of [[document_.id, one.document.id], [one.document.id, document_.id]]) {
+const held = everything().find((doc) => doc.id === holder);
+if (held && (held.links || []).some((link) => link?.id === other)) replaceAny(unlinkFrom(held, other));
+}
+flash(t('relate.undone', { name: chainLabel(one.document) }));
+draw();
+});
+});
+};
+draw();
+dialog.showModal();
+}
+
+// ---- src/view-knock.js -----------------------------------------------
 function pendings() {
 const value = state.prefs.pendings;
 return Array.isArray(value)
@@ -18511,6 +18982,8 @@ if (await pullAny(row.id)) taken += 1;
 }
 return taken;
 }
+
+// ---- src/view-lots.js ------------------------------------------------
 function lots() {
 const value = state.prefs.lots;
 return Array.isArray(value) ? value.filter((lot) => lot && typeof lot.id === 'string') : [];
@@ -18826,53 +19299,6 @@ held === ids.length
 ? t('shareSet.opened', { count: held })
 : t('shareSet.openedSome', { count: held, total: ids.length }),
 );
-}
-function bindHome() {
-const search = view.querySelector('#search');
-search?.addEventListener('input', (event) => {
-state.search = event.target.value;
-const at = event.target.selectionStart;
-render();
-const again = view.querySelector('#search');
-if (again) {
-again.focus();
-try { again.setSelectionRange(at, at); } catch {   }
-}
-});
-}
-function bindData() {
-view.querySelector('#look-update')?.addEventListener('click', async (event) => {
-const button = event.currentTarget;
-button.disabled = true;
-const answer = await lookForUpdate();
-button.disabled = false;
-if (answer === 'coming') flash(t('data.updateComing'));
-else if (answer === 'current') flash(t('data.updateNone'));
-else flash(t('data.updateUnknown'), 'error');
-render();
-});
-view.querySelector('#share-app')?.addEventListener('click', openShareAppDialog);
-view.querySelector('#my-shares')?.addEventListener('click', openMySharesDialog);
-view.querySelector('#auto-share')?.addEventListener('change', (event) => {
-state.prefs = { ...state.prefs, autoShare: event.target.checked };
-savePrefs(state.prefs);
-});
-view.querySelector('#export')?.addEventListener('click', exportGames);
-view.querySelector('#import-paste')?.addEventListener('click', openPasteDialog);
-view.querySelector('#open-link')?.addEventListener('click', openLinkDialog);
-view.querySelector('#claude-guide')?.addEventListener('click', openClaudeGuide);
-const fileInput = view.querySelector('#import-file');
-view.querySelector('#import')?.addEventListener('click', () => fileInput?.click());
-fileInput?.addEventListener('change', async () => {
-const file = fileInput.files?.[0];
-if (!file) return;
-try {
-importGames(await file.text());
-} catch {
-flash(t('home.importFailed'), 'error');
-}
-render();
-});
 }
 
 // ---- src/view-flows.js -----------------------------------------------
@@ -25055,6 +25481,116 @@ context.fill();
 context.shadowBlur = 0;
 }
 
+// ---- src/watch.js ----------------------------------------------------
+function liveTopics(current) {
+const topics = [...groups().filter((group) => group.channel).map((group) => groupTopic(group.channel)),
+...linkOnlyPolls().map((poll) => docTopic(poll.id))];
+if (['game', 'list', 'spend', 'board', 'poll'].includes(current.name) && current.id) topics.push(docTopic(current.id));
+return [...new Set(topics)];
+}
+function linkOnlyPolls() {
+return state.polls.filter((poll) => poll.shared && poll.linkOnly && !poll.archivedAt);
+}
+const askedChannel = new Set();
+function listenLive(current) {
+if (!state.live) return;
+state.live.watch(liveTopics(current));
+for (const group of groups().filter((held) => !held.channel && !askedChannel.has(held.id))) {
+askedChannel.add(group.id);
+void refreshGroup(group).then((learnt) => learnt && state.live.watch(liveTopics(route())));
+}
+}
+function liveQuiet(topic) {
+return Boolean(state.live?.quiet(topic));
+}
+function liveCoversGroups() {
+return Boolean(state.live)
+&& groups().every((group) => group.channel && state.live.covers(groupTopic(group.channel)))
+&& linkOnlyPolls().every((poll) => state.live.covers(docTopic(poll.id)));
+}
+const hearing = new Map();
+async function heard(topic) {
+if (hearing.has(topic)) {
+hearing.set(topic, true);
+return;
+}
+hearing.set(topic, false);
+try {
+let changed = false;
+const group = groups().find((held) => held.channel && groupTopic(held.channel) === topic);
+if (group) {
+changed = (await catchUpWith(group)) > 0;
+if (showsGate()) changed = (await refreshGate()) || changed;
+} else if (topic.startsWith('doc-')) {
+changed = await pullAny(topic.slice('doc-'.length));
+}
+if (changed && !isBusy()) render();
+} catch {
+} finally {
+const again = hearing.get(topic);
+hearing.delete(topic);
+if (again) void heard(topic);
+}
+}
+function tellTheNotifier() {
+const { put, ask } = state.remote;
+state.remote.put = async (document_, key = null, owner = null) => {
+const answer = await put(document_, key, owner);
+if (key) void tell(document_, key);
+return answer;
+};
+state.remote.ask = async (...args) => {
+const answer = await ask(...args);
+if (answer?.status === 'waiting') tellKnock(answer.ticket);
+return answer;
+};
+}
+function startLive() {
+state.live = createLive({ url: liveUrl(remoteConfig()), key: remoteConfig()?.key, onChange: (topic) => void heard(topic) });
+if (!state.live) return;
+document.addEventListener('visibilitychange', () => {
+if (document.visibilityState === 'visible') state.live.wake();
+});
+}
+function watchList(id) {
+stopWatching();
+if (!state.remote) return;
+state.poll = setInterval(async () => {
+if (isBusy() || isHidden() || liveQuiet(docTopic(id))) return;
+if (await pullList(id)) render();
+}, 5000);
+}
+function watchGame(id) {
+stopWatching();
+if (!state.remote) return;
+state.poll = setInterval(async () => {
+if (isBusy() || isHidden()) return; 
+if (liveQuiet(docTopic(id))) return;
+if (await pullGame(id)) render();
+}, 5000);
+}
+function stopWatching() {
+if (state.poll) clearInterval(state.poll);
+state.poll = null;
+state.pollWatched = null;
+}
+function signature(games) {
+return games
+.map((game) => `${game.id}:${game.updatedAt}`)
+.sort()
+.join('|');
+}
+function isHidden() {
+return document.visibilityState === 'hidden';
+}
+function isBusy() {
+if (document.querySelector('dialog[open]')) return true;
+const active = document.activeElement;
+return Boolean(
+active && active.closest?.('#view') && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName),
+);
+}
+
 // ---- src/app.js ------------------------------------------------------
 const view = document.getElementById('view');
 const arrival = (() => {
@@ -25117,99 +25653,6 @@ newGroupChoice: { touched: false, id: null },
 newEventLink: null,
 deal: null,
 };
-function escapeHtml(value) {
-return String(value ?? '').replace(/[&<>"']/g, (char) =>
-({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]),
-);
-}
-function parseScore(raw) {
-const value = String(raw ?? '').trim().replace(',', '.');
-if (value === '') return null;
-const number = Number(value);
-return Number.isNaN(number) ? NaN : number;
-}
-function parseIntOrNull(raw) {
-const value = String(raw ?? '').trim();
-if (value === '') return null;
-const number = Number(value);
-return Number.isFinite(number) ? Math.trunc(number) : null;
-}
-function presetLabel(preset) {
-return preset.labelKey ? t(preset.labelKey) : preset.name;
-}
-function gameTitle(game) {
-if (game.name) return game.name;
-const preset = getPreset(game.presetId);
-return preset ? presetLabel(preset) : t('new.customLabel');
-}
-function documentTitle(document_) {
-if (isValidList(document_)) return listTitle(document_);
-if (isValidPoll(document_)) return pollTitle(document_);
-if (isValidBoard(document_)) return boardTitle(document_);
-if (isValidSpend(document_)) return spendTitle(document_);
-return gameTitle(document_);
-}
-function documentHref(document_) {
-const page = { list: 'list', poll: 'poll', spend: 'spend', board: 'idea', game: 'game' }[kindOf(document_)] || 'game';
-return `#/${page}/${document_.id}`;
-}
-function everything() {
-return allDocuments(state);
-}
-function chainOf(document_) {
-return ancestorsOf(document_, everything());
-}
-function chainLabel(document_) {
-const title = isEventDoc(document_) ? eventName(document_) || pollTitle(document_) : documentTitle(document_);
-return isEventDoc(document_) && document_.date ? t('event.named', { name: title, day: formatDay(document_.date) }) : title;
-}
-function formatDay(day) {
-const [year, month, date] = String(day || '').split('-').map(Number);
-if (!year || !month || !date) return String(day || '');
-try {
-return new Date(year, month - 1, date).toLocaleDateString(getLanguage(), {
-day: 'numeric',
-month: 'short',
-});
-} catch {
-return String(day);
-}
-}
-function whenText(poll, { long = false } = {}) {
-const show = long ? formatDayLong : formatDay;
-const days = poll.until && poll.until > poll.date
-? t('events.range', { from: show(poll.date), to: show(poll.until) })
-: show(poll.date);
-return [days, poll.at].filter(Boolean).join(' · ');
-}
-function formatDayLong(day) {
-const [year, month, date] = String(day || '').split('-').map(Number);
-if (!year || !month || !date) return String(day || '');
-try {
-return new Date(year, month - 1, date).toLocaleDateString(getLanguage(), {
-weekday: 'short',
-day: 'numeric',
-month: 'short',
-});
-} catch {
-return formatDay(day);
-}
-}
-function formatDate(timestamp) {
-try {
-return new Date(timestamp).toLocaleDateString(getLanguage(), {
-day: 'numeric',
-month: 'short',
-year: 'numeric',
-});
-} catch {
-return '';
-}
-}
-function appLink() {
-const { origin, pathname, search } = location;
-return `${origin}${pathname}${search}`;
-}
 function flash(message, kind = 'info') {
 state.flash = { message, kind, shownAt: null };
 }
@@ -25251,311 +25694,6 @@ render();
 return;
 }
 location.reload();
-}
-const FLASH_KEPT = 4000;
-const SETTINGS_PARTS = ['profile', 'account', 'look', 'notify', 'lang', 'data'];
-function route() {
-return routeOf(location.hash);
-}
-function routeOf(address) {
-const hash = withoutPrefill(address).replace(/^#\/?/, '');
-const [name, param] = hash.split('/');
-if (name === 'games') return { name: 'home' };
-if (name === 'back' && param) return { name: 'back', token: backTokenFrom(address) };
-if (name === 'join' && param) {
-const invitation = joinFrom(address);
-if (invitation) return { name: 'join', code: invitation.code, group: invitation.name };
-return { name: 'join', code: readCode(param), group: groupSegment(hash) };
-}
-if ((name === 'person' || name === 'personne') && param) {
-return { name: 'person', who: personFrom(param) };
-}
-if (name === 'group' && param) return { name: 'group', id: decodeSegment(param) };
-if (name === 'groups') return { name: 'groups' };
-if (name === 'settings' || name === 'reglages') {
-return SETTINGS_PARTS.includes(param) ? { name: 'settings', part: param } : { name: 'settings' };
-}
-if (name === 'privacy' || name === 'confidentialite') return { name: 'privacy' };
-if (name === 'search' || name === 'recherche') return { name: 'search', words: param ? decodeSegment(param) : '' };
-if (name === 'new') return { name: 'new' };
-if (name === 'stats') return { name: 'stats' };
-if (name === 'game' && param) return { name: 'game', id: param };
-if (name === 'arcade' && param) return { name: 'arcade', id: param };
-if (name === 'set' && param) return { name: 'set', id: param };
-if (name === 'lists' && param === 'new') return { name: 'new-list' };
-if (name === 'lists') return { name: 'lists' };
-if (name === 'list' && param) return { name: 'list', id: param };
-if (name === 'spends' && param === 'new') return { name: 'new-spend' };
-if (name === 'spends') return { name: 'spends' };
-if (name === 'agenda' && param === 'new') return { name: 'new-event' };
-if (name === 'agenda') return { name: 'agenda' };
-if (name === 'spend' && param) return { name: 'spend', id: param };
-if (name === 'ideas' && param === 'new') return { name: 'new-board' };
-if (name === 'ideas') return { name: 'ideas' };
-if (name === 'idea' && param) return { name: 'board', id: param };
-if (name === 'polls' && param === 'new') return { name: 'new-poll' };
-if (name === 'polls') return { name: 'polls' };
-if (name === 'poll' && param) return { name: 'poll', id: param, solo: hash.split('/')[2] === 'solo' };
-return { name: 'overview' };
-}
-function pollHome(poll) {
-return isEvent(poll) || poll.date || (!poll.closedAt && seeksDay(poll)) ? '#/agenda' : '#/polls';
-}
-function decodeSegment(segment) {
-try {
-return decodeURIComponent(segment);
-} catch {
-return segment;
-}
-}
-function personFrom(segment) {
-try {
-return decodeURIComponent(segment).trim();
-} catch {
-return String(segment).trim();
-}
-}
-function groupSegment(hash) {
-const segment = hash.split('/')[2] || '';
-try {
-return decodeURIComponent(segment).trim();
-} catch {
-return segment.trim();
-}
-}
-function navigate(hash) {
-if (location.hash === hash) render();
-else location.hash = hash;
-}
-function rewriteHere(hash) {
-const before = hereHash();
-history.replaceState(null, '', `${location.pathname}${location.search}${hash}`);
-state.trail = state.trail.map((one) => (one === before ? hash : one));
-}
-function hereHash() {
-return location.hash && location.hash !== '#' ? location.hash : '#/';
-}
-function followTrail() {
-const here = hereHash();
-const trail = state.trail;
-if (trail[trail.length - 1] === here) return;
-if (trail[trail.length - 2] === here) state.trail = trail.slice(0, -1);
-else state.trail = [...trail.filter((hash) => hash !== here), here].slice(-50);
-}
-function backTarget(fallback) {
-const here = hereHash();
-for (let index = state.trail.length - 1; index >= 0; index -= 1) {
-const hash = state.trail[index];
-if (hash === here || /^#\/(lists|polls|spends|agenda|ideas)\/new$|^#\/new$/.test(hash)) continue;
-return hash;
-}
-return fallback;
-}
-function announce(message) {
-const out = document.getElementById('announce');
-if (!out) return;
-out.textContent = '';
-setTimeout(() => { out.textContent = message; }, 60);
-}
-function flashHtml() {
-if (!state.flash) return '';
-const { message, kind, shownAt } = state.flash;
-if (!shownAt) {
-state.flash = { ...state.flash, shownAt: Date.now() };
-state.flashFresh = kind === 'error';
-announce(message);
-} else if (Date.now() - shownAt > FLASH_KEPT) {
-state.flash = null;
-return '';
-}
-return `<p class="banner ${kind === 'error' ? 'banner--warn' : ''}">${escapeHtml(message)}</p>`;
-}
-function newButtonHtml(target, label, quiet) {
-return `<button type="button" class="button ${quiet ? 'button--small button--new' : 'button--primary button--block'}" data-goto="${escapeHtml(target)}">
-      + ${escapeHtml(label)}
-    </button>`;
-}
-const FACE_COLOURS = ['red', 'orange', 'amber', 'green', 'cyan', 'blue', 'violet', 'pink'];
-function faceColour(name) {
-let hash = 0;
-for (const char of name.trim().toLowerCase()) hash = (hash * 31 + char.codePointAt(0)) % 1000003;
-return FACE_COLOURS[hash % FACE_COLOURS.length];
-}
-function peopleHtml(names) {
-const named = names.map((name) => String(name || '').trim()).filter(Boolean);
-if (!named.length) return '';
-const shown = named.slice(0, 4);
-const faces = shown
-.map((name) => `<i class="face" style="--face: var(--night-${faceColour(name)})" data-initial="${escapeHtml(Array.from(name)[0].toUpperCase())}"></i>`)
-.join('');
-const more = named.length > shown.length ? `<i class="face face--more" data-initial="+${named.length - shown.length}"></i>` : '';
-return `
-    <span class="game-card__meta people">
-      <span class="faces" aria-hidden="true">${faces}${more}</span>
-      <span>${escapeHtml(named.join(' · '))}</span>
-    </span>`;
-}
-const HINT_ART = {
-lists: '<rect x="14" y="10" width="36" height="46" rx="6"/><path d="M21 23l3 3 6-6M21 35l3 3 6-6M34 24h9M34 36h9M21 47h22"/>',
-polls: '<rect x="10" y="14" width="44" height="40" rx="6"/><path d="M10 25h44M22 9v9M42 9v9M24 39l6 6 11-12"/>',
-games: '<g transform="rotate(-8 32 32)"><rect x="14" y="14" width="36" height="36" rx="8"/>'
-+ '<g class="hint__fill"><circle cx="24" cy="24" r="2.6"/><circle cx="40" cy="24" r="2.6"/><circle cx="32" cy="32" r="2.6"/>'
-+ '<circle cx="24" cy="40" r="2.6"/><circle cx="40" cy="40" r="2.6"/></g></g>',
-spends: '<path d="M18 8h28v48l-4.7-3.5-4.6 3.5-4.7-3.5-4.7 3.5-4.6-3.5L18 56z"/><path d="M25 20h14M25 29h14M25 38h8"/>',
-ideas: '<path d="M24 40c-4-3.2-7-7.6-7-13a15 15 0 0 1 30 0c0 5.4-3 9.8-7 13v5H24z"/>'
-+ '<path d="M25 51h14M28 56h8M32 4v3M9 27H6M58 27h-3M15 11l2 2M49 11l-2 2"/>',
-agenda: '<rect x="10" y="14" width="44" height="40" rx="6"/><path d="M10 25h44M22 9v9M42 9v9"/>'
-+ '<path d="M32 31l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
-};
-const KIND_OF_ROUTE = { list: 'lists', poll: 'polls', spend: 'spends', game: 'games', board: 'ideas' };
-function kindMarkHtml(goto) {
-const kind = KIND_OF_ROUTE[(/^#\/([a-z]+)\//.exec(goto || '') || [])[1]];
-if (!kind) return '';
-return `<svg class="kind-mark kind-mark--${kind}" viewBox="0 0 64 64" aria-hidden="true">${HINT_ART[kind]}</svg>`;
-}
-function hintHtml(art, text) {
-return `
-    <div class="hint">
-      <svg class="hint__art" viewBox="0 0 64 64" aria-hidden="true">${HINT_ART[art] || HINT_ART.lists}</svg>
-      <p class="hint__text">${escapeHtml(text)}</p>
-    </div>`;
-}
-function backButtonHtml(target) {
-const label = escapeHtml(t('action.back'));
-return `<button type="button" class="back-button" data-goto="${escapeHtml(target)}" data-back aria-label="${label}" title="${label}">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
-  </button>`;
-}
-function groupChipsHtml() {
-const held = groupsByName();
-const everything = [...state.lists, ...state.polls, ...state.games, ...state.spends, ...state.boards];
-const outside = everything.some(outsideGroups);
-if (!held.length || (held.length < 2 && !outside)) return '';
-const active = groupFilter();
-const counted = active === OUTSIDE_GROUPS
-? groupCounts({
-lists: shownDocs(state.lists), polls: shownDocs(state.polls),
-games: shownDocs(state.games), spends: shownDocs(state.spends), boards: shownDocs(state.boards),
-})
-: groupCounts(state, active);
-const chip = (id, label) => `
-    <button type="button" class="chip ${active === id ? 'chip--on' : ''}"
-            data-group-filter="${escapeHtml(id)}" aria-pressed="${active === id ? 'true' : 'false'}">
-      ${escapeHtml(label)}
-    </button>`;
-return `
-    <div class="row" role="group" aria-label="${escapeHtml(t('filter.by'))}">
-      ${chip('', t('filter.all'))}
-      ${held.map((group) => chip(group.id, group.name)).join('')}
-      ${outside || active === OUTSIDE_GROUPS ? chip(OUTSIDE_GROUPS, t('filter.others')) : ''}
-    </div>
-    <p class="muted small">${escapeHtml(countsText(counted))}</p>`;
-}
-function countsText(counts) {
-const said = ['lists', 'polls', 'games', 'spends', 'boards']
-.filter((kind) => counts[kind])
-.map((kind) => t(`count.${kind}`, { count: counts[kind] }));
-return said.length ? said.join(' · ') : t('count.none');
-}
-function gameCardHtml(game) {
-const status = gameStatus(game);
-const names = status.finished
-? status.winners.map((row) => row.name)
-: status.leaders.map((row) => row.name);
-let line = '';
-if (game.rounds.length && names.length) {
-const key = status.finished
-? names.length > 1 ? 'home.winners' : 'home.winner'
-: 'home.leader';
-line = t(key, { name: names.join(', ') });
-}
-return `
-    <button type="button" class="game-card" data-goto="#/game/${escapeHtml(game.id)}">
-      <span class="game-card__title">
-        ${escapeHtml(gameTitle(game))}
-        <span class="pill ${status.finished ? 'pill--done' : ''}">
-          ${status.finished ? escapeHtml(t('game.finished')) : escapeHtml(t('home.rounds', { count: game.rounds.length }))}
-        </span>
-      </span>
-      ${peopleHtml(game.players.map((p) => p.name))}
-      <span class="game-card__meta">${escapeHtml(formatDate(game.updatedAt))}${line ? ` — ${escapeHtml(line)}` : ''}</span>
-      ${eventTagHtml(game)}
-    </button>`;
-}
-function forEventText(document_) {
-const chain = document_ ? chainOf(document_) : [];
-return chain.length ? ` · ${t('event.tagUndated', { name: chain.map(chainLabelShort).join(' › ') })}` : '';
-}
-function documentCardHtml(document_) {
-const kind = kindOf(document_);
-if (kind === 'list') return listCardHtml(document_);
-if (kind === 'poll') return isEventDoc(document_) ? eventCardHtml(document_) : pollCardHtml(document_);
-if (kind === 'spend') return spendCardHtml(document_);
-if (kind === 'board') return boardCardHtml(document_);
-return gameCardHtml(document_);
-}
-function attachedHtml(document_) {
-const children = childrenOf(document_, everything()).filter(isLive);
-if (!children.length) return '';
-return `
-    <section class="section">
-      <div class="section__head"><h2>${escapeHtml(t('chain.here'))}</h2></div>
-      <div class="game-list">${children.map(documentCardHtml).join('')}</div>
-    </section>`;
-}
-function chainButtonsHtml(document_) {
-const all = everything();
-const attach = isEventDoc(document_) && !attachTargets(document_, all).length && !parentId(document_)
-? ''
-: `<button type="button" class="button button--small button--ghost" data-attach-doc="${escapeHtml(document_.id)}">${escapeHtml(t(isEventDoc(document_) ? 'activity.attach' : 'chain.attach'))}</button>`;
-return `${attach}<button type="button" class="button button--small button--ghost" data-relate-doc="${escapeHtml(document_.id)}">${escapeHtml(t('relate.button'))}</button>`;
-}
-function chainLabelShort(document_) {
-return isEventDoc(document_) ? eventName(document_) || pollTitle(document_) : documentTitle(document_);
-}
-function kindsHtml(active) {
-const kind = (id, goto, label) => `
-    <button type="button" class="segmented__option" data-goto="${goto}"
-            aria-current="${active === id ? 'true' : 'false'}">${escapeHtml(label)}</button>`;
-return `
-    <nav class="segmented segmented--kinds" aria-label="${escapeHtml(t('home.kinds'))}">
-      ${kind('overview', '#/', t('tab.all'))}
-      ${kind('lists', '#/lists', t('tab.lists'))}
-      ${kind('polls', '#/polls', t('tab.polls'))}
-      ${kind('games', '#/games', t('tab.games'))}
-      ${kind('spends', '#/spends', t('tab.spends'))}
-      ${kind('ideas', '#/ideas', t('tab.ideas'))}
-    </nav>`;
-}
-function askForText({ title, hint, value = '', confirmLabel, maxLength = 40 }) {
-return new Promise((resolve) => {
-const dialog = makeDialog('dialog dialog--ask');
-dialog.innerHTML = `
-      <div class="stack">
-        <h2>${escapeHtml(title)}</h2>
-        <p class="muted small">${escapeHtml(hint)}</p>
-        <input type="text" id="asked-text" value="${escapeHtml(value)}" maxlength="${Number(maxLength) || 40}" />
-        <div class="row">
-          <button type="button" class="button button--primary" id="asked-ok">${escapeHtml(confirmLabel)}</button>
-          <button type="button" class="button" id="asked-cancel">${escapeHtml(t('action.cancel'))}</button>
-        </div>
-      </div>`;
-let answered = false;
-const done = (answer) => {
-if (answered) return;
-answered = true;
-resolve(answer);
-dialog.close();
-};
-dialog.addEventListener('close', () => done(null));
-dialog.querySelector('#asked-cancel').addEventListener('click', () => done(null));
-dialog.querySelector('#asked-ok').addEventListener('click', () => done(dialog.querySelector('#asked-text').value));
-dialog.querySelector('#asked-text').addEventListener('keydown', (event) => {
-if (event.key === 'Enter') done(dialog.querySelector('#asked-text').value);
-});
-dialog.showModal();
-dialog.querySelector('#asked-text').select();
-});
 }
 function homeView() {
 const query = (state.search || '').trim().toLowerCase();
@@ -25767,11 +25905,6 @@ const here = route().part === 'profile';
 if (here) button.setAttribute('aria-current', 'page');
 else button.removeAttribute('aria-current');
 }
-function faceHtml(name, extra = '') {
-const clean = String(name || '').trim();
-if (!clean) return '';
-return `<i class="face ${extra}" style="--face: var(--night-${faceColour(clean)})" data-initial="${escapeHtml(Array.from(clean)[0].toUpperCase())}" aria-hidden="true"></i>`;
-}
 function namePage() {
 if (!view.querySelector('h1')) {
 const kind = view.querySelector('.segmented--kinds [aria-current="true"]');
@@ -25792,14 +25925,22 @@ if (!heading) return;
 heading.tabIndex = -1;
 heading.focus({ preventScroll: true });
 }
-function loadingHtml(text) {
-return `
-    <div class="loading" role="status">
-      <span class="loading__bar loading__bar--title" aria-hidden="true"></span>
-      <span class="loading__bar" aria-hidden="true"></span>
-      <span class="loading__bar loading__bar--short" aria-hidden="true"></span>
-      <p class="muted small">${escapeHtml(text)}</p>
-    </div>`;
+function partHere(current, name, load, fallback) {
+const part = laterPart(name, load);
+if (part.module) return part.module;
+view.innerHTML = `<div class="spread page-head">${backButtonHtml(fallback)}</div>${loadingHtml(t('later.loading'))}`;
+const stillAsked = () => route().name === current.name && route().id === current.id;
+part.coming.then(
+() => {
+if (stillAsked()) render();
+},
+() => {
+if (!stillAsked()) return;
+flash(t('later.failed'), 'error');
+navigate(fallback);
+},
+);
+return null;
 }
 function missing(tab) {
 flash(t('doc.missing'));
@@ -25952,8 +26093,11 @@ stopWatching();
 view.innerHTML = statsView();
 } else if (current.name === 'new') {
 stopWatching();
-view.innerHTML = newGameView();
-bindNewGame();
+const games = partHere(current, 'games', () => Promise.resolve({ THRESHOLDS, TOTAL_POINTS, CONTRACTS, POIGNEES, CHELEMS, contractMultiplier, scoreDeal, isCompleteDeal, recapText, zip, escapeXml, buildDocx, toLatin1, buildPdf, newGameView, gameView, bindNewGame, bindGame }), '#/games');
+if (games) {
+view.innerHTML = games.newGameView();
+games.bindNewGame();
+}
 } else if (current.name === 'set') {
 stopWatching();
 view.innerHTML = loadingHtml(t('shareSet.loading'));
@@ -25985,32 +26129,22 @@ watchGame(game.id);
 if (state.editingRoundId && !game.rounds.some((round) => round.id === state.editingRoundId)) {
 state.editingRoundId = null;
 }
-view.innerHTML = gameView(game);
-bindGame(game);
+const games = partHere(current, 'games', () => Promise.resolve({ THRESHOLDS, TOTAL_POINTS, CONTRACTS, POIGNEES, CHELEMS, contractMultiplier, scoreDeal, isCompleteDeal, recapText, zip, escapeXml, buildDocx, toLatin1, buildPdf, newGameView, gameView, bindNewGame, bindGame }), '#/games');
+if (games) {
+view.innerHTML = games.gameView(game);
+games.bindGame(game);
+}
 } else if (current.name === 'arcade') {
 stopWatching();
-const part = laterPart('arcade', () => Promise.resolve({ GLOUTON_MAZE, ARCADE_DIRS, GHOST_NAMES, EXTRA_LIFE, FRUITS, parseMaze, inTunnel, cellAt, canEnter, pelletsLeft, newGlouton, fruitOf, steerGlouton, speeds, angerOf, ghostTarget, stepGlouton, SNAKE_SIZE, snakeRate, starPoints, newSnake, steerSnake, stepSnake, togglePause, arcadeView, bindArcade }));
-if (!part.module) {
-view.innerHTML = `<div class="spread page-head">${backButtonHtml('#/games')}</div>${loadingHtml(t('later.loading'))}`;
-const id = current.id;
-part.coming.then(
-() => {
-if (route().name === 'arcade' && route().id === id) render();
-},
-() => {
-if (route().name !== 'arcade' || route().id !== id) return;
-flash(t('later.failed'), 'error');
-navigate('#/games');
-},
-);
-} else {
-const page = part.module.arcadeView(current.id);
+const arcade = partHere(current, 'arcade', () => Promise.resolve({ GLOUTON_MAZE, ARCADE_DIRS, GHOST_NAMES, EXTRA_LIFE, FRUITS, parseMaze, inTunnel, cellAt, canEnter, pelletsLeft, newGlouton, fruitOf, steerGlouton, speeds, angerOf, ghostTarget, stepGlouton, SNAKE_SIZE, snakeRate, starPoints, newSnake, steerSnake, stepSnake, togglePause, arcadeView, bindArcade }), '#/games');
+if (arcade) {
+const page = arcade.arcadeView(current.id);
 if (!page) {
 navigate('#/games');
 return;
 }
 view.innerHTML = page;
-part.module.bindArcade(current.id);
+arcade.bindArcade(current.id);
 }
 } else if (current.name === 'person') {
 stopWatching();
@@ -26243,114 +26377,6 @@ if (isValidSpend(stored)) return adoptSpend(stored);
 if (isValidBoard(stored)) return adoptBoard(stored);
 if (stored === null) return whenAbsent(id);
 return false;
-}
-function liveTopics(current) {
-const topics = [...groups().filter((group) => group.channel).map((group) => groupTopic(group.channel)),
-...linkOnlyPolls().map((poll) => docTopic(poll.id))];
-if (['game', 'list', 'spend', 'board', 'poll'].includes(current.name) && current.id) topics.push(docTopic(current.id));
-return [...new Set(topics)];
-}
-function linkOnlyPolls() {
-return state.polls.filter((poll) => poll.shared && poll.linkOnly && !poll.archivedAt);
-}
-const askedChannel = new Set();
-function listenLive(current) {
-if (!state.live) return;
-state.live.watch(liveTopics(current));
-for (const group of groups().filter((held) => !held.channel && !askedChannel.has(held.id))) {
-askedChannel.add(group.id);
-void refreshGroup(group).then((learnt) => learnt && state.live.watch(liveTopics(route())));
-}
-}
-function liveQuiet(topic) {
-return Boolean(state.live?.quiet(topic));
-}
-function liveCoversGroups() {
-return Boolean(state.live)
-&& groups().every((group) => group.channel && state.live.covers(groupTopic(group.channel)))
-&& linkOnlyPolls().every((poll) => state.live.covers(docTopic(poll.id)));
-}
-const hearing = new Map();
-async function heard(topic) {
-if (hearing.has(topic)) {
-hearing.set(topic, true);
-return;
-}
-hearing.set(topic, false);
-try {
-let changed = false;
-const group = groups().find((held) => held.channel && groupTopic(held.channel) === topic);
-if (group) {
-changed = (await catchUpWith(group)) > 0;
-if (showsGate()) changed = (await refreshGate()) || changed;
-} else if (topic.startsWith('doc-')) {
-changed = await pullAny(topic.slice('doc-'.length));
-}
-if (changed && !isBusy()) render();
-} catch {
-} finally {
-const again = hearing.get(topic);
-hearing.delete(topic);
-if (again) void heard(topic);
-}
-}
-function tellTheNotifier() {
-const { put, ask } = state.remote;
-state.remote.put = async (document_, key = null, owner = null) => {
-const answer = await put(document_, key, owner);
-if (key) void tell(document_, key);
-return answer;
-};
-state.remote.ask = async (...args) => {
-const answer = await ask(...args);
-if (answer?.status === 'waiting') tellKnock(answer.ticket);
-return answer;
-};
-}
-function startLive() {
-state.live = createLive({ url: liveUrl(remoteConfig()), key: remoteConfig()?.key, onChange: (topic) => void heard(topic) });
-if (!state.live) return;
-document.addEventListener('visibilitychange', () => {
-if (document.visibilityState === 'visible') state.live.wake();
-});
-}
-function watchList(id) {
-stopWatching();
-if (!state.remote) return;
-state.poll = setInterval(async () => {
-if (isBusy() || isHidden() || liveQuiet(docTopic(id))) return;
-if (await pullList(id)) render();
-}, 5000);
-}
-function watchGame(id) {
-stopWatching();
-if (!state.remote) return;
-state.poll = setInterval(async () => {
-if (isBusy() || isHidden()) return; 
-if (liveQuiet(docTopic(id))) return;
-if (await pullGame(id)) render();
-}, 5000);
-}
-function stopWatching() {
-if (state.poll) clearInterval(state.poll);
-state.poll = null;
-state.pollWatched = null;
-}
-function signature(games) {
-return games
-.map((game) => `${game.id}:${game.updatedAt}`)
-.sort()
-.join('|');
-}
-function isHidden() {
-return document.visibilityState === 'hidden';
-}
-function isBusy() {
-if (document.querySelector('dialog[open]')) return true;
-const active = document.activeElement;
-return Boolean(
-active && active.closest?.('#view') && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName),
-);
 }
 function adoptOlderGames() {
 if (!state.remote) return;

@@ -9,12 +9,14 @@
  * new arrival with it. The next visit starts from this one.
  */
 
-import { documentHref, documentTitle, escapeHtml, everything, state } from './app.js';
+import { state } from './app.js';
+import { documentHref, documentTitle, escapeHtml, everything } from './format.js';
 import { getLanguage, t } from './i18n.js';
 import { descendantsOf, inGroup } from './dashboard.js';
 import { NEWS_FIRST_LOOK, newsKey, newsOf, seenWith } from './news.js';
 import { savePrefs } from './storage.js';
-import { kindLabel, myNameFor } from './view-groups.js';
+import { myNameFor } from './view-groups.js';
+import { kindLabel } from './view-chain.js';
 import { money } from './view-spends.js';
 
 /** How many documents are listed before the rest folds away. */

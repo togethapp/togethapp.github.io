@@ -8,7 +8,8 @@
  * an account's expenses, the cards of a board.
  */
 
-import { escapeHtml, view } from './app.js';
+import { view } from './app.js';
+import { escapeHtml } from './format.js';
 import { t } from './i18n.js';
 
 /** How far a row slides to uncover its button, in pixels. */

@@ -7,7 +7,8 @@
  * a game is opened (later.js), so a first visit does not wait for them.
  */
 
-import { escapeHtml, state } from './app.js';
+import { state } from './app.js';
+import { escapeHtml } from './format.js';
 import { ARCADE_GAMES, ARCADE_MODES, arcadeMode } from './arcade-games.js';
 import { savePrefs } from './storage.js';
 import { groupFilter, groups, myNameIn } from './view-groups.js';

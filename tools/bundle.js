@@ -16,8 +16,9 @@
  *                                    request instead of one per module
  *   dist/lang-fr.js, dist/lang-en.js the words of one language each: only the
  *                                    one in use is fetched (src/i18n.js)
- *   dist/holo.js, dist/arcade.js     the 3D view and the arcade's games,
- *                                    fetched once opened (src/later.js)
+ *   dist/holo.js, dist/arcade.js,    the 3D view, the arcade's games and the
+ *   dist/games.js                    score sheets, fetched once opened
+ *                                    (src/later.js)
  *
  * Output is deterministic — same sources in, same bytes out — so a test can
  * check that the committed files are not stale. Run it with `npm run bundle`.
@@ -34,7 +35,7 @@ const root = resolve(import.meta.dirname, '..');
  * for app.js and the screens split out of it (view-*.js), which call each
  * other, and only from inside functions, run once everything is loaded.
  */
-const MODULES = ['lang-fr.js', 'lang-en.js', 'i18n.js', 'later.js', 'arcade-games.js', 'games.js', 'model.js', 'scoring.js', 'helpers.js', 'tarot.js', 'qr.js', 'stamp.js', 'people.js', 'reacts.js', 'lists.js', 'polls.js', 'spends.js', 'ideas.js', 'stats.js', 'dashboard.js', 'search.js', 'holo.js', 'sky.js', 'flows.js', 'news.js', 'ics.js', 'recap.js', 'export-docx.js', 'export-pdf.js', 'storage.js', 'config.js', 'lock.js', 'remote.js', 'move.js', 'prefill.js', 'cloud.js', 'live.js', 'notify.js', 'swipe.js', 'view-polls.js', 'view-lists.js', 'view-spends.js', 'view-ideas.js', 'view-games.js', 'view-groups.js', 'view-flows.js', 'view-news.js', 'view-account.js', 'view-install.js', 'view-holo.js', 'view-look.js', 'view-home.js', 'view-join.js', 'view-people.js', 'view-notify.js', 'view-search.js', 'view-reacts.js', 'view-arcade.js', 'arcade.js', 'view-arcade-play.js', 'app.js'];
+const MODULES = ['lang-fr.js', 'lang-en.js', 'i18n.js', 'later.js', 'arcade-games.js', 'games.js', 'model.js', 'scoring.js', 'helpers.js', 'tarot.js', 'qr.js', 'stamp.js', 'people.js', 'reacts.js', 'lists.js', 'polls.js', 'spends.js', 'ideas.js', 'stats.js', 'dashboard.js', 'search.js', 'holo.js', 'sky.js', 'flows.js', 'news.js', 'ics.js', 'recap.js', 'export-docx.js', 'export-pdf.js', 'storage.js', 'config.js', 'lock.js', 'remote.js', 'move.js', 'prefill.js', 'cloud.js', 'live.js', 'notify.js', 'swipe.js', 'routes.js', 'format.js', 'view-bits.js', 'view-share.js', 'view-polls.js', 'view-lists.js', 'view-spends.js', 'view-ideas.js', 'view-games.js', 'view-groups.js', 'view-chain.js', 'view-knock.js', 'view-lots.js', 'view-flows.js', 'view-news.js', 'view-account.js', 'view-install.js', 'view-holo.js', 'view-look.js', 'view-home.js', 'view-join.js', 'view-people.js', 'view-notify.js', 'view-search.js', 'view-reacts.js', 'view-arcade.js', 'arcade.js', 'view-arcade-play.js', 'watch.js', 'app.js'];
 
 /**
  * The parts fetched only once needed (src/later.js), each a file of its own in
@@ -47,6 +48,7 @@ const MODULES = ['lang-fr.js', 'lang-en.js', 'i18n.js', 'later.js', 'arcade-game
 const PARTS = {
   holo: ['holo.js', 'view-holo.js'],
   arcade: ['arcade.js', 'view-arcade-play.js'],
+  games: ['tarot.js', 'recap.js', 'export-docx.js', 'export-pdf.js', 'view-games.js'],
 };
 
 /**

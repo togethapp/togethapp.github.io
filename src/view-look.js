@@ -13,7 +13,8 @@
  * Calls back into app.js only from inside functions.
  */
 
-import { escapeHtml, render, state, switchLanguage } from './app.js';
+import { render, state, switchLanguage } from './app.js';
+import { escapeHtml } from './format.js';
 import { savePrefs } from './storage.js';
 import { skyMoonLine, skyMoonMask, skyMoonPhase, skySeason } from './sky.js';
 import { getLanguage, t } from './i18n.js';

@@ -6,16 +6,17 @@
  * functions, so the two may import each other.
  */
 
+import { flash, render, state, view } from './app.js';
+import { isBusy, isHidden, liveQuiet, stopWatching } from './watch.js';
 import {
-  askForText, escapeHtml, flash, flashHtml, formatDate, groupChipsHtml, isBusy, isHidden, kindsHtml,
-  liveQuiet, navigate, render, state, stopWatching, view,
-  attachedHtml, chainButtonsHtml,
-  backButtonHtml, hintHtml, newButtonHtml,
-} from './app.js';
+  askForText, flashHtml, groupChipsHtml, kindsHtml, attachedHtml, chainButtonsHtml, backButtonHtml, hintHtml, newButtonHtml,
+} from './view-bits.js';
+import { escapeHtml, formatDate } from './format.js';
+import { navigate } from './routes.js';
 import { docTopic } from './live.js';
 import { actionsHtml, eventLinkHtml, eventTagHtml, keptElsewhere, pushFailed, shareBarHtml, whenAbsent } from './view-polls.js';
 import { archivedHtml } from './view-lists.js';
-import { ask, makeDialog } from './view-games.js';
+import { ask, makeDialog } from './view-share.js';
 import {
   askGroup, bindData, hiddenByGroupHtml, inGroupHtml, keyFor, landing, organiserSecret, resetGroupChoice,
   shownDocs, willBeInHtml,

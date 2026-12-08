@@ -8,12 +8,13 @@
  * Calls back into app.js and the other views only from inside functions.
  */
 
-import { askForText, escapeHtml, everything } from './app.js';
+import { askForText } from './view-bits.js';
+import { escapeHtml, everything } from './format.js';
 import { t } from './i18n.js';
 import {
   REACTIONS, WORDS_MOST, addWords, myReaction, react, reactionsTo, removeWords, talkTotals, wordsOn,
 } from './reacts.js';
-import { makeDialog } from './view-games.js';
+import { makeDialog } from './view-share.js';
 import { askWhoIn, myName, myNameFor, rosterFor, setMyName } from './view-groups.js';
 import { replaceBoard } from './view-ideas.js';
 import { replacePoll } from './view-polls.js';

@@ -9,15 +9,16 @@
  * Calls back into app.js and the other views only from inside functions.
  */
 
+import { flash, render, state } from './app.js';
+import { askForText, chainLabelShort } from './view-bits.js';
 import {
-  askForText, chainLabel, chainLabelShort, chainOf, documentHref, documentTitle, escapeHtml, everything, flash, formatDayLong, navigate,
-  render, state, whenText,
-} from './app.js';
+  chainLabel, chainOf, documentHref, documentTitle, escapeHtml, everything, formatDayLong, whenText,
+} from './format.js';
+import { navigate } from './routes.js';
 import { persistPoll, replacePoll, signed, signedEvent, choiceLabel } from './view-polls.js';
-import { makeDialog } from './view-games.js';
-import {
-  deleteDocument, myNameFor, openAttachDialog, openRelateDialog, organise, replaceAny, shownDocs, isOrganiser,
-} from './view-groups.js';
+import { makeDialog } from './view-share.js';
+import { deleteDocument, myNameFor, organise, shownDocs, isOrganiser } from './view-groups.js';
+import { openAttachDialog, openRelateDialog, replaceAny } from './view-chain.js';
 import { t } from './i18n.js';
 import { readAmount, priceIn, withoutPrice } from './spends.js';
 import { money, typedAmount, splitEditorHtml, bindSplitEditor } from './view-spends.js';

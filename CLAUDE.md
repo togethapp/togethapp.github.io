@@ -35,7 +35,9 @@ renvoie les anciens liens et emporte les données du téléphone (`src/move.js`)
 facultative : Supabase (supabase.com), appelée uniquement par des fonctions
 RPC `security definer` ; la table n'est jamais exposée.
 
-- `src/app.js` : routeur, rendu, relèves ; `src/view-*.js` : un écran chacun
+- `src/app.js` : rendu, démarrage ; `routes.js` (adresses, `navigate`),
+  `format.js`, `view-bits.js` (morceaux communs), `view-share.js` (`ask`,
+  dialogues, export), `watch.js` (relèves) ; `src/view-*.js` : un écran chacun
   (accueil, entrée dans un groupe, personnes, sondages, listes, comptes, idées,
   parties, groupes, recherche), qui rappellent
   `app.js` depuis leurs fonctions seulement ; textes dans `src/lang-fr.js` et
@@ -44,7 +46,8 @@ RPC `security definer` ; la table n'est jamais exposée.
   `lists.js`, `spends.js`, `ideas.js`, `search.js`, `reacts.js`, `news.js` (« Quoi de neuf »), `model.js` (parties), `arcade.js` (jeux joués dans l'app, `#/arcade/<id>`) : la logique pure, testée.
 - `tools/bundle.js` construit `dist/*.html` (fichier unique), l'app en ligne
   (`dist/app.js`, une langue par fichier `dist/lang-*.js`, et `dist/holo.js`,
-  `dist/arcade.js` chargés à l'ouverture via `src/later.js`, liste `PARTS`) et
+  `dist/arcade.js`, `dist/games.js` (feuilles de score) chargés à l'ouverture
+  via `src/later.js`, liste `PARTS` ; une partie ne s'importe que par `import()`) et
   les deux fonctions (`supabase/functions/agenda/index.ts`, `…/notifier/index.ts`),
   et tamponne `sw.js`/`index.html`. `index.html` charge `dist/`, pas `src/` :
   rebâtir pour voir un changement. Liste explicite `MODULES` : un nouveau

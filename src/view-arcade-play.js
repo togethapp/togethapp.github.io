@@ -9,7 +9,9 @@
  * says something — and waits, paused, when its page is left or hidden.
  */
 
-import { backButtonHtml, escapeHtml, state } from './app.js';
+import { state } from './app.js';
+import { backButtonHtml } from './view-bits.js';
+import { escapeHtml } from './format.js';
 import { ARCADE_MODES, arcadeMode } from './arcade-games.js';
 import {
   GLOUTON_MAZE, SNAKE_SIZE, newGlouton, newSnake, steerGlouton, steerSnake, stepGlouton, stepSnake, togglePause,

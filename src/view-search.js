@@ -7,10 +7,10 @@
  * Calls back into app.js and the other views only from inside functions.
  */
 
-import {
-  backButtonHtml, documentHref, documentTitle, escapeHtml, everything, flashHtml, groupChipsHtml, navigate, render,
-  rewriteHere,
-} from './app.js';
+import { render } from './app.js';
+import { backButtonHtml, flashHtml, groupChipsHtml } from './view-bits.js';
+import { documentHref, documentTitle, escapeHtml, everything } from './format.js';
+import { navigate, rewriteHere } from './routes.js';
 import { isEventDoc, kindOf } from './dashboard.js';
 import { t } from './i18n.js';
 import { searchDocuments } from './search.js';

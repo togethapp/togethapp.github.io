@@ -3,59 +3,60 @@
 import { getPreset } from './games.js';
 import { isValidGame, mergeGames } from './model.js';
 import { gameStatus } from './scoring.js';
-import { eventName } from './ics.js';
 import { isValidList } from './lists.js';
-import { isEvent, isValidPoll, seeksDay } from './polls.js';
+import { isValidPoll } from './polls.js';
 import { CURRENCIES, isValidSpend } from './spends.js';
 import { isValidBoard } from './ideas.js';
-import {
-  allDocuments, ancestorsOf, attachTargets, childrenOf, groupCounts, isEventDoc, isLive, kindOf, parentId,
-} from './dashboard.js';
+import { isLive } from './dashboard.js';
 import { loadBoards, loadGames, loadLists, loadPolls, loadPrefs, loadSpends, saveGames, savePrefs } from './storage.js';
 import { connectStore } from './cloud.js';
-import { backTokenFrom, createRemote, joinFrom } from './remote.js';
-import { readCode } from './lock.js';
+import { createRemote } from './remote.js';
 import { remoteConfig } from './config.js';
 import { detectLanguage, getLanguage, loadLanguage, setLanguage, t } from './i18n.js';
 import {
-  adoptPoll, adoptSpend, bindNewPoll, bindPoll, eventTagHtml, getPoll, getSpend, newPollView, pollCardHtml,
-  pollsView, pollTitle, pollView, pullPoll, pullSpend, watchPoll, watchSpend, whenAbsent,
+  adoptPoll, adoptSpend, bindNewPoll, bindPoll, getPoll, getSpend, newPollView, pollsView, pollView, pullPoll, pullSpend, watchPoll, watchSpend, whenAbsent,
 } from './view-polls.js';
 import {
-  adoptList, archivedHtml, bindList, bindNewList, getGame, getList, listCardHtml, listsView, listTitle, listView,
-  newListView, pullList,
+  adoptList, archivedHtml, bindList, bindNewList, getGame, getList, listsView, listView, newListView, pullList,
 } from './view-lists.js';
 import {
-  agendaView, bindNewEvent, bindNewSpend, bindSpend, eventCardHtml, newEventView, newSpendView, spendCardHtml,
-  spendsView, spendTitle, spendView,
+  agendaView, bindNewEvent, bindNewSpend, bindSpend, newEventView, newSpendView, spendsView, spendView,
 } from './view-spends.js';
 import {
-  adoptBoard, bindBoard, bindNewBoard, boardCardHtml, boardTitle, boardView, getBoard, ideasView, newBoardView,
-  pullBoard, watchBoard,
+  adoptBoard, bindBoard, bindNewBoard, boardView, getBoard, ideasView, newBoardView, pullBoard, watchBoard,
 } from './view-ideas.js';
-import { ask, bindGame, bindNewGame, gameView, makeDialog, newGameView } from './view-games.js';
+import { ask, makeDialog } from './view-share.js';
 import {
-  bindDocSwipes, bindEventChips, bindHome, catchUpAll, catchUpQuietly, catchUpWith, checkAllPendings, copyToGroup,
-  groupFilter, groups, groupsByName, hiddenByGroupHtml, myName, offerMeInForms, openAttachDialog, openGatherDialog,
-  openRelateDialog, openSet, OUTSIDE_GROUPS, outsideGroups, pendingFor, pendings, putInGroup, refreshGate,
-  refreshGroup, setGroupFilter, shownDocs, verifyGroups,
+  bindDocSwipes, bindEventChips, bindHome, copyToGroup, groups, hiddenByGroupHtml, myName, offerMeInForms, putInGroup, setGroupFilter, shownDocs, verifyGroups,
 } from './view-groups.js';
+import { openSet } from './view-lots.js';
+import { catchUpAll, catchUpQuietly, checkAllPendings, pendingFor, pendings, refreshGate } from './view-knock.js';
+import { openAttachDialog, openGatherDialog, openRelateDialog } from './view-chain.js';
 import { bindFlows } from './view-flows.js';
 import { endNewsVisit } from './view-news.js';
 import { bindAccount, privacyView, syncAccount } from './view-account.js';
 import { bindInstall, startInstall } from './view-install.js';
-import { applyLook, bindLook, lookIsDark, refreshSky } from './view-look.js';
+import { applyLook, bindLook, refreshSky } from './view-look.js';
 import { bindPullToRefresh, commitPendingDelete, swipeable } from './swipe.js';
 import { prefillOf, withoutPrefill } from './prefill.js';
-import { createLive, docTopic, groupTopic, liveUrl } from './live.js';
-import { bindNotify, syncPush, tell, tellKnock } from './view-notify.js';
-import { bindGroup, bindHoloPlace, bindOverview, groupsView, groupView, openCreateMenu, overviewView, settingsView } from './view-home.js';
+import { bindNotify, syncPush } from './view-notify.js';
+import {
+  bindGroup, bindHoloPlace, bindOverview, groupsView, groupView, openCreateMenu, overviewView, settingsView,
+} from './view-home.js';
 import { backView, bindBack, bindJoin, joinView, showsGate, watchGate, watchPending } from './view-join.js';
 import { personView, renameEverywhere, statsView } from './view-people.js';
 import { bindSearch, searchView } from './view-search.js';
 import { arcadeHtml, bindArcadeRanking } from './view-arcade.js';
 import { laterPart } from './later.js';
 import { moveInto, takeMove } from './move.js';
+import { route, routeOf, pollHome, navigate, hereHash, followTrail, backTarget } from './routes.js';
+import { escapeHtml, presetLabel, gameTitle, everything } from './format.js';
+import {
+  flashHtml, newButtonHtml, faceColour, hintHtml, backButtonHtml, groupChipsHtml, gameCardHtml, kindsHtml, loadingHtml,
+} from './view-bits.js';
+import {
+  listenLive, tellTheNotifier, startLive, watchList, watchGame, stopWatching, signature, isBusy,
+} from './watch.js';
 
 export const view = document.getElementById('view');
 
@@ -174,136 +175,6 @@ export const state = {
   deal: null,
 };
 
-/* ------------------------------------------------------------- utilities --- */
-
-export function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (char) =>
-    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]),
-  );
-}
-
-/** Read a score input: '' means "not filled in" (null), otherwise a number. */
-export function parseScore(raw) {
-  const value = String(raw ?? '').trim().replace(',', '.');
-  if (value === '') return null;
-  const number = Number(value);
-  return Number.isNaN(number) ? NaN : number;
-}
-
-export function parseIntOrNull(raw) {
-  const value = String(raw ?? '').trim();
-  if (value === '') return null;
-  const number = Number(value);
-  return Number.isFinite(number) ? Math.trunc(number) : null;
-}
-
-export function presetLabel(preset) {
-  return preset.labelKey ? t(preset.labelKey) : preset.name;
-}
-
-export function gameTitle(game) {
-  if (game.name) return game.name;
-  const preset = getPreset(game.presetId);
-  return preset ? presetLabel(preset) : t('new.customLabel');
-}
-
-/** The title of a game or of a list, whichever this is. */
-export function documentTitle(document_) {
-  if (isValidList(document_)) return listTitle(document_);
-  if (isValidPoll(document_)) return pollTitle(document_);
-  if (isValidBoard(document_)) return boardTitle(document_);
-  if (isValidSpend(document_)) return spendTitle(document_);
-  return gameTitle(document_);
-}
-
-/** Where a document's page is, whatever its kind. */
-export function documentHref(document_) {
-  const page = { list: 'list', poll: 'poll', spend: 'spend', board: 'idea', game: 'game' }[kindOf(document_)] || 'game';
-  return `#/${page}/${document_.id}`;
-}
-
-/** Every document this device holds, of every kind. */
-export function everything() {
-  return allDocuments(state);
-}
-
-/** What a document hangs from, up to its event: the farthest first. */
-export function chainOf(document_) {
-  return ancestorsOf(document_, everything());
-}
-
-/** A link in the chain, as it reads: an event says its day. */
-export function chainLabel(document_) {
-  const title = isEventDoc(document_) ? eventName(document_) || pollTitle(document_) : documentTitle(document_);
-  return isEventDoc(document_) && document_.date ? t('event.named', { name: title, day: formatDay(document_.date) }) : title;
-}
-
-/**
- * A day written `AAAA-MM-JJ`, shown the way the reader's language shows days.
- * Built field by field rather than handed to Date(), which reads that form as
- * UTC midnight and so shows the day before, west of Greenwich.
- */
-export function formatDay(day) {
-  const [year, month, date] = String(day || '').split('-').map(Number);
-  if (!year || !month || !date) return String(day || '');
-  try {
-    return new Date(year, month - 1, date).toLocaleDateString(getLanguage(), {
-      day: 'numeric',
-      month: 'short',
-    });
-  } catch {
-    return String(day);
-  }
-}
-
-/**
- * When an event is: its day — or its first and last, when it runs over
- * several — and its hour. `long` adds the weekday, as an agenda wants it.
- */
-export function whenText(poll, { long = false } = {}) {
-  const show = long ? formatDayLong : formatDay;
-  const days = poll.until && poll.until > poll.date
-    ? t('events.range', { from: show(poll.date), to: show(poll.until) })
-    : show(poll.date);
-  return [days, poll.at].filter(Boolean).join(' · ');
-}
-
-/**
- * A day in an agenda: the weekday matters as much as the number, since "jeudi"
- * is how anyone actually holds a date in their head.
- */
-export function formatDayLong(day) {
-  const [year, month, date] = String(day || '').split('-').map(Number);
-  if (!year || !month || !date) return String(day || '');
-  try {
-    return new Date(year, month - 1, date).toLocaleDateString(getLanguage(), {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-    });
-  } catch {
-    return formatDay(day);
-  }
-}
-
-export function formatDate(timestamp) {
-  try {
-    return new Date(timestamp).toLocaleDateString(getLanguage(), {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
-  } catch {
-    return '';
-  }
-}
-
-/** The app's own address, with no game attached to it. */
-export function appLink() {
-  const { origin, pathname, search } = location;
-  return `${origin}${pathname}${search}`;
-}
-
 export function flash(message, kind = 'info') {
   state.flash = { message, kind, shownAt: null };
 }
@@ -351,477 +222,6 @@ async function welcomeMove(arrival) {
     return;
   }
   location.reload();
-}
-
-/**
- * How long a message stays on screen once it has been read.
- *
- * Long enough to survive what follows it: something is answered, the app asks
- * the database what the answer changed, and redraws when it knows. A message
- * consumed by the first of those two redraws would flash and vanish. Going
- * somewhere else, on the other hand, ends it — a line about a group accepted is
- * nothing to a screen of games.
- */
-const FLASH_KEPT = 4000;
-
-/* ------------------------------------------------------------- persisting --- */
-
-/* ----------------------------------------------------------------- router --- */
-
-/** The pages of Réglages, in the order its list shows them: #/settings/<part>. */
-export const SETTINGS_PARTS = ['profile', 'account', 'look', 'notify', 'lang', 'data'];
-
-export function route() {
-  return routeOf(location.hash);
-}
-
-/** What an address opens, without going there. */
-function routeOf(address) {
-  // A form may come filled in: `#/lists/new?titre=…`. See prefill.js.
-  const hash = withoutPrefill(address).replace(/^#\/?/, '');
-  const [name, param] = hash.split('/');
-  if (name === 'games') return { name: 'home' };
-  // An invitation link carries both the six digits and the group's name, so
-  // the person who receives it has nothing to read out and nothing to type.
-  // A return link: a person's own token, which hands this browser a key.
-  if (name === 'back' && param) return { name: 'back', token: backTokenFrom(address) };
-  if (name === 'join' && param) {
-    const invitation = joinFrom(address);
-    if (invitation) return { name: 'join', code: invitation.code, group: invitation.name };
-    // Half a link is still half a link: whichever of the two survived is kept,
-    // and the page asks for the other rather than for both.
-    return { name: 'join', code: readCode(param), group: groupSegment(hash) };
-  }
-  // Someone's own page, reached from the overview. Both spellings open it: the
-  // app speaks two languages, and a link once sent is a link for ever.
-  if ((name === 'person' || name === 'personne') && param) {
-    return { name: 'person', who: personFrom(param) };
-  }
-  // One group, everything in it: #/group/<id>, from the overview.
-  if (name === 'group' && param) return { name: 'group', id: decodeSegment(param) };
-  if (name === 'groups') return { name: 'groups' };
-  // Réglages is a short list; each line opens its own page: #/settings/look.
-  if (name === 'settings' || name === 'reglages') {
-    return SETTINGS_PARTS.includes(param) ? { name: 'settings', part: param } : { name: 'settings' };
-  }
-  if (name === 'privacy' || name === 'confidentialite') return { name: 'privacy' };
-  // What the words find, the words in the address: #/search/<words>.
-  if (name === 'search' || name === 'recherche') return { name: 'search', words: param ? decodeSegment(param) : '' };
-  if (name === 'new') return { name: 'new' };
-  if (name === 'stats') return { name: 'stats' };
-  if (name === 'game' && param) return { name: 'game', id: param };
-  // A game played in the app itself: #/arcade/<id>. See view-arcade.js.
-  if (name === 'arcade' && param) return { name: 'arcade', id: param };
-  if (name === 'set' && param) return { name: 'set', id: param };
-  if (name === 'lists' && param === 'new') return { name: 'new-list' };
-  if (name === 'lists') return { name: 'lists' };
-  if (name === 'list' && param) return { name: 'list', id: param };
-  if (name === 'spends' && param === 'new') return { name: 'new-spend' };
-  if (name === 'spends') return { name: 'spends' };
-  if (name === 'agenda' && param === 'new') return { name: 'new-event' };
-  if (name === 'agenda') return { name: 'agenda' };
-  if (name === 'spend' && param) return { name: 'spend', id: param };
-  if (name === 'ideas' && param === 'new') return { name: 'new-board' };
-  if (name === 'ideas') return { name: 'ideas' };
-  if (name === 'idea' && param) return { name: 'board', id: param };
-  if (name === 'polls' && param === 'new') return { name: 'new-poll' };
-  if (name === 'polls') return { name: 'polls' };
-  // A shared link opens the poll alone: `#/poll/<id>/solo`. See pollView().
-  if (name === 'poll' && param) return { name: 'poll', id: param, solo: hash.split('/')[2] === 'solo' };
-  return { name: 'overview' };
-}
-
-/**
- * Where a poll is listed, so its page goes back there: the agenda for a day
- * that is settled or still being looked for, the home page's polls otherwise.
- */
-export function pollHome(poll) {
-  return isEvent(poll) || poll.date || (!poll.closedAt && seeksDay(poll)) ? '#/agenda' : '#/polls';
-}
-
-/** A segment of the address, decoded if it can be. */
-function decodeSegment(segment) {
-  try {
-    return decodeURIComponent(segment);
-  } catch {
-    return segment;
-  }
-}
-
-/** The name written in `#/person/<name>`, decoded if it can be. */
-function personFrom(segment) {
-  try {
-    return decodeURIComponent(segment).trim();
-  } catch {
-    return String(segment).trim();
-  }
-}
-
-/** The group's name as written in `#/join/<code>/<name>`, decoded if it can be. */
-function groupSegment(hash) {
-  const segment = hash.split('/')[2] || '';
-  try {
-    return decodeURIComponent(segment).trim();
-  } catch {
-    return segment.trim();
-  }
-}
-
-export function navigate(hash) {
-  if (location.hash === hash) render();
-  else location.hash = hash;
-}
-
-/**
- * Change the address of the screen on show without going anywhere — the
- * words being searched for —, so that coming back to it finds them.
- */
-export function rewriteHere(hash) {
-  const before = hereHash();
-  history.replaceState(null, '', `${location.pathname}${location.search}${hash}`);
-  state.trail = state.trail.map((one) => (one === before ? hash : one));
-}
-
-/** The address of the screen on show, spelled one way. */
-function hereHash() {
-  return location.hash && location.hash !== '#' ? location.hash : '#/';
-}
-
-/**
- * Note the screen just reached. Reaching the one before is going back: it is
- * taken off, so "Back" never bounces between two screens. Any other screen goes
- * on top, and leaves the place it had lower down.
- */
-function followTrail() {
-  const here = hereHash();
-  const trail = state.trail;
-  if (trail[trail.length - 1] === here) return;
-  if (trail[trail.length - 2] === here) state.trail = trail.slice(0, -1);
-  else state.trail = [...trail.filter((hash) => hash !== here), here].slice(-50);
-}
-
-/**
- * Where "Back" goes: the screen one came from — the group's page for a list
- * opened there, the person's for a poll opened from it — and the usual place
- * when there is none (a link just opened). A form already filled in is not
- * somewhere to go back to.
- */
-function backTarget(fallback) {
-  const here = hereHash();
-  for (let index = state.trail.length - 1; index >= 0; index -= 1) {
-    const hash = state.trail[index];
-    if (hash === here || /^#\/(lists|polls|spends|agenda|ideas)\/new$|^#\/new$/.test(hash)) continue;
-    return hash;
-  }
-  return fallback;
-}
-
-/* ------------------------------------------------------------------ views --- */
-
-/**
- * Say something to a screen reader without moving it: the page itself is not
- * read out at each redraw (others' changes arrive every few seconds), so a
- * message goes through this one place, which stays on the page.
- */
-export function announce(message) {
-  const out = document.getElementById('announce');
-  if (!out) return;
-  out.textContent = '';
-  // Emptied, then filled a beat later: the same message twice is read twice.
-  setTimeout(() => { out.textContent = message; }, 60);
-}
-
-export function flashHtml() {
-  if (!state.flash) return '';
-  const { message, kind, shownAt } = state.flash;
-  // Shown for the first time: the clock starts here rather than when the message
-  // was raised, so one that had to wait — for a screen where someone was typing,
-  // say — is still read rather than silently dropped.
-  if (!shownAt) {
-    state.flash = { ...state.flash, shownAt: Date.now() };
-    state.flashFresh = kind === 'error';
-    announce(message);
-  } else if (Date.now() - shownAt > FLASH_KEPT) {
-    state.flash = null;
-    return '';
-  }
-  return `<p class="banner ${kind === 'error' ? 'banner--warn' : ''}">${escapeHtml(message)}</p>`;
-}
-
-/**
- * « + New … » at the head of a tab. The "+" in the bar below makes anything
- * from anywhere, so on a tab that already holds something this one steps
- * back — small and soft — and it is lit, full width, only on an empty tab,
- * where it is the one thing to do.
- */
-export function newButtonHtml(target, label, quiet) {
-  return `<button type="button" class="button ${quiet ? 'button--small button--new' : 'button--primary button--block'}" data-goto="${escapeHtml(target)}">
-      + ${escapeHtml(label)}
-    </button>`;
-}
-
-/** The colours a person's initial may take: the eight one may choose, in their night shades. */
-const FACE_COLOURS = ['red', 'orange', 'amber', 'green', 'cyan', 'blue', 'violet', 'pink'];
-
-/**
- * A person's colour, from their name: Alice is the same colour on every card
- * and every device, without anything to store or to agree on.
- */
-function faceColour(name) {
-  let hash = 0;
-  for (const char of name.trim().toLowerCase()) hash = (hash * 31 + char.codePointAt(0)) % 1000003;
-  return FACE_COLOURS[hash % FACE_COLOURS.length];
-}
-
-/**
- * The people on a card: their initials in colour, a few overlapping, then
- * their names — a card reads as who it is with before it is read at all.
- * The initials are drawn by the style (data-initial), so the card's words
- * stay the names and nothing else.
- */
-export function peopleHtml(names) {
-  const named = names.map((name) => String(name || '').trim()).filter(Boolean);
-  if (!named.length) return '';
-  const shown = named.slice(0, 4);
-  const faces = shown
-    .map((name) => `<i class="face" style="--face: var(--night-${faceColour(name)})" data-initial="${escapeHtml(Array.from(name)[0].toUpperCase())}"></i>`)
-    .join('');
-  const more = named.length > shown.length ? `<i class="face face--more" data-initial="+${named.length - shown.length}"></i>` : '';
-  return `
-    <span class="game-card__meta people">
-      <span class="faces" aria-hidden="true">${faces}${more}</span>
-      <span>${escapeHtml(named.join(' · '))}</span>
-    </span>`;
-}
-
-/**
- * Light drawings for the words of help, one per kind of thing, in the same
- * hand as the tab bar's icons: lines of the colour, nothing filled but the
- * pips of a die.
- */
-const HINT_ART = {
-  lists: '<rect x="14" y="10" width="36" height="46" rx="6"/><path d="M21 23l3 3 6-6M21 35l3 3 6-6M34 24h9M34 36h9M21 47h22"/>',
-  polls: '<rect x="10" y="14" width="44" height="40" rx="6"/><path d="M10 25h44M22 9v9M42 9v9M24 39l6 6 11-12"/>',
-  games: '<g transform="rotate(-8 32 32)"><rect x="14" y="14" width="36" height="36" rx="8"/>'
-    + '<g class="hint__fill"><circle cx="24" cy="24" r="2.6"/><circle cx="40" cy="24" r="2.6"/><circle cx="32" cy="32" r="2.6"/>'
-    + '<circle cx="24" cy="40" r="2.6"/><circle cx="40" cy="40" r="2.6"/></g></g>',
-  spends: '<path d="M18 8h28v48l-4.7-3.5-4.6 3.5-4.7-3.5-4.7 3.5-4.6-3.5L18 56z"/><path d="M25 20h14M25 29h14M25 38h8"/>',
-  ideas: '<path d="M24 40c-4-3.2-7-7.6-7-13a15 15 0 0 1 30 0c0 5.4-3 9.8-7 13v5H24z"/>'
-    + '<path d="M25 51h14M28 56h8M32 4v3M9 27H6M58 27h-3M15 11l2 2M49 11l-2 2"/>',
-  agenda: '<rect x="10" y="14" width="44" height="40" rx="6"/><path d="M10 25h44M22 9v9M42 9v9"/>'
-    + '<path d="M32 31l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
-};
-
-/**
- * The kind of a thing at a glance, before its name on a Home card: the help's
- * drawing, small, in a colour of its own per kind (styles.css, `.kind-mark`),
- * so that a list, a poll, an account and a game no longer look alike. The kind
- * is read from where the card goes; anything else gets no mark.
- */
-const KIND_OF_ROUTE = { list: 'lists', poll: 'polls', spend: 'spends', game: 'games', board: 'ideas' };
-
-export function kindMarkHtml(goto) {
-  const kind = KIND_OF_ROUTE[(/^#\/([a-z]+)\//.exec(goto || '') || [])[1]];
-  if (!kind) return '';
-  return `<svg class="kind-mark kind-mark--${kind}" viewBox="0 0 64 64" aria-hidden="true">${HINT_ART[kind]}</svg>`;
-}
-
-/**
- * A word of help where a page would otherwise be a dark field: an empty tab,
- * a tab with only one or two things on it, an account with a first expense.
- * What the page is for, or what to do next, beside a light drawing; the call
- * sites drop it once the page has enough on it to say so by itself.
- */
-export function hintHtml(art, text) {
-  return `
-    <div class="hint">
-      <svg class="hint__art" viewBox="0 0 64 64" aria-hidden="true">${HINT_ART[art] || HINT_ART.lists}</svg>
-      <p class="hint__text">${escapeHtml(text)}</p>
-    </div>`;
-}
-
-/**
- * The way back, before a page's title: an arrow where phones put it, as big
- * as a finger, named « Retour » for whoever cannot see it. It goes back to the
- * screen one came from (data-back, see backTarget()), or to `target` when
- * there is none — a link just opened.
- */
-export function backButtonHtml(target) {
-  const label = escapeHtml(t('action.back'));
-  return `<button type="button" class="back-button" data-goto="${escapeHtml(target)}" data-back aria-label="${label}" title="${label}">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
-  </button>`;
-}
-
-/**
- * The group pastilles, shown above the lists, the polls and the games.
- *
- * From two groups on: with one, there is nothing to choose between, and a row
- * of buttons that can only say "everything" is noise. The line under them is
- * the same count the overview shows, for whatever is on screen.
- */
-export function groupChipsHtml() {
-  const held = groupsByName();
-  const everything = [...state.lists, ...state.polls, ...state.games, ...state.spends, ...state.boards];
-  const outside = everything.some(outsideGroups);
-  // With one group and nothing outside it, there is nothing to choose between.
-  if (!held.length || (held.length < 2 && !outside)) return '';
-  const active = groupFilter();
-  const counted = active === OUTSIDE_GROUPS
-    ? groupCounts({
-        lists: shownDocs(state.lists), polls: shownDocs(state.polls),
-        games: shownDocs(state.games), spends: shownDocs(state.spends), boards: shownDocs(state.boards),
-      })
-    : groupCounts(state, active);
-  const chip = (id, label) => `
-    <button type="button" class="chip ${active === id ? 'chip--on' : ''}"
-            data-group-filter="${escapeHtml(id)}" aria-pressed="${active === id ? 'true' : 'false'}">
-      ${escapeHtml(label)}
-    </button>`;
-  return `
-    <div class="row" role="group" aria-label="${escapeHtml(t('filter.by'))}">
-      ${chip('', t('filter.all'))}
-      ${held.map((group) => chip(group.id, group.name)).join('')}
-      ${outside || active === OUTSIDE_GROUPS ? chip(OUTSIDE_GROUPS, t('filter.others')) : ''}
-    </div>
-    <p class="muted small">${escapeHtml(countsText(counted))}</p>`;
-}
-
-/**
- * What is going on, kind by kind, in the order of the tabs — leaving out the
- * kinds with nothing: « 1 liste · 2 parties », not five numbers, three of
- * them nought.
- */
-export function countsText(counts) {
-  const said = ['lists', 'polls', 'games', 'spends', 'boards']
-    .filter((kind) => counts[kind])
-    .map((kind) => t(`count.${kind}`, { count: counts[kind] }));
-  return said.length ? said.join(' · ') : t('count.none');
-}
-
-export function gameCardHtml(game) {
-  const status = gameStatus(game);
-  const names = status.finished
-    ? status.winners.map((row) => row.name)
-    : status.leaders.map((row) => row.name);
-  let line = '';
-  if (game.rounds.length && names.length) {
-    const key = status.finished
-      ? names.length > 1 ? 'home.winners' : 'home.winner'
-      : 'home.leader';
-    line = t(key, { name: names.join(', ') });
-  }
-  return `
-    <button type="button" class="game-card" data-goto="#/game/${escapeHtml(game.id)}">
-      <span class="game-card__title">
-        ${escapeHtml(gameTitle(game))}
-        <span class="pill ${status.finished ? 'pill--done' : ''}">
-          ${status.finished ? escapeHtml(t('game.finished')) : escapeHtml(t('home.rounds', { count: game.rounds.length }))}
-        </span>
-      </span>
-      ${peopleHtml(game.players.map((p) => p.name))}
-      <span class="game-card__meta">${escapeHtml(formatDate(game.updatedAt))}${line ? ` — ${escapeHtml(line)}` : ''}</span>
-      ${eventTagHtml(game)}
-    </button>`;
-}
-
-/** « · Pour Raclette › Courses » after a line about something attached. */
-export function forEventText(document_) {
-  const chain = document_ ? chainOf(document_) : [];
-  return chain.length ? ` · ${t('event.tagUndated', { name: chain.map(chainLabelShort).join(' › ') })}` : '';
-}
-/** A document's card, whatever its kind. */
-export function documentCardHtml(document_) {
-  const kind = kindOf(document_);
-  if (kind === 'list') return listCardHtml(document_);
-  if (kind === 'poll') return isEventDoc(document_) ? eventCardHtml(document_) : pollCardHtml(document_);
-  if (kind === 'spend') return spendCardHtml(document_);
-  if (kind === 'board') return boardCardHtml(document_);
-  return gameCardHtml(document_);
-}
-/**
- * On a document's page, what is attached to it — a poll under a list, a board
- * under that poll — and the way to bring more. An event has its own section,
- * which holds its whole chain.
- */
-export function attachedHtml(document_) {
-  const children = childrenOf(document_, everything()).filter(isLive);
-  if (!children.length) return '';
-  return `
-    <section class="section">
-      <div class="section__head"><h2>${escapeHtml(t('chain.here'))}</h2></div>
-      <div class="game-list">${children.map(documentCardHtml).join('')}</div>
-    </section>`;
-}
-/** The buttons of « Plus d'actions » for the chain and the links: attach, detach, link. */
-export function chainButtonsHtml(document_) {
-  // An event goes under another event only, as one of its activities; one
-  // with activities of its own stays on top.
-  const all = everything();
-  const attach = isEventDoc(document_) && !attachTargets(document_, all).length && !parentId(document_)
-    ? ''
-    : `<button type="button" class="button button--small button--ghost" data-attach-doc="${escapeHtml(document_.id)}">${escapeHtml(t(isEventDoc(document_) ? 'activity.attach' : 'chain.attach'))}</button>`;
-  return `${attach}<button type="button" class="button button--small button--ghost" data-relate-doc="${escapeHtml(document_.id)}">${escapeHtml(t('relate.button'))}</button>`;
-}
-/** A link in the chain, in a line of text: its title alone. */
-export function chainLabelShort(document_) {
-  return isEventDoc(document_) ? eventName(document_) || pollTitle(document_) : documentTitle(document_);
-}
-/**
- * Which kind of thing Home shows: everything at once, or one kind in full.
- *
- * The kinds used to be tabs of their own; they are one row of the home page
- * now, so the tab bar can answer other questions — when, with whom — and each
- * kind keeps its own address, so a link once sent still opens it.
- */
-export function kindsHtml(active) {
-  const kind = (id, goto, label) => `
-    <button type="button" class="segmented__option" data-goto="${goto}"
-            aria-current="${active === id ? 'true' : 'false'}">${escapeHtml(label)}</button>`;
-  return `
-    <nav class="segmented segmented--kinds" aria-label="${escapeHtml(t('home.kinds'))}">
-      ${kind('overview', '#/', t('tab.all'))}
-      ${kind('lists', '#/lists', t('tab.lists'))}
-      ${kind('polls', '#/polls', t('tab.polls'))}
-      ${kind('games', '#/games', t('tab.games'))}
-      ${kind('spends', '#/spends', t('tab.spends'))}
-      ${kind('ideas', '#/ideas', t('tab.ideas'))}
-    </nav>`;
-}
-/**
- * Ask for one line of text, the same way the app asks anything else: a dialog
- * that removes itself, Escape answering null.
- */
-export function askForText({ title, hint, value = '', confirmLabel, maxLength = 40 }) {
-  return new Promise((resolve) => {
-    const dialog = makeDialog('dialog dialog--ask');
-    dialog.innerHTML = `
-      <div class="stack">
-        <h2>${escapeHtml(title)}</h2>
-        <p class="muted small">${escapeHtml(hint)}</p>
-        <input type="text" id="asked-text" value="${escapeHtml(value)}" maxlength="${Number(maxLength) || 40}" />
-        <div class="row">
-          <button type="button" class="button button--primary" id="asked-ok">${escapeHtml(confirmLabel)}</button>
-          <button type="button" class="button" id="asked-cancel">${escapeHtml(t('action.cancel'))}</button>
-        </div>
-      </div>`;
-
-    let answered = false;
-    const done = (answer) => {
-      if (answered) return;
-      answered = true;
-      resolve(answer);
-      dialog.close();
-    };
-    dialog.addEventListener('close', () => done(null));
-    dialog.querySelector('#asked-cancel').addEventListener('click', () => done(null));
-    dialog.querySelector('#asked-ok').addEventListener('click', () => done(dialog.querySelector('#asked-text').value));
-    dialog.querySelector('#asked-text').addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') done(dialog.querySelector('#asked-text').value);
-    });
-    dialog.showModal();
-    dialog.querySelector('#asked-text').select();
-  });
 }
 
 function homeView() {
@@ -1097,13 +497,6 @@ function paintProfile() {
   else button.removeAttribute('aria-current');
 }
 
-/** A disc with a person's initial, on their colour (styles.css, .face). */
-export function faceHtml(name, extra = '') {
-  const clean = String(name || '').trim();
-  if (!clean) return '';
-  return `<i class="face ${extra}" style="--face: var(--night-${faceColour(clean)})" data-initial="${escapeHtml(Array.from(clean)[0].toUpperCase())}" aria-hidden="true"></i>`;
-}
-
 /**
  * What a reader of the screen is told the page is: one heading at the top of
  * each screen — a tab has none on show, it gets a hidden one with the name of
@@ -1136,17 +529,28 @@ function focusPage() {
 }
 
 /**
- * While something is fetched from the database: the shape of a page to come,
- * and a sentence that says what is coming — read out by a screen reader.
+ * A screen kept in a part of its own (later.js: the arcade's games, the score
+ * sheets), fetched the first time it is opened: its module once here. Until
+ * then null, with the page's shape drawn meanwhile, and the screen drawn again
+ * once it comes — if it is still the one asked for; `fallback` is opened if it
+ * cannot come (offline on a first visit).
  */
-export function loadingHtml(text) {
-  return `
-    <div class="loading" role="status">
-      <span class="loading__bar loading__bar--title" aria-hidden="true"></span>
-      <span class="loading__bar" aria-hidden="true"></span>
-      <span class="loading__bar loading__bar--short" aria-hidden="true"></span>
-      <p class="muted small">${escapeHtml(text)}</p>
-    </div>`;
+function partHere(current, name, load, fallback) {
+  const part = laterPart(name, load);
+  if (part.module) return part.module;
+  view.innerHTML = `<div class="spread page-head">${backButtonHtml(fallback)}</div>${loadingHtml(t('later.loading'))}`;
+  const stillAsked = () => route().name === current.name && route().id === current.id;
+  part.coming.then(
+    () => {
+      if (stillAsked()) render();
+    },
+    () => {
+      if (!stillAsked()) return;
+      flash(t('later.failed'), 'error');
+      navigate(fallback);
+    },
+  );
+  return null;
 }
 
 /** A document asked for that this device does not hold: say so, then show its kind. */
@@ -1307,8 +711,11 @@ function draw() {
     view.innerHTML = statsView();
   } else if (current.name === 'new') {
     stopWatching();
-    view.innerHTML = newGameView();
-    bindNewGame();
+    const games = partHere(current, 'games', () => import('./view-games.js'), '#/games');
+    if (games) {
+      view.innerHTML = games.newGameView();
+      games.bindNewGame();
+    }
   } else if (current.name === 'set') {
     stopWatching();
     view.innerHTML = loadingHtml(t('shareSet.loading'));
@@ -1345,34 +752,22 @@ function draw() {
     if (state.editingRoundId && !game.rounds.some((round) => round.id === state.editingRoundId)) {
       state.editingRoundId = null;
     }
-    view.innerHTML = gameView(game);
-    bindGame(game);
+    const games = partHere(current, 'games', () => import('./view-games.js'), '#/games');
+    if (games) {
+      view.innerHTML = games.gameView(game);
+      games.bindGame(game);
+    }
   } else if (current.name === 'arcade') {
     stopWatching();
-    // The games are a part of their own, fetched the first time one is
-    // opened (later.js): the page's shape meanwhile, then the game.
-    const part = laterPart('arcade', () => import('./view-arcade-play.js'));
-    if (!part.module) {
-      view.innerHTML = `<div class="spread page-head">${backButtonHtml('#/games')}</div>${loadingHtml(t('later.loading'))}`;
-      const id = current.id;
-      part.coming.then(
-        () => {
-          if (route().name === 'arcade' && route().id === id) render();
-        },
-        () => {
-          if (route().name !== 'arcade' || route().id !== id) return;
-          flash(t('later.failed'), 'error');
-          navigate('#/games');
-        },
-      );
-    } else {
-      const page = part.module.arcadeView(current.id);
+    const arcade = partHere(current, 'arcade', () => import('./view-arcade-play.js'), '#/games');
+    if (arcade) {
+      const page = arcade.arcadeView(current.id);
       if (!page) {
         navigate('#/games');
         return;
       }
       view.innerHTML = page;
-      part.module.bindArcade(current.id);
+      arcade.bindArcade(current.id);
     }
   } else if (current.name === 'person') {
     stopWatching();
@@ -1678,167 +1073,6 @@ export async function pullAny(id) {
   if (isValidBoard(stored)) return adoptBoard(stored);
   if (stored === null) return whenAbsent(id);
   return false;
-}
-
-/* ------------------------------------------------------------------- live --- */
-
-/**
- * The channels worth hearing now: every group this device is in, and the
- * document on screen — a visitor's poll included, which belongs to no group of
- * theirs.
- */
-function liveTopics(current) {
-  const topics = [...groups().filter((group) => group.channel).map((group) => groupTopic(group.channel)),
-    ...linkOnlyPolls().map((poll) => docTopic(poll.id))];
-  if (['game', 'list', 'spend', 'board', 'poll'].includes(current.name) && current.id) topics.push(docTopic(current.id));
-  return [...new Set(topics)];
-}
-
-/**
- * The link-only polls held here: listed for no group, so no group's channel
- * speaks of them — each is heard on its own, as the catch-up asks for each.
- */
-function linkOnlyPolls() {
-  return state.polls.filter((poll) => poll.shared && poll.linkOnly && !poll.archivedAt);
-}
-
-/** Groups asked for their channel this session, so a database without one is asked once. */
-const askedChannel = new Set();
-
-function listenLive(current) {
-  if (!state.live) return;
-  state.live.watch(liveTopics(current));
-  for (const group of groups().filter((held) => !held.channel && !askedChannel.has(held.id))) {
-    askedChannel.add(group.id);
-    void refreshGroup(group).then((learnt) => learnt && state.live.watch(liveTopics(route())));
-  }
-}
-
-/**
- * True when the app need not ask the database itself this time: the channel is
- * heard, and was asked less than a minute ago. The watchers keep their clock;
- * they only skip their turn.
- */
-export function liveQuiet(topic) {
-  return Boolean(state.live?.quiet(topic));
-}
-
-/** Whether everything the catch-up asks for would be heard as it happens. */
-export function liveCoversGroups() {
-  return Boolean(state.live)
-    && groups().every((group) => group.channel && state.live.covers(groupTopic(group.channel)))
-    && linkOnlyPolls().every((poll) => state.live.covers(docTopic(poll.id)));
-}
-
-/** Announcements arriving in a burst — a list ticked line after line — cost one fetch at a time. */
-const hearing = new Map();
-
-async function heard(topic) {
-  if (hearing.has(topic)) {
-    hearing.set(topic, true);
-    return;
-  }
-  hearing.set(topic, false);
-  try {
-    let changed = false;
-    const group = groups().find((held) => held.channel && groupTopic(held.channel) === topic);
-    if (group) {
-      changed = (await catchUpWith(group)) > 0;
-      if (showsGate()) changed = (await refreshGate()) || changed;
-    } else if (topic.startsWith('doc-')) {
-      changed = await pullAny(topic.slice('doc-'.length));
-    }
-    if (changed && !isBusy()) render();
-  } catch {
-    // Out of reach for now: the watchers ask again on their own.
-  } finally {
-    const again = hearing.get(topic);
-    hearing.delete(topic);
-    if (again) void heard(topic);
-  }
-}
-
-/**
- * Every write with a group key may be news for the group, and every knock is
- * news for its door-keepers: the notifier is told after the database has
- * taken it (view-notify.js). Wrapped here once, rather than at each of the
- * many places that write.
- */
-function tellTheNotifier() {
-  const { put, ask } = state.remote;
-  state.remote.put = async (document_, key = null, owner = null) => {
-    const answer = await put(document_, key, owner);
-    if (key) void tell(document_, key);
-    return answer;
-  };
-  state.remote.ask = async (...args) => {
-    const answer = await ask(...args);
-    if (answer?.status === 'waiting') tellKnock(answer.ticket);
-    return answer;
-  };
-}
-
-function startLive() {
-  state.live = createLive({ url: liveUrl(remoteConfig()), key: remoteConfig()?.key, onChange: (topic) => void heard(topic) });
-  if (!state.live) return;
-  // A phone closes the socket of an app left in the background: open it again
-  // on coming back, rather than after the next wait.
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') state.live.wake();
-  });
-}
-
-/** While a shared list is on screen, watch for what the others are ticking. */
-function watchList(id) {
-  stopWatching();
-  if (!state.remote) return;
-  state.poll = setInterval(async () => {
-    if (isBusy() || isHidden() || liveQuiet(docTopic(id))) return;
-    if (await pullList(id)) render();
-  }, 5000);
-}
-
-/** While a game is on screen, watch for rounds someone else has entered. */
-function watchGame(id) {
-  stopWatching();
-  if (!state.remote) return;
-  state.poll = setInterval(async () => {
-    if (isBusy() || isHidden()) return; // never redraw under someone's fingers
-    if (liveQuiet(docTopic(id))) return;
-    if (await pullGame(id)) render();
-  }, 5000);
-}
-
-export function stopWatching() {
-  if (state.poll) clearInterval(state.poll);
-  state.poll = null;
-  // The same timer serves lists and games: forget whose it was.
-  state.pollWatched = null;
-}
-
-/** A list's identity for comparison: which games, and how recently each changed. */
-export function signature(games) {
-  return games
-    .map((game) => `${game.id}:${game.updatedAt}`)
-    .sort()
-    .join('|');
-}
-
-/**
- * The app is in the background: nobody is looking, so the watchers ask the
- * base nothing until it comes back (a document is caught up at once then).
- */
-export function isHidden() {
-  return document.visibilityState === 'hidden';
-}
-
-/** Someone is typing, or a dialog is open: a bad moment to redraw the view. */
-export function isBusy() {
-  if (document.querySelector('dialog[open]')) return true;
-  const active = document.activeElement;
-  return Boolean(
-    active && active.closest?.('#view') && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName),
-  );
 }
 
 /**

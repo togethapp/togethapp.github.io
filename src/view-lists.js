@@ -5,18 +5,18 @@
  * so the two may import each other.
  */
 
+import { flash, render, state, view, adoptGame, writtenNames, markTouched } from './app.js';
 import {
-  askForText, escapeHtml, flash, flashHtml, formatDate, formatDay, groupChipsHtml, kindsHtml, navigate, render,
-  state, view,
-  attachedHtml, chainButtonsHtml, adoptGame,
-  backButtonHtml, hintHtml, writtenNames, markTouched, newButtonHtml, peopleHtml, everything,
-} from './app.js';
+  askForText, flashHtml, groupChipsHtml, kindsHtml, attachedHtml, chainButtonsHtml, backButtonHtml, hintHtml, newButtonHtml, peopleHtml,
+} from './view-bits.js';
+import { escapeHtml, formatDate, formatDay, everything } from './format.js';
+import { navigate } from './routes.js';
 import {
   actionsHtml, eventLinkHtml, eventTagHtml, keptElsewhere, openSignatureDialog, pushFailed, pushMerged, shareBarHtml, signed,
   signedByHtml,
   whenAbsent,
 } from './view-polls.js';
-import { ask, makeDialog, showCopyDialog } from './view-games.js';
+import { ask, makeDialog, showCopyDialog } from './view-share.js';
 import { sameName } from './stats.js';
 import {
   hiddenByGroupHtml, inGroupHtml, keyFor, landing, myName, organiserSecret, resetGroupChoice,
