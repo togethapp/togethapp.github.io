@@ -334,9 +334,7 @@ export function listView(list) {
 
     ${eventLinkHtml(list)}
 
-    ${inGroupHtml(list)}
-
-    ${state.remote ? shareBarHtml(`<button type="button" class="button button--primary" id="list-share">${escapeHtml(t('lists.share'))}</button>`) : ''}
+    ${shareBarHtml(state.remote ? `<button type="button" class="button button--primary" id="list-share">${escapeHtml(t('lists.share'))}</button>` : '', inGroupHtml(list))}
 
     <form id="add-line" class="card stack stack--tight">
       <label class="visually-hidden" for="new-line">${escapeHtml(t('lists.addLine'))}</label>

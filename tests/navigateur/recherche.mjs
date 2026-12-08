@@ -48,7 +48,7 @@ await page.click('#search-open');
 await page.waitForSelector('#search-words');
 check('la loupe ouvre la recherche, le champ prêt à taper',
   (await page.evaluate(() => location.hash)) === '#/search' && await page.evaluate(() => document.activeElement?.id === 'search-words'));
-check('sans mot, la page dit où elle cherche', /lignes des listes/.test(await page.locator('#search-results').textContent()));
+check('sans mot, la page dit où elle cherche', /sans tenir compte des accents/.test(await page.locator('#search-results').textContent()));
 
 /* ---- 2. taper ------------------------------------------------------------- */
 

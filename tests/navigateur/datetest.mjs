@@ -114,9 +114,9 @@ check('la carte de la liste compte le retard',
   (await page.locator('.game-card').first().textContent()).replace(/\s+/g, ' ').trim());
 
 await page.click('[data-tab="groups"]');
-await page.waitForSelector('.tiles');
+await page.waitForSelector('.group-link');
 check('le bloc du groupe aussi',
-  /1 en retard/.test(await page.locator('.card', { has: page.locator('.tiles') }).first().textContent()));
+  /1 en retard/.test(await page.locator('.card', { has: page.locator('.group-link') }).first().textContent()));
 
 await page.evaluate(() => { location.hash = '#/person/Alice'; });
 await page.waitForSelector('.who');
@@ -177,9 +177,11 @@ check('et la liste attend dans l’archive',
   (await page.locator('details.details').first().textContent()).replace(/\s+/g, ' ').trim().slice(0, 60));
 
 await page.click('[data-tab="groups"]');
-await page.waitForSelector('.tiles');
-const numbers = await page.locator('.card', { has: page.locator('.tiles') }).first().locator('.tile__value').allTextContents();
-check('ce qui est archivé ne compte plus nulle part', numbers.join(',') === '0,1,1,0,0', numbers.join(','));
+await page.waitForSelector('.group-link');
+// The group's board says what it holds in one line: the archived list is gone from it.
+const board = (await page.locator('.card', { has: page.locator('.group-link') }).first().textContent()).replace(/\s+/g, ' ');
+check('ce qui est archivé ne compte plus nulle part',
+  !/liste/.test(board) && /1 sondage/.test(board) && /1 partie/.test(board) && !/en retard/.test(board), board.trim());
 
 await openTab('lists');
 await page.click('details.details summary');

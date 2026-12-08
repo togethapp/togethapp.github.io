@@ -581,9 +581,7 @@ return `
 
     ${eventLinkHtml(game)}
 
-    ${inGroupHtml(game)}
-
-    ${state.remote ? shareBarHtml(`<button type="button" class="button button--primary" id="share">${escapeHtml(t('action.share'))}</button>`) : ''}
+    ${shareBarHtml(state.remote ? `<button type="button" class="button button--primary" id="share">${escapeHtml(t('action.share'))}</button>` : '', inGroupHtml(game))}
 
     ${winnerBanner}
 

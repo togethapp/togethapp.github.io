@@ -40,8 +40,12 @@ const polls = () => page.evaluate(() => JSON.parse(localStorage.getItem('marque-
 
 await page.goto(`${B}#/`);
 await page.waitForSelector('.app-bar');
-const first = page.locator('#view .section').first();
-check('la première section de l’Accueil : les événements', /Événements/.test(await first.locator('h2').textContent()));
+// « Ce qui vous attend » ouvre l'Accueil (décembre 2026), les événements suivent.
+await page.waitForSelector('#view .section h2');
+const heads = (await page.locator('#view .section h2').allTextContents()).map((h) => h.trim());
+const first = page.locator('#view .section', { has: page.locator('h2', { hasText: 'Événements' }) }).first();
+check('l’Accueil s’ouvre sur les événements, après ce qui vous attend',
+  heads.findIndex((h) => /Événements/.test(h)) <= 1, heads.join(' | '));
 check('le plus proche d’abord', /Raclette/.test(await first.locator('.game-card').first().textContent()));
 check('sa carte dit où en est ce qui s’y rattache', /Ce qu’on apporte : 0 sur 2/.test(await first.locator('.game-card').first().textContent()),
   await first.locator('.game-card').first().textContent());

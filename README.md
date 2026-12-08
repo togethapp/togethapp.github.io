@@ -502,6 +502,12 @@ poser la question.
 
 Avec plusieurs groupes, l'app ne mélange plus tout.
 
+- L'onglet **Groupes** : une carte par groupe — ce qu'il contient, « Ouvrir ›
+  » vers sa page, puis ce qu'on fait du groupe (inviter, tout récupérer, clé de
+  secours, agenda, quitter ; demandes et membres pour qui fait entrer) —, puis
+  « Rejoindre un groupe », puis « Comment ça marche », replié.
+- Sous le titre de chaque élément, une seule ligne : son groupe à gauche,
+  « Partager » à droite (`shareBarHtml(boutons, inGroupHtml(…))`, `.doc-bar`).
 - Les onglets sont **en bas de l'écran**, à portée du pouce, et y restent quand
   on fait défiler : Accueil et Agenda à gauche, Groupes et Réglages à droite.
   Ils répondent à une question — quoi, quand, avec qui — plutôt que de ranger
@@ -515,7 +521,8 @@ Avec plusieurs groupes, l'app ne mélange plus tout.
   frappent à la porte d'un groupe que vous ouvrez. Sans prénom (Réglages), l'Accueil le dit.
   Sur l'Accueil, chaque carte (« Ce qui vous attend », « En cours ») porte
   l'icône de sa sorte dans une couleur à elle : liste en vert, sondage en
-  bleu, compte en ambre, partie en violet (`kindMarkHtml`, `.kind-mark`). Pile au
+  bleu, compte en ambre, partie en violet (`kindMarkHtml`, `.kind-mark`) ; un
+  événement porte sa date en feuille de calendrier (« 13 DÉC. »). Pile au
   milieu, à cheval sur la barre, un **« + »** crée une liste, un sondage, un
   événement, une partie ou un compte, depuis n'importe quelle page ; il dit
   dans quel groupe la chose ira (modifiable sur le formulaire), celui de la
@@ -535,8 +542,8 @@ Avec plusieurs groupes, l'app ne mélange plus tout.
   qui a changé depuis votre dernier passage sur cette page — qui a répondu à
   un sondage, la date retenue, les lignes ajoutées et cochées (« coché : Pain,
   Lait »), les dépenses notées et par qui, les remboursements, les idées, les
-  manches jouées, les mots et les réactions —, une ligne par élément, qui
-  l'ouvre. Vos propres votes, mots et réactions n'y sont pas ; une coche ne
+  manches jouées, les mots et les réactions —, une ligne par élément (dans une
+  seule liste, comme les Réglages), qui l'ouvre. Vos propres votes, mots et réactions n'y sont pas ; une coche ne
   dit pas qui l'a faite, elle y est donc toujours. Une page jamais ouverte
   regarde les 7 derniers jours. Sur l'onglet **Groupes**, chaque groupe dit
   combien de nouveautés l'attendent (« 3 nouveautés »). Rien de nouveau n'est

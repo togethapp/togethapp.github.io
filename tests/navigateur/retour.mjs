@@ -50,11 +50,15 @@ check('retour d’une liste tout juste créée : pas le formulaire', true);
 await page.goto(`${B}#/groups`);
 await page.waitForSelector('.group-link');
 await page.click('.group-link');
+await page.waitForFunction(() => location.hash.startsWith('#/group/'));
+// The screen slides in after the address changes: wait for the group's own page.
+await page.waitForFunction(() => ![...document.querySelectorAll('#view .section h2')].some((h) => /Mes groupes/.test(h.textContent)), null, { timeout: 5000 }).catch(() => {});
 await page.waitForSelector('.section h2');
 check('la page du groupe nomme ses sections par type',
   (await page.locator('.section h2', { hasText: 'Listes' }).count()) === 1
   && (await page.locator('.section h2', { hasText: 'Sondages' }).count()) === 1
-  && (await page.locator('.section h2', { hasText: 'En cours' }).count()) === 0);
+  && (await page.locator('.section h2', { hasText: 'En cours' }).count()) === 0,
+  (await page.locator('.section h2').allTextContents()).join(' | '));
 await page.locator('.section', { hasText: 'Listes' }).locator('.game-card').first().click();
 await page.waitForSelector('.lines');
 check('la liste s’ouvre', (await hash()) === listHash);

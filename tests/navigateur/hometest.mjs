@@ -47,8 +47,8 @@ await details.locator('summary').click();
 const text = (await details.textContent()).replace(/\s+/g, ' ');
 
 check('elle dit de la poser d’abord', /posez-la d’abord/i.test(text), text.slice(0, 90));
-check('elle dit pourquoi : un stockage à part', /propre stockage/.test(text));
-check('elle dit qu’un lien ne s’y ouvre pas', /lien s’ouvre toujours dans le navigateur/.test(text));
+check('elle dit pourquoi : l’app posée est à part', /à part du navigateur/.test(text), text.slice(0, 200));
+check('elle dit quoi recopier dans l’app', /recopiez le nom et les six chiffres/.test(text), text.slice(0, 300));
 check('elle donne le nom du groupe et le code à recopier', /Mifa/.test(text) && /123456/.test(text), text.slice(-160));
 check('et la solution de repli, si le code a servi', /Clé de secours/.test(text));
 
@@ -84,7 +84,7 @@ check('une fois posée, on ne le lui répète pas',
 const empty = await device('posée et vide', { standalone: true });
 await empty.waitForSelector('#group-name');
 const emptyText = (await empty.locator('#view').textContent()).replace(/\s+/g, ' ');
-check('une app posée et vide dit quoi faire', /installation à part de Safari/.test(emptyText), emptyText.slice(0, 120));
+check('une app posée et vide dit quoi faire', /à part de Safari/.test(emptyText), emptyText.slice(0, 120));
 
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 

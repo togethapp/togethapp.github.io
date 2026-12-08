@@ -861,6 +861,7 @@
 'browser.copyTitle': 'This page\'s link',
 'browser.copyHint':
 'Paste it into Safari and join the group from there: that browser is the one that will keep your place, and the one an app is added to the home screen from.',
+'groups.how': 'How it works',
 'groups.title': 'My groups',
 'groups.manage': 'Join, invite, manage',
 'groups.hint': 'A circle of people close to you: family, friends. You invite, and an admin accepts.',

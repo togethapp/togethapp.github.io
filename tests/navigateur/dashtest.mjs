@@ -108,7 +108,7 @@ const copainsText = (await copainsBoard.textContent()).replace(/\s+/g, ' ');
 check('Copains : 1 liste, 1 partie en cours', copainsText.includes('1 liste · 1 partie ·'), copainsText);
 
 check('le groupe dont on tient la porte est signalé',
-  (await mifaBoard.locator('.pill').textContent()).includes('porte'),
+  (await mifaBoard.locator('.pill').textContent()).includes('admin'),
   await mifaBoard.locator('.pill').textContent());
 check('l’autre se dit simplement membre',
   (await copainsBoard.textContent()).includes('membre'));
