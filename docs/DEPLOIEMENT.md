@@ -2764,10 +2764,11 @@ Rejoins Mifa sur Together.
 Nom : Mifa
 Code : 556237
 
-1. Ouvre le lien : https://votre-compte.github.io/Code/#/join/556237/Mifa
-2. Installe l'app : iPhone (Safari) → Partager → « Sur l'écran d'accueil ».
-   Android (Chrome) → ⋮ → « Installer l'application ».
-3. Dans l'app : Groupes → Rejoindre un groupe → colle le nom et le code.
+1. Installe l'app d'abord : ouvre https://togethapp.github.io/#/join/556237/Mifa
+   iPhone, dans Safari → Partager → « Sur l'écran d'accueil ».
+   Android, dans Chrome → ⋮ → « Installer l'application ».
+2. Ouvre Together depuis l'écran d'accueil.
+3. Groupes → Rejoindre un groupe → recopie le nom et le code (ou colle ce message en entier).
 
 Valable 2 jours.
 ```
@@ -2790,9 +2791,10 @@ l'acceptation est vue de toute façon à la prochaine ouverture de l'app), reço
 **sa propre clé** et récupère d'un coup ce que le groupe partage. Refusé, il
 l'apprend, et n'a jamais rien ouvert.
 
-> **Il n'y a pas de notification.** Vous voyez qu'on a frappé en ouvrant l'app,
-> et la personne voit votre réponse en ouvrant la sienne. Dites-vous un mot de
-> vive voix, comme pour le code.
+> **Notifications.** Si vous avez activé les notifications (Réglages →
+> Notifications), vous recevez « Prénom demande à entrer » ; sinon, vous voyez
+> la demande en ouvrant l'app. La personne, elle, voit votre réponse en
+> rouvrant la sienne : dites-lui un mot si elle attend.
 
 Si le lien ne passe pas — un message qui l'abîme, quelqu'un au téléphone —
 **dites le nom du groupe et les six chiffres** affichés sous le lien : l'onglet

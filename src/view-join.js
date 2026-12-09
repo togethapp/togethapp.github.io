@@ -16,13 +16,14 @@ import { backLink } from './remote.js';
 import { offerAccount } from './view-account.js';
 import { ask, makeDialog, showCopyDialog } from './view-share.js';
 import {
-  bindInAppWarning, deviceLabel, knockAs, groups, inAppWarningHtml, myName, NAME_KEPT, onHomeScreen, rememberGroup, setMyName,
+  bindInAppWarning, deviceLabel, knockAs, groups, inAppWarningHtml, myName, NAME_KEPT, rememberGroup, setMyName,
 } from './view-groups.js';
 import {
   catchUpWith, checkPending, forgetPending, pendingFor, refreshGate, refreshGroup, rememberPending,
 } from './view-knock.js';
 import { bindInvitationPaste, waitingLine } from './view-home.js';
 import { installFirstHtml, installOfferHtml, phoneToInstall } from './view-install.js';
+import { notifyIsOn } from './view-notify.js';
 
 /* ------------------------------------------------------------- coming back --- */
 
@@ -178,9 +179,11 @@ export function joinView(invitation) {
     </div>
 
     ${inAppWarningHtml()}`;
-  // On an iPhone, in Safari: install first, and join from the app — a group
-  // joined here would not be in the app on the home screen.
-  if (!already && phoneToInstall() === 'ios' && !state.joinHere) return `${head}${installFirstHtml(invitation)}`;
+  // On a phone's browser: install first, and join from the app, as the
+  // invitation says — on an iPhone, a group joined here would not even be in
+  // the app on the home screen.
+  const phone = phoneToInstall();
+  if (!already && phone && !state.joinHere) return `${head}${installFirstHtml(invitation, phone)}`;
   return `
     ${head}
 
@@ -229,7 +232,8 @@ export function joinView(invitation) {
  * it is the line they need.
  */
 function toHomeScreenHtml(invitation) {
-  if (onHomeScreen()) return '';
+  // Only an iPhone keeps Safari and the installed app apart.
+  if (phoneToInstall() !== 'ios') return '';
   const name = String(invitation.group || '').trim();
   const code = String(invitation.code || '').trim();
   return `
@@ -302,6 +306,14 @@ export async function askInvitationShape() {
       <div class="stack">
         <h2>${escapeHtml(t('groups.inviteWhich'))}</h2>
         <p class="muted small">${escapeHtml(t('groups.inviteWhichHint'))}</p>
+        ${
+          // Knocks are told to the admins whose notifications are on: one
+          // whose are off would wait without knowing anyone is at the door.
+          state.remote && !notifyIsOn()
+            ? `<p class="small">${escapeHtml(t('groups.inviteNotify'))}</p>
+               <div class="row"><button type="button" class="button button--small button--ghost" id="invite-notify">${escapeHtml(t('notify.enable'))}</button></div>`
+            : ''
+        }
         <div class="stack stack--tight">
           <button type="button" class="button button--primary button--block" id="invite-open">
             ${escapeHtml(t('groups.inviteOpen'))}
@@ -324,6 +336,10 @@ export async function askInvitationShape() {
     };
     dialog.addEventListener('close', () => done(null));
     dialog.querySelector('#invite-cancel').addEventListener('click', () => done(null));
+    dialog.querySelector('#invite-notify')?.addEventListener('click', () => {
+      done(null);
+      navigate('#/settings/notify');
+    });
     dialog.querySelector('#invite-open').addEventListener('click', () => done({ minutes: INVITE_MINUTES, uses: 50 }));
     dialog.querySelector('#invite-one').addEventListener('click', () => done({ minutes: INVITE_MINUTES, uses: 1 }));
     dialog.showModal();

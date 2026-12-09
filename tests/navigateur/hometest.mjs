@@ -11,9 +11,13 @@ const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-ke
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 const errors = [];
 
+// Ce qui suit ne vaut que sur iPhone : Safari et l'app posée y gardent chacun leurs données.
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+
 async function device(label, { key = null, standalone = false } = {}) {
   const ctx = await browser.newContext({
     viewport: { width: 430, height: 950 }, locale: 'fr-FR', permissions: ['clipboard-read', 'clipboard-write'],
+    userAgent: IPHONE, hasTouch: true,
   });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${label}: ${e.message}`));
@@ -39,6 +43,8 @@ async function device(label, { key = null, standalone = false } = {}) {
 
 const guest = await device('invité');
 await guest.evaluate(() => { location.hash = '#/join/123456/Mifa'; });
+await guest.waitForSelector('.install-first');
+await guest.click('[data-join-here]');
 await guest.waitForSelector('#join-form');
 
 const details = guest.locator('details', { hasText: 'écran d’accueil' }).first();
@@ -72,7 +78,7 @@ const member = await device('membre', { key: 'la-cle-famille' });
 await member.waitForSelector('[data-show-key]');
 const overview = (await member.locator('#view').textContent()).replace(/\s+/g, ' ');
 check('on est prévenu avant de poser l’app', /s’ouvrira vide/.test(overview));
-check('avec la manœuvre : prendre sa clé', /Clé de secours/.test(overview) && /J’ai une clé de secours/.test(overview));
+check('avec la manœuvre : son compte, sinon sa clé', /connectez-vous-y/.test(overview) && /J’ai une clé de secours/.test(overview));
 
 const memberInstalled = await device('membre posé', { key: 'la-cle-famille', standalone: true });
 await memberInstalled.waitForSelector('[data-show-key]');

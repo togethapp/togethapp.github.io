@@ -22,7 +22,7 @@ import { isValidPoll } from './polls.js';
 import { isValidSpend } from './spends.js';
 import { isValidBoard } from './ideas.js';
 import { saveGames, saveLists, savePolls, saveSpends, saveBoards } from './storage.js';
-import { gameIdFrom, listIdFrom, pollIdFrom, setIdFrom, joinFrom, wasDeleted } from './remote.js';
+import { backTokenFrom, gameIdFrom, listIdFrom, pollIdFrom, setIdFrom, joinFrom, wasDeleted } from './remote.js';
 import { prefillLinkFrom } from './prefill.js';
 import { t } from './i18n.js';
 
@@ -396,6 +396,15 @@ export function openLinkDialog() {
     if (invitation) {
       close();
       navigate(`#/join/${invitation.code}/${encodeURIComponent(invitation.name)}`);
+      return;
+    }
+
+    // A return link, pasted: on an iPhone the installed app is never handed a
+    // link, so this is the only way it can use one.
+    const backToken = backTokenFrom(pasted);
+    if (backToken) {
+      close();
+      navigate(`#/back/${backToken}`);
       return;
     }
 

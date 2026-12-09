@@ -37,6 +37,11 @@ function support() {
   });
 }
 
+/** Whether this device gets notifications: asked, allowed, and able to. */
+export function notifyIsOn() {
+  return isOn();
+}
+
 function isOn() {
   return Boolean(state.prefs.push) && support() === 'ready' && Notification.permission === 'granted';
 }
