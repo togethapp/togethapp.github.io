@@ -45,8 +45,10 @@ check('ce qui les sépare, c’est le nombre de personnes',
 check('et les deux valent deux jours, dit une fois',
   /valent deux jours/.test(await gui.locator('dialog[open]').textContent()));
 check('et le choix dit que personne n’entre sans acceptation',
-  /accept/i.test(await gui.locator('.dialog--ask p').textContent()),
-  await gui.locator('.dialog--ask p').textContent());
+  /accept/i.test(await gui.locator('.dialog--ask p').first().textContent()),
+  await gui.locator('.dialog--ask p').first().textContent());
+check('notifications coupées : l’admin est prévenu qu’il ne saura rien des demandes',
+  /notifications sont coupées/.test(await gui.locator('dialog[open]').textContent()) && (await gui.locator('#invite-notify').count()) === 1);
 await gui.click('#invite-open');
 await gui.waitForSelector('#export-dialog[open]', { timeout: 15000 });
 const message = await gui.inputValue('#export-text');
@@ -174,9 +176,10 @@ const claireKey = await claire.evaluate(
   () => JSON.parse(localStorage.getItem('marque-points:prefs:v1')).groups[0].key,
 );
 check('un membre peut relire sa clé', (await claire.locator('[data-show-key]').count()) === 1);
-check('et l’app lui dit que chaque appareil a la sienne, et de la garder',
-  /clé de secours/.test(await claire.locator('#view').textContent())
-    && /Gardez votre clé/.test(await claire.locator('#view').textContent()));
+check('et l’app lui dit de se connecter, sinon de garder son lien ou sa clé',
+  /connectez-vous/.test(await claire.locator('#view').textContent())
+    && /gardez votre lien de retour/.test(await claire.locator('#view').textContent())
+    && /clé de secours/.test(await claire.locator('#view').textContent()));
 
 // Ce que sa clé dit d'elle-même : elle ne fait entrer personne.
 await claire.click('[data-show-key]');
@@ -268,6 +271,20 @@ await claire.waitForSelector('#export-dialog[open]', { timeout: 15000 });
 const backLink = (await claire.inputValue('#export-text')).match(/#\/back\/\S+/)?.[0] || '';
 await claire.click('#export-close');
 check('Claire se fait un lien de retour', Boolean(backLink), backLink);
+
+// Dans l'app posée sur iPhone, un lien ne s'ouvre jamais : il se colle.
+const pasted = await device('Claire, app posée');
+await pasted.click('.details summary:has-text("J’ai une clé de secours")');
+await pasted.fill('#group-key', `https://exemple.test/${backLink}`);
+await pasted.click('#group-paste');
+await pasted.waitForSelector('#back-go', { timeout: 15000 }).catch(() => {});
+check('le lien de retour se colle aussi là où va la clé', (await pasted.locator('#back-go').count()) === 1);
+await pasted.goto(PAGE + '#/settings/data');
+await pasted.click('#open-link');
+await pasted.fill('#link-text', `https://exemple.test/${backLink}`);
+await pasted.click('#link-open');
+await pasted.waitForSelector('#back-go', { timeout: 15000 }).catch(() => {});
+check('et dans « Ouvrir par un lien »', (await pasted.locator('#back-go').count()) === 1);
 
 await gui.reload();
 await gui.waitForSelector('[data-catch-up]', { timeout: 15000 });

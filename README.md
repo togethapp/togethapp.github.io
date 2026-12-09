@@ -771,14 +771,23 @@ séparés par un retour à la ligne (`%0A`), personnes par des virgules
 Sur iPhone, l'app posée sur l'écran d'accueil et Safari ne partagent rien, et
 Safari peut effacer un site non ouvert depuis des semaines.
 
-- **L'invitation, sur iPhone dans Safari**, mène d'abord à l'installation :
-  les gestes (Partager → Sur l'écran d'accueil), puis le nom et le code du
-  groupe à recopier dans l'app (un bouton les copie). **Entrer quand même
-  ici** reste possible, en petit. Dans l'app posée, ou sur ordinateur, on
-  entre directement.
-- **Sur Android**, l'app installée partage les données de Chrome : on entre
-  ici sans risque, et un vrai bouton **Installer l'app** paraît quand Chrome
-  le propose (`beforeinstallprompt`).
+- **L'invitation, dans le navigateur d'un téléphone** (iPhone comme Android),
+  mène d'abord à l'installation, comme le message envoyé : les gestes
+  (iPhone : Partager → Sur l'écran d'accueil ; Android : ⋮ → Installer
+  l'application, ou un vrai bouton **Installer l'app** quand Chrome le propose,
+  `beforeinstallprompt`), puis le nom et le code du groupe à recopier dans
+  l'app (un bouton les copie). **Rejoindre ici** reste possible, en petit
+  (« déconseillé » sur iPhone seulement : sur Android l'app installée partage
+  les données de Chrome). Dans l'app posée, ou sur ordinateur, on entre
+  directement.
+- **Navigateur intégré** (Messenger…) : ouvrir dans Safari ou Chrome, où la
+  page dira d'installer.
+- **Pour retrouver ses groupes**, l'app met en avant le compte ; à défaut, le
+  lien de retour ou la clé de secours, qui se collent tous deux sous « J'ai une
+  clé de secours » (le lien de retour aussi dans « Ouvrir par un lien ») : sur
+  iPhone, l'app posée ne reçoit jamais de lien.
+- **Les demandes pour entrer** sont notifiées aux admins qui ont activé les
+  notifications ; inviter depuis un appareil où elles sont coupées le signale.
 - **Sur l'Accueil**, un rappel pour qui est dans un groupe, dans le navigateur
   d'un téléphone, sans compte : se connecter, ou installer — **Plus tard** le
   fait taire un mois.

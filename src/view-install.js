@@ -7,8 +7,10 @@
  * installing — the steps, then the group's name and code to type in the app —
  * and joining in the browser is still there, below, not recommended.
  *
- * On Android, the installed app shares Chrome's data: joining here is safe,
- * and installing is one button when Chrome offers it.
+ * On Android, the installed app shares Chrome's data: joining here would be
+ * safe, but the invitation says the same thing on every phone — install, then
+ * join from the app — so the page does too. Installing is one button when
+ * Chrome offers it, the menu's steps otherwise.
  *
  * Wherever it runs, the app asks the browser to keep its data (a request
  * browsers grant or not, without asking anyone most of the time), and Home
@@ -85,17 +87,18 @@ function stepsHtml(kind) {
 }
 
 /**
- * The invitation page on an iPhone, in Safari: install, then join from the
- * app — with the group's name and code to type there.
+ * The invitation page on a phone's browser: install, then join from the app —
+ * with the group's name and code to type there. Joining here stays possible,
+ * below, discouraged on an iPhone, where Safari and the app keep apart.
  */
-export function installFirstHtml(invitation) {
+export function installFirstHtml(invitation, kind = 'ios') {
   const name = String(invitation.group || '').trim();
   const code = String(invitation.code || '').trim();
   return `
     <section class="card stack install-first" data-install-slot>
       <h2>${escapeHtml(t('install.firstTitle'))}</h2>
-      <p class="small">${escapeHtml(t('install.firstWhy'))}</p>
-      ${stepsHtml('ios')}
+      <p class="small">${escapeHtml(t(kind === 'ios' ? 'install.firstWhy' : 'install.firstWhyAndroid'))}</p>
+      ${stepsHtml(kind)}
       <p class="small">${escapeHtml(t('install.thenJoin'))}</p>
       ${
         name && code
@@ -107,7 +110,7 @@ export function installFirstHtml(invitation) {
       <p class="muted small">${escapeHtml(t('install.account'))}</p>
     </section>
     <div class="row">
-      <button type="button" class="button button--small button--ghost" data-join-here>${escapeHtml(t('install.joinHere'))}</button>
+      <button type="button" class="button button--small button--ghost" data-join-here>${escapeHtml(t(kind === 'ios' ? 'install.joinHere' : 'install.joinHereAndroid'))}</button>
     </div>`;
 }
 

@@ -18,7 +18,7 @@ import { agendaFor, eventName } from './ics.js';
 import { progress } from './lists.js';
 import { readCode, readInvite } from './lock.js';
 import { goers, isEvent, lastDay, seeksDay, tally } from './polls.js';
-import { joinLink } from './remote.js';
+import { backTokenFrom, joinLink } from './remote.js';
 import { gameStatus } from './scoring.js';
 import { balances, showAmount, spendCurrency, spendTotal } from './spends.js';
 import { sameName } from './stats.js';
@@ -40,7 +40,7 @@ import {
 } from './view-knock.js';
 import { laterPart } from './later.js';
 import { boardCardHtml } from './view-ideas.js';
-import { installReminderHtml } from './view-install.js';
+import { installReminderHtml, phoneToInstall } from './view-install.js';
 import { askInvitationShape, groupNamed, showCalendar, showMyLink, showsGate } from './view-join.js';
 import { notifyHtml, notifySummary } from './view-notify.js';
 import { listCardHtml, listTitle } from './view-lists.js';
@@ -404,7 +404,8 @@ function groupsHtml() {
     held.length ? t('groups.keepKey') : '',
     // Une app posée sur l'écran d'accueil part de zéro : le dire ici, avant
     // qu'on la pose, plutôt que de la laisser paraître cassée une fois posée.
-    held.length && !onHomeScreen() ? t('groups.beforeHomeScreen') : '',
+    // Only on an iPhone: on Android the installed app shares Chrome's data.
+    held.length && phoneToInstall() === 'ios' ? t('groups.beforeHomeScreen') : '',
   ].filter(Boolean);
   return `
     <section class="section">
@@ -1604,6 +1605,9 @@ export function bindOverview() {
     const line = view.querySelector('#group-state');
     const key = view.querySelector('#group-key').value.trim();
     if (!key) return;
+    // A return link pasted where a key goes: it brings this device back all the same.
+    const backToken = backTokenFrom(key);
+    if (backToken) return navigate(`#/back/${backToken}`);
 
     button.disabled = true;
     joining(line, t('groups.checking'));

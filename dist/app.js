@@ -5619,6 +5619,12 @@ close();
 navigate(`#/join/${invitation.code}/${encodeURIComponent(invitation.name)}`);
 return;
 }
+const backToken = backTokenFrom(pasted);
+if (backToken) {
+close();
+navigate(`#/back/${backToken}`);
+return;
+}
 const form = prefillLinkFrom(pasted);
 if (form) {
 close();
@@ -12351,14 +12357,14 @@ return `<ol class="steps small">
       <li>${escapeHtml(t('install.ios3'))}</li>
     </ol>`;
 }
-function installFirstHtml(invitation) {
+function installFirstHtml(invitation, kind = 'ios') {
 const name = String(invitation.group || '').trim();
 const code = String(invitation.code || '').trim();
 return `
     <section class="card stack install-first" data-install-slot>
       <h2>${escapeHtml(t('install.firstTitle'))}</h2>
-      <p class="small">${escapeHtml(t('install.firstWhy'))}</p>
-      ${stepsHtml('ios')}
+      <p class="small">${escapeHtml(t(kind === 'ios' ? 'install.firstWhy' : 'install.firstWhyAndroid'))}</p>
+      ${stepsHtml(kind)}
       <p class="small">${escapeHtml(t('install.thenJoin'))}</p>
       ${
 name && code
@@ -12370,7 +12376,7 @@ name && code
       <p class="muted small">${escapeHtml(t('install.account'))}</p>
     </section>
     <div class="row">
-      <button type="button" class="button button--small button--ghost" data-join-here>${escapeHtml(t('install.joinHere'))}</button>
+      <button type="button" class="button button--small button--ghost" data-join-here>${escapeHtml(t(kind === 'ios' ? 'install.joinHere' : 'install.joinHereAndroid'))}</button>
     </div>`;
 }
 function installOfferHtml() {
@@ -12877,7 +12883,7 @@ const held = groups();
 const how = [
 t('groups.hint'),
 held.length ? t('groups.keepKey') : '',
-held.length && !onHomeScreen() ? t('groups.beforeHomeScreen') : '',
+held.length && phoneToInstall() === 'ios' ? t('groups.beforeHomeScreen') : '',
 ].filter(Boolean);
 return `
     <section class="section">
@@ -13864,6 +13870,8 @@ const button = event.currentTarget;
 const line = view.querySelector('#group-state');
 const key = view.querySelector('#group-key').value.trim();
 if (!key) return;
+const backToken = backTokenFrom(key);
+if (backToken) return navigate(`#/back/${backToken}`);
 button.disabled = true;
 joining(line, t('groups.checking'));
 let group = null;
@@ -14282,7 +14290,8 @@ const head = `
     </div>
 
     ${inAppWarningHtml()}`;
-if (!already && phoneToInstall() === 'ios' && !state.joinHere) return `${head}${installFirstHtml(invitation)}`;
+const phone = phoneToInstall();
+if (!already && phone && !state.joinHere) return `${head}${installFirstHtml(invitation, phone)}`;
 return `
     ${head}
 
@@ -14316,7 +14325,7 @@ return `
     </form>`;
 }
 function toHomeScreenHtml(invitation) {
-if (onHomeScreen()) return '';
+if (phoneToInstall() !== 'ios') return '';
 const name = String(invitation.group || '').trim();
 const code = String(invitation.code || '').trim();
 return `
@@ -14368,6 +14377,12 @@ dialog.innerHTML = `
       <div class="stack">
         <h2>${escapeHtml(t('groups.inviteWhich'))}</h2>
         <p class="muted small">${escapeHtml(t('groups.inviteWhichHint'))}</p>
+        ${
+state.remote && !notifyIsOn()
+? `<p class="small">${escapeHtml(t('groups.inviteNotify'))}</p>
+               <div class="row"><button type="button" class="button button--small button--ghost" id="invite-notify">${escapeHtml(t('notify.enable'))}</button></div>`
+: ''
+}
         <div class="stack stack--tight">
           <button type="button" class="button button--primary button--block" id="invite-open">
             ${escapeHtml(t('groups.inviteOpen'))}
@@ -14389,6 +14404,10 @@ dialog.close();
 };
 dialog.addEventListener('close', () => done(null));
 dialog.querySelector('#invite-cancel').addEventListener('click', () => done(null));
+dialog.querySelector('#invite-notify')?.addEventListener('click', () => {
+done(null);
+navigate('#/settings/notify');
+});
 dialog.querySelector('#invite-open').addEventListener('click', () => done({ minutes: INVITE_MINUTES, uses: 50 }));
 dialog.querySelector('#invite-one').addEventListener('click', () => done({ minutes: INVITE_MINUTES, uses: 1 }));
 dialog.showModal();
@@ -14808,6 +14827,9 @@ permission: 'Notification' in window ? Notification.permission : 'default',
 phone: phoneToInstall(),
 standalone: onHomeScreen(),
 });
+}
+function notifyIsOn() {
+return isOn();
 }
 function isOn() {
 return Boolean(state.prefs.push) && support() === 'ready' && Notification.permission === 'granted';

@@ -67,8 +67,9 @@ check('dans l’app posée, on entre directement', (await pose.locator('.install
 
 const android = await device('Android', { ua: ANDROID });
 await android.evaluate(() => { location.hash = '#/join/123456/Mifa'; });
-await android.waitForSelector('#join-form');
-check('sur Android, on peut entrer ici (Chrome et l’app partagent leurs données)', (await android.locator('.install-first').count()) === 0);
+await android.waitForSelector('.install-first');
+check('sur Android aussi, l’invitation mène d’abord à l’installation', /D’abord, installez l’app/.test(await text(android, '#view')));
+check('avec les gestes de Chrome tant qu’il ne propose rien', /Installer l’application/.test(await text(android, '.install-first')));
 await android.evaluate(() => {
   const offer = new Event('beforeinstallprompt');
   offer.prompt = () => { window.__prompted = true; };
@@ -80,6 +81,9 @@ check('et Chrome propose d’installer : un vrai bouton', /Installer l’app/.te
 await android.click('[data-install-now]');
 await android.waitForFunction(() => window.__prompted === true);
 check('qui ouvre la proposition d’installation de Chrome', true);
+await android.click('[data-join-here]');
+await android.waitForSelector('#join-form');
+check('entrer ici, dans le navigateur, reste possible', (await android.locator('details', { hasText: 'écran d’accueil' }).count()) === 0);
 
 /* --- 4. l'Accueil : le rappel ---------------------------------------------- */
 

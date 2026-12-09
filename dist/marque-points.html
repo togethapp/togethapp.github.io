@@ -6,11 +6,11 @@
     <!-- Only the app's own scripts run: its files, and the script below named
          by its hash. Written by tools/bundle.js; first, since it only covers
          what comes after it. -->
-    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-zmOxWxllqScjJ47K9YIsThamJXWwjvZv/dpQwZFvgwI=' 'sha256-5CDxd1NGwiIg01exn7o/e+1E4b3KjE35nC/euNumwg4='; object-src 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-zmOxWxllqScjJ47K9YIsThamJXWwjvZv/dpQwZFvgwI=' 'sha256-ey0siviMl1131ygMykGct9RmK/IOwWLXUEAOGp0Z6ik='; object-src 'none'; base-uri 'none'" />
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
     <meta name="app-version" content="v18" />
-    <meta name="app-build" content="ff7dc4c8" />
+    <meta name="app-build" content="8b3ffcd8" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -4675,12 +4675,14 @@ const FR = {
 'account.signedOut': 'Déconnecté. Ce qui est sur cet appareil y reste.',
 'install.firstTitle': 'D’abord, installez l’app',
 'install.firstWhy': 'Sur iPhone, l’app installée ne voit pas Safari, et Safari peut tout effacer après quelques semaines. Rejoignez le groupe depuis l’app installée.',
+'install.firstWhyAndroid': 'C’est depuis l’app installée que vous retrouverez le groupe, d’un geste, et qu’il vous préviendra de ce qui s’y passe. Rejoignez-le depuis elle.',
 'install.ios1': 'Dans Safari, touchez le bouton Partager (le carré avec une flèche ; sur les iPhone récents, il est dans le menu « ⋯ »).',
 'install.ios2': 'Choisissez « Sur l’écran d’accueil », puis « Ajouter ».',
 'install.ios3': 'Ouvrez Together depuis l’écran d’accueil.',
 'install.thenJoin': 'Puis, dans l’app : Groupes → « Rejoindre un groupe », et recopiez le nom et le code.',
 'install.account': 'Vous avez déjà un compte ? Dans l’app installée, Réglages → Compte : vos groupes reviennent tout seuls.',
 'install.joinHere': 'Rejoindre quand même ici, dans Safari (déconseillé)',
+'install.joinHereAndroid': 'Rejoindre ici, dans le navigateur',
 'install.button': 'Installer l’app',
 'install.android1': 'Dans Chrome, touchez le menu ⋮ en haut à droite.',
 'install.android2': 'Choisissez « Installer l’application » (ou « Ajouter à l’écran d’accueil »).',
@@ -4691,7 +4693,7 @@ const FR = {
 'install.signIn': 'Se connecter',
 'install.later': 'Plus tard',
 'install.howTitle': 'Installer l’app',
-'install.howIosAfter': 'L’app installée s’ouvre vide : connectez-vous-y avec le même compte (Réglages → Compte) pour retrouver vos groupes. Sans compte, il faudra une nouvelle invitation.',
+'install.howIosAfter': 'L’app installée s’ouvre vide : connectez-vous-y avec le même compte (Réglages → Compte) pour retrouver vos groupes. Sans compte : Groupes → « J’ai une clé de secours », et collez-y votre lien de retour ou votre clé de secours.',
 'install.howAndroidAfter': 'L’app installée retrouve ce qui est déjà dans Chrome : rien d’autre à faire.',
 'gate.accountsCount': '{count} {count|appareil|appareils} sur {total} {count|a|ont} un compte.',
 'gate.accountsOffHint': 'Quand tout le monde en aura un, vous pourrez l’exiger. Sans compte, on votera encore par lien.',
@@ -5012,7 +5014,7 @@ const FR = {
 'back.confirmMyLink':
 'Faire un lien de retour pour cet appareil ? Il vous ramènera dans le groupe depuis n’importe quel navigateur — gardez-le pour vous : qui l’ouvre rejoint le groupe à votre place. S’il en existait un, il cesse de servir.',
 'back.linkTitle': 'Votre lien de retour pour {name}',
-'back.linkHint': 'Gardez-le pour vous : il vous ramène dans le groupe après une réinstallation ou depuis un autre navigateur. Il remplace le précédent.',
+'back.linkHint': 'Gardez-le pour vous : il vous ramène dans le groupe après une réinstallation ou depuis un autre navigateur. Dans l’app installée sur iPhone, collez-le dans Réglages → Données → Ouvrir par un lien. Il remplace le précédent.',
 'back.noneForThisKey':
 'Cet appareil n’a pas de lien de retour : il n’appartient à personne en particulier.',
 'back.hasLink': 'a un lien de retour',
@@ -5020,40 +5022,31 @@ const FR = {
 'back.confirmCutLink':
 'Couper le lien de retour de cette personne ? Ses appareils déjà entrés restent dans le groupe ; c’est seulement le lien qui cesse de servir.',
 'back.cutLinkDone': 'Le lien de retour ne sert plus.',
-'browser.inApp':
-'Vous êtes dans le navigateur intégré de {app}. Ce que vous faites ici n’y restera : Safari, à côté, ne verra rien — et on ne peut pas ajouter l’app à l’écran d’accueil depuis ici. Ouvrez ce lien dans Safari (appui long sur le lien → Ouvrir dans Safari), puis rejoignez le groupe là-bas.',
+'browser.inApp': 'Vous êtes dans le navigateur intégré de {app}. On ne peut pas installer l’app d’ici, et ce que vous y faites n’y restera pas. Ouvrez ce lien dans Safari ou Chrome (appui long sur le lien → Ouvrir dans le navigateur) : la page dira comment installer l’app, puis rejoindre le groupe depuis elle.',
 'browser.copyLink': 'Copier ce lien',
 'browser.copyTitle': 'Le lien de cette page',
-'browser.copyHint':
-'Collez-le dans Safari, puis rejoignez le groupe depuis là : c’est ce navigateur-là qui gardera votre place, et c’est de là qu’on ajoute l’app à l’écran d’accueil.',
+'browser.copyHint': 'Collez-le dans Safari (iPhone) ou Chrome (Android) : la page dira comment installer l’app, puis rejoindre le groupe depuis elle.',
 'groups.how': 'Comment ça marche',
 'groups.title': 'Mes groupes',
 'groups.manage': 'Rejoindre, inviter, gérer',
 'groups.hint': 'Un cercle de proches : la famille, les copains. Vous invitez, et un admin accepte.',
-'groups.keepKey': 'Gardez votre clé de secours (« Clé de secours ») : elle vous ramène dans le groupe après une réinstallation.',
-'groups.beforeHomeScreen': 'Posée sur l’écran d’accueil, l’app s’ouvrira vide : c’est une installation à part. Pour y retrouver ce groupe, prenez votre clé de secours ici et collez-la là-bas, sous « J’ai une clé de secours ».',
+'groups.keepKey': 'Pour ne jamais perdre vos groupes : connectez-vous (Réglages → Compte). Sans compte, gardez votre lien de retour (« Mon lien de retour ») ou votre clé de secours.',
+'groups.beforeHomeScreen': 'Posée sur l’écran d’accueil, l’app s’ouvrira vide : sur iPhone, c’est une installation à part. Pour y retrouver ce groupe, connectez-vous-y (Réglages → Compte) ; sans compte, collez-y votre lien de retour ou votre clé de secours, sous « J’ai une clé de secours ».',
 'groups.none': 'Cet appareil n’est dans aucun groupe : il garde tout pour lui.',
-'groups.standaloneNew': 'Cette app est à part de Safari et doit rejoindre le groupe de son côté. Le plus simple : collez votre clé de secours ci-dessous. Sinon, demandez à rejoindre et acceptez depuis Safari.',
+'groups.standaloneNew': 'Cette app est à part de Safari : elle rejoint vos groupes de son côté. Vous avez un compte ? Réglages → Compte, et vos groupes reviennent. Sinon, collez ci-dessous votre lien de retour ou votre clé de secours, ou demandez à rejoindre avec le nom et le code reçus.',
 'groups.add': 'Rejoindre un groupe',
 'groups.invite': 'Inviter',
 'groups.inviteWhich': 'Pour qui ?',
-'groups.inviteWhichHint': 'Les deux valent deux jours. Personne ne rejoint le groupe sans que vous l’acceptiez.',
+'groups.inviteWhichHint': 'Les deux valent deux jours. Personne ne rejoint le groupe sans qu’un admin l’accepte.',
+'groups.inviteNotify': 'Les notifications sont coupées sur cet appareil : vous ne saurez pas quand quelqu’un demande à entrer.',
 'groups.inviteOpen': 'Plusieurs personnes',
 'groups.inviteOne': 'Une seule personne',
-'groups.inviteText':
-'Rejoins {name} sur Together.\n\n'
-+ 'Nom : {name}\n'
-+ 'Code : {code}\n\n'
-+ '1. Ouvre le lien : {url}\n'
-+ '2. Installe l’app : iPhone (Safari) → Partager → « Sur l’écran d’accueil ». '
-+ 'Android (Chrome) → ⋮ → « Installer l’application ».\n'
-+ '3. Dans l’app : Groupes → Rejoindre un groupe → colle le nom et le code.\n\n'
-+ 'Valable {days} jours.',
+'groups.inviteText': 'Rejoins {name} sur Together.\n\nNom : {name}\nCode : {code}\n\n1. Installe l’app d’abord : ouvre {url}\n   iPhone, dans Safari → Partager → « Sur l’écran d’accueil ».\n   Android, dans Chrome → ⋮ → « Installer l’application ».\n2. Ouvre Together depuis l’écran d’accueil.\n3. Groupes → Rejoindre un groupe → recopie le nom et le code (ou colle ce message en entier).\n\nValable {days} jours.',
 'groups.inviteReady': 'Invitation à {name}',
 'groups.inviteWhy': 'Envoyez ce message tel quel : tout y est.',
 'groups.namePlaceholder': 'nom du groupe',
 'groups.codePlaceholder': 'code à six chiffres',
-'groups.codeHint': 'Le lien reçu suffit. Sinon : le nom du groupe et les six chiffres. Quelqu’un du groupe acceptera.',
+'groups.codeHint': 'Le nom du groupe et les six chiffres du message reçu — ou collez le message en entier. Un admin du groupe acceptera.',
 'groups.needName': 'Écrivez le nom du groupe, tel qu’il vous a été dit.',
 'groups.needCode': 'Un code est fait de six chiffres.',
 'groups.codeRefused':
@@ -5070,9 +5063,8 @@ const FR = {
 'groups.unsure': 'La base n’a pas répondu. Réessayez dans un moment.',
 'groups.joined': 'Vous êtes dans {name}.',
 'groups.joinedWith': 'Vous êtes dans {name}, avec {count} {count|élément|éléments} déjà {count|partagé|partagés}.',
-'groups.joinedKeepLink': 'Vous êtes dans {name}. Gardez votre lien de retour (« Mon lien de retour ») : il vous ramène après une réinstallation.',
-'groups.joinedWithKeepLink':
-'Vous êtes dans {name}, avec {count} {count|élément|éléments} déjà {count|partagé|partagés}. Gardez votre lien de retour — bouton « Mon lien de retour ».',
+'groups.joinedKeepLink': 'Vous êtes dans {name}. Pour ne pas le perdre : connectez-vous (Réglages → Compte), ou gardez votre lien de retour (« Mon lien de retour »).',
+'groups.joinedWithKeepLink': 'Vous êtes dans {name}, avec {count} {count|élément|éléments} déjà {count|partagé|partagés}. Pour ne pas le perdre : connectez-vous (Réglages → Compte), ou gardez votre lien de retour.',
 'groups.codeLabel': 'Le code',
 'groups.codeInLink':
 'Déjà dans le message et dans le lien : à dire de vive voix seulement si rien ne passe.',
@@ -5122,8 +5114,7 @@ const FR = {
 'me.cleared': 'Prénom effacé.',
 'join.title': 'Rejoindre {name}',
 'join.titlePlain': 'Rejoindre un groupe',
-'join.hint':
-'Votre prénom, et c’est tout : le reste est dans le lien. Quelqu’un du groupe devra accepter.',
+'join.hint': 'Votre prénom, et c’est tout : le reste est dans le lien. Un admin du groupe devra accepter.',
 'join.already': 'Cet appareil est déjà dans {name}. Récupérons ce qui y est partagé.',
 'join.me': 'Votre prénom',
 'join.needMe': 'Écrivez votre prénom : le groupe verra qui l’a rejoint.',
@@ -5183,22 +5174,21 @@ const FR = {
 'C’est le dernier admin : le retirer laisserait le groupe sans personne pour accepter les demandes.',
 'gate.mine': 'Mes demandes',
 'gate.check': 'Vérifier',
-'gate.asked': 'Demande envoyée à {name}. Quelqu’un du groupe doit l’accepter.',
+'gate.asked': 'Demande envoyée à {name}. Un admin du groupe doit l’accepter.',
 'gate.askedAt': 'demandé le {date}',
 'gate.stillWaiting': 'Toujours en attente : personne n’a encore répondu.',
 'gate.dropMine': 'Annuler',
 'gate.confirmDropMine': 'Annuler votre demande à {name} ?',
 'gate.droppedMine': 'Demande à {name} annulée.',
 'gate.refusedMe': 'Votre demande à {name} a été refusée.',
-'gate.lostMe': 'Votre demande à {name} a expiré. Demandez un nouveau lien.',
+'gate.lostMe': 'Votre demande à {name} a expiré. Demandez une nouvelle invitation.',
 'gate.busy':
 'Trop de demandes sur ce groupe en ce moment. Réessayez dans quelques minutes.',
 'gate.cutMe':
 'Vous ne faites plus partie de {name} : cet appareil en a été retiré. Ce qui était déjà là reste ici.',
 'gate.waitingTitle': 'En attente de {name}',
-'gate.waitingWhat':
-'Votre demande est partie au nom de {me}. Quelqu’un de {name} doit l’accepter : d’ici là, cet appareil ne voit rien du groupe.',
-'gate.waitingHow': 'Vous pouvez fermer l’app : l’acceptation sera vue à la prochaine ouverture. Prévenez la personne, elle n’a pas de notification.',
+'gate.waitingWhat': 'Votre demande est partie au nom de {me}. Un admin de {name} doit l’accepter : d’ici là, cet appareil ne voit rien du groupe.',
+'gate.waitingHow': 'Vous pouvez fermer l’app : l’acceptation sera vue à la prochaine ouverture. Les admins qui ont activé les notifications sont prévenus de votre demande ; sinon, faites-leur signe.',
 'join.byHand': 'Nom du groupe et code',
 'join.toHomeScreen': 'Je veux l’app sur mon écran d’accueil',
 'join.toHomeScreenWhy': 'Alors posez-la d’abord, et rejoignez le groupe depuis elle : l’app posée est à part du navigateur, ce que vous faites ici ne s’y trouvera pas.',
@@ -5427,7 +5417,7 @@ const FR = {
 'claude.guide':
 'Tu m’aides à préparer des choses dans mon app Together. Quand je te demande une liste, un sondage, un compte de dépenses ou un événement, réponds par un lien construit comme ci-dessous. Chaque valeur est encodée pour une adresse web (espace = %20, retour à la ligne = %0A, virgule dans un texte = %2C). Tout est facultatif ; je vérifie le formulaire avant de le créer.\n\n• Liste : {link}#/lists/new?titre=…&lignes=…&personnes=…\n  (lignes : une par ligne, quantités comprises, ex. « 2 baguettes »)\n• Sondage : {link}#/polls/new?question=…&choix=…&personnes=…\n  (choix : un par ligne ; pour une date, le jour en clair, ex. « samedi 14 juin »)\n• Compte de dépenses : {link}#/spends/new?titre=…&personnes=…&monnaie=EUR\n  (monnaie : EUR, CHF, GBP, USD ou CAD)\n• Événement : {link}#/agenda/new?titre=…&jour=AAAA-MM-JJ&heure=HH:MM&fin=AAAA-MM-JJ&personnes=…\n\npersonnes : des prénoms séparés par des virgules, moi en premier ({me}).\n\nExemple : {link}#/lists/new?titre=Raclette&lignes=Fromage%20%C3%A0%20raclette%0APommes%20de%20terre%0ACornichons&personnes={me},Alice',
 'openLink.title': 'Ouvrir un lien',
-'openLink.hint': 'Le lien d’une partie, d’une liste, d’un sondage ou d’une invitation.',
+'openLink.hint': 'Le lien d’une partie, d’une liste, d’un sondage, d’une invitation ou votre lien de retour.',
 'openLink.open': 'Ouvrir',
 'openLink.noId': 'Aucun identifiant de partie reconnu dans ce texte.',
 'openLink.notFound':
@@ -6056,12 +6046,14 @@ const EN = {
 'account.signedOut': 'Signed out. What is on this device stays here.',
 'install.firstTitle': 'First, install the app',
 'install.firstWhy': 'On an iPhone, the installed app does not see Safari, and Safari may wipe everything after a few weeks. Join from the installed app.',
+'install.firstWhyAndroid': 'The installed app is where you will find the group in one tap, and where it tells you what is going on. Join from it.',
 'install.ios1': 'In Safari, tap the Share button (the square with an arrow; on recent iPhones, it is in the “⋯” menu).',
 'install.ios2': 'Choose “Add to Home Screen”, then “Add”.',
 'install.ios3': 'Open Together from the home screen.',
 'install.thenJoin': 'Then, in the app: Groups → “Join a group”, and type the name and code.',
 'install.account': 'Already have an account? In the installed app, Settings → Account: your groups come back by themselves.',
 'install.joinHere': 'Join here in Safari anyway (not recommended)',
+'install.joinHereAndroid': 'Join here, in the browser',
 'install.button': 'Install the app',
 'install.android1': 'In Chrome, tap the ⋮ menu at the top right.',
 'install.android2': 'Choose “Install app” (or “Add to Home screen”).',
@@ -6072,7 +6064,7 @@ const EN = {
 'install.signIn': 'Sign in',
 'install.later': 'Later',
 'install.howTitle': 'Install the app',
-'install.howIosAfter': 'The installed app opens empty: sign in there with the same account (Settings → Account) to get your groups back. Without an account, a new invitation will be needed.',
+'install.howIosAfter': 'The installed app opens empty: sign in there with the same account (Settings → Account) to get your groups back. Without an account: Groups → “I have a backup key”, and paste your return link or your backup key.',
 'install.howAndroidAfter': 'The installed app finds what is already in Chrome: nothing else to do.',
 'gate.accountsCount': '{count} {count|device|devices} out of {total} {count|has|have} an account.',
 'gate.accountsOffHint': 'Once everyone has one, you can require it. Without one, people still vote by link.',
@@ -6393,7 +6385,7 @@ const EN = {
 'back.confirmMyLink':
 'Make a return link for this device? It will bring you back into the group from any browser — keep it to yourself: whoever opens it joins as you. If one existed, it stops working.',
 'back.linkTitle': 'Your return link for {name}',
-'back.linkHint': 'Keep it to yourself: it brings you back into the group after reinstalling or from another browser. It replaces the previous one.',
+'back.linkHint': 'Keep it to yourself: it brings you back into the group after reinstalling or from another browser. In the app installed on an iPhone, paste it in Settings → Data → Open from a link. It replaces the previous one.',
 'back.noneForThisKey':
 'This device has no return link: it belongs to nobody in particular.',
 'back.hasLink': 'has a return link',
@@ -6401,40 +6393,31 @@ const EN = {
 'back.confirmCutLink':
 'Cut this person\'s return link? The devices they already have stay in the group; only the link stops working.',
 'back.cutLinkDone': 'That return link no longer works.',
-'browser.inApp':
-'You are in {app}\'s built-in browser. What you do here stays here: Safari next door will see nothing of it — and an app cannot be added to the home screen from in here. Open this link in Safari (long-press the link → Open in Safari), and join the group there.',
+'browser.inApp': 'You are in {app}\'s built-in browser. The app cannot be installed from here, and what you do here will not stay. Open this link in Safari or Chrome (long-press the link → Open in browser): the page will say how to install the app, then join the group from it.',
 'browser.copyLink': 'Copy this link',
 'browser.copyTitle': 'This page\'s link',
-'browser.copyHint':
-'Paste it into Safari and join the group from there: that browser is the one that will keep your place, and the one an app is added to the home screen from.',
+'browser.copyHint': 'Paste it into Safari (iPhone) or Chrome (Android): the page will say how to install the app, then join the group from it.',
 'groups.how': 'How it works',
 'groups.title': 'My groups',
 'groups.manage': 'Join, invite, manage',
 'groups.hint': 'A circle of people close to you: family, friends. You invite, and an admin accepts.',
-'groups.keepKey': 'Keep your backup key (“Backup key”): it brings you back into the group after reinstalling.',
-'groups.beforeHomeScreen': 'Put on the home screen, the app will open empty: it is a separate installation. To find this group there, take your backup key here and paste it there, under “I have a backup key”.',
+'groups.keepKey': 'To never lose your groups: sign in (Settings → Account). Without an account, keep your return link (“My return link”) or your backup key.',
+'groups.beforeHomeScreen': 'Put on the home screen, the app will open empty: on an iPhone, it is a separate installation. To find this group there, sign in (Settings → Account); without an account, paste your return link or your backup key there, under “I have a backup key”.',
 'groups.none': 'This device is in no group: it keeps everything to itself.',
-'groups.standaloneNew': 'This app is separate from Safari and has to join the group on its own. Easiest: paste your backup key below. Otherwise, ask to join and accept from Safari.',
+'groups.standaloneNew': 'This app is separate from Safari: it joins your groups on its own. Have an account? Settings → Account, and your groups come back. Otherwise, paste your return link or your backup key below, or ask to join with the name and code you were sent.',
 'groups.add': 'Join a group',
 'groups.invite': 'Invite',
 'groups.inviteWhich': 'For whom?',
-'groups.inviteWhichHint': 'Both are good for two days. Nobody joins until you accept them.',
+'groups.inviteWhichHint': 'Both are good for two days. Nobody joins the group until an admin accepts them.',
+'groups.inviteNotify': 'Notifications are off on this device: you will not know when someone asks to join.',
 'groups.inviteOpen': 'Several people',
 'groups.inviteOne': 'One person',
-'groups.inviteText':
-'Join {name} on Together.\n\n'
-+ 'Name: {name}\n'
-+ 'Code: {code}\n\n'
-+ '1. Open the link: {url}\n'
-+ '2. Install the app: iPhone (Safari) → Share → "Add to Home Screen". '
-+ 'Android (Chrome) → ⋮ → "Install app".\n'
-+ '3. In the app: Groups → Join a group → paste the name and the code.\n\n'
-+ 'Good for {days} days.',
+'groups.inviteText': 'Join {name} on Together.\n\nName: {name}\nCode: {code}\n\n1. Install the app first: open {url}\n   iPhone, in Safari → Share → "Add to Home Screen".\n   Android, in Chrome → ⋮ → "Install app".\n2. Open Together from the home screen.\n3. Groups → Join a group → type the name and the code (or paste this whole message).\n\nGood for {days} days.',
 'groups.inviteReady': 'Invitation to {name}',
 'groups.inviteWhy': 'Send this message as it is: everything is in it.',
 'groups.namePlaceholder': 'group name',
 'groups.codePlaceholder': 'six-digit code',
-'groups.codeHint': 'The link you were sent is enough. Otherwise: the group’s name and the six digits. Someone in the group will accept you.',
+'groups.codeHint': 'The group’s name and the six digits from the message you were sent — or paste the whole message. An admin of the group will accept you.',
 'groups.needName': 'Write the group\'s name, as it was given to you.',
 'groups.needCode': 'A code is six digits.',
 'groups.codeRefused': 'That name and code do not go together, or the code has expired. Ask for another.',
@@ -6450,9 +6433,8 @@ const EN = {
 'groups.unsure': 'The database did not answer. Try again in a moment.',
 'groups.joined': 'You are in {name}.',
 'groups.joinedWith': 'You are in {name}, with {count} {count|item|items} already shared.',
-'groups.joinedKeepLink': 'You are in {name}. Keep your return link (“My return link”): it brings you back after reinstalling.',
-'groups.joinedWithKeepLink':
-'You are in {name}, with {count} {count|item|items} already shared. Keep your return link — the “My return link” button.',
+'groups.joinedKeepLink': 'You are in {name}. Not to lose it: sign in (Settings → Account), or keep your return link (“My return link”).',
+'groups.joinedWithKeepLink': 'You are in {name}, with {count} {count|item|items} already shared. Not to lose it: sign in (Settings → Account), or keep your return link.',
 'groups.codeLabel': 'The code',
 'groups.codeInLink': 'Already in the message and in the link: say them out loud only if nothing gets through.',
 'groups.shared': '{count} shared here',
@@ -6500,8 +6482,7 @@ const EN = {
 'me.cleared': 'First name cleared.',
 'join.title': 'Join {name}',
 'join.titlePlain': 'Join a group',
-'join.hint':
-'Your first name, and that is all: the rest is in the link. Someone in the group will have to accept.',
+'join.hint': 'Your first name, and that is all: the rest is in the link. An admin of the group will have to accept.',
 'join.already': 'This device is already in {name}. Let us fetch what is shared there.',
 'join.me': 'Your first name',
 'join.needMe': 'Write your first name: the group will see who has joined.',
@@ -6559,21 +6540,20 @@ const EN = {
 'This is the last admin: removing it would leave the group with nobody to accept requests.',
 'gate.mine': 'My requests',
 'gate.check': 'Check',
-'gate.asked': 'Request sent to {name}. Someone in the group has to accept it.',
+'gate.asked': 'Request sent to {name}. An admin of the group has to accept it.',
 'gate.askedAt': 'asked on {date}',
 'gate.stillWaiting': 'Still waiting: nobody has answered yet.',
 'gate.dropMine': 'Cancel',
 'gate.confirmDropMine': 'Cancel your request to {name}?',
 'gate.droppedMine': 'Request to {name} cancelled.',
 'gate.refusedMe': 'Your request to {name} was turned away.',
-'gate.lostMe': 'Your request to {name} has expired. Ask for a new link.',
+'gate.lostMe': 'Your request to {name} has expired. Ask for a new invitation.',
 'gate.busy': 'Too many requests on this group right now. Try again in a few minutes.',
 'gate.cutMe':
 'You are no longer part of {name}: this device was removed from it. What was already here stays.',
 'gate.waitingTitle': 'Waiting for {name}',
-'gate.waitingWhat':
-'Your request went out in the name of {me}. Someone in {name} has to accept it: until then this device sees nothing of the group.',
-'gate.waitingHow': 'You can close the app: being accepted will be seen next time. Tell the person, they get no notification.',
+'gate.waitingWhat': 'Your request went out in the name of {me}. An admin of {name} has to accept it: until then this device sees nothing of the group.',
+'gate.waitingHow': 'You can close the app: being accepted will be seen next time. The admins who turned notifications on are told about your request; otherwise, let them know.',
 'join.byHand': 'Group name and code',
 'join.toHomeScreen': 'I want the app on my home screen',
 'join.toHomeScreenWhy': 'Then put it there first, and join the group from it: the installed app is separate from the browser, what you do here will not be in it.',
@@ -6800,7 +6780,7 @@ const EN = {
 'claude.guide':
 'You help me prepare things in my Together app. When I ask you for a list, a poll, an expense account or an event, answer with a link built as below. Each value is encoded for a web address (space = %20, new line = %0A, comma inside a text = %2C). Everything is optional; I check the form before creating it. The parameter names stay in French.\n\n• List: {link}#/lists/new?titre=…&lignes=…&personnes=…\n  (lignes: one per line, quantities included, e.g. “2 baguettes”)\n• Poll: {link}#/polls/new?question=…&choix=…&personnes=…\n  (choix: one per line; for a date, the day in words, e.g. “Saturday 14 June”)\n• Expense account: {link}#/spends/new?titre=…&personnes=…&monnaie=EUR\n  (monnaie: EUR, CHF, GBP, USD or CAD)\n• Event: {link}#/agenda/new?titre=…&jour=YYYY-MM-DD&heure=HH:MM&fin=YYYY-MM-DD&personnes=…\n\npersonnes: first names separated by commas, me first ({me}).\n\nExample: {link}#/lists/new?titre=Barbecue&lignes=Sausages%0ABread%0AKetchup&personnes={me},Alice',
 'openLink.title': 'Open a link',
-'openLink.hint': 'The link to a game, a list, a poll or an invitation.',
+'openLink.hint': 'The link to a game, a list, a poll, an invitation, or your return link.',
 'openLink.open': 'Open',
 'openLink.noId': 'No game id recognised in that text.',
 'openLink.notFound':
@@ -12979,6 +12959,12 @@ const invitation = joinFrom(pasted);
 if (invitation) {
 close();
 navigate(`#/join/${invitation.code}/${encodeURIComponent(invitation.name)}`);
+return;
+}
+const backToken = backTokenFrom(pasted);
+if (backToken) {
+close();
+navigate(`#/back/${backToken}`);
 return;
 }
 const form = prefillLinkFrom(pasted);
@@ -20689,14 +20675,14 @@ return `<ol class="steps small">
       <li>${escapeHtml(t('install.ios3'))}</li>
     </ol>`;
 }
-function installFirstHtml(invitation) {
+function installFirstHtml(invitation, kind = 'ios') {
 const name = String(invitation.group || '').trim();
 const code = String(invitation.code || '').trim();
 return `
     <section class="card stack install-first" data-install-slot>
       <h2>${escapeHtml(t('install.firstTitle'))}</h2>
-      <p class="small">${escapeHtml(t('install.firstWhy'))}</p>
-      ${stepsHtml('ios')}
+      <p class="small">${escapeHtml(t(kind === 'ios' ? 'install.firstWhy' : 'install.firstWhyAndroid'))}</p>
+      ${stepsHtml(kind)}
       <p class="small">${escapeHtml(t('install.thenJoin'))}</p>
       ${
 name && code
@@ -20708,7 +20694,7 @@ name && code
       <p class="muted small">${escapeHtml(t('install.account'))}</p>
     </section>
     <div class="row">
-      <button type="button" class="button button--small button--ghost" data-join-here>${escapeHtml(t('install.joinHere'))}</button>
+      <button type="button" class="button button--small button--ghost" data-join-here>${escapeHtml(t(kind === 'ios' ? 'install.joinHere' : 'install.joinHereAndroid'))}</button>
     </div>`;
 }
 function installOfferHtml() {
@@ -21925,7 +21911,7 @@ const held = groups();
 const how = [
 t('groups.hint'),
 held.length ? t('groups.keepKey') : '',
-held.length && !onHomeScreen() ? t('groups.beforeHomeScreen') : '',
+held.length && phoneToInstall() === 'ios' ? t('groups.beforeHomeScreen') : '',
 ].filter(Boolean);
 return `
     <section class="section">
@@ -22912,6 +22898,8 @@ const button = event.currentTarget;
 const line = view.querySelector('#group-state');
 const key = view.querySelector('#group-key').value.trim();
 if (!key) return;
+const backToken = backTokenFrom(key);
+if (backToken) return navigate(`#/back/${backToken}`);
 button.disabled = true;
 joining(line, t('groups.checking'));
 let group = null;
@@ -23330,7 +23318,8 @@ const head = `
     </div>
 
     ${inAppWarningHtml()}`;
-if (!already && phoneToInstall() === 'ios' && !state.joinHere) return `${head}${installFirstHtml(invitation)}`;
+const phone = phoneToInstall();
+if (!already && phone && !state.joinHere) return `${head}${installFirstHtml(invitation, phone)}`;
 return `
     ${head}
 
@@ -23364,7 +23353,7 @@ return `
     </form>`;
 }
 function toHomeScreenHtml(invitation) {
-if (onHomeScreen()) return '';
+if (phoneToInstall() !== 'ios') return '';
 const name = String(invitation.group || '').trim();
 const code = String(invitation.code || '').trim();
 return `
@@ -23416,6 +23405,12 @@ dialog.innerHTML = `
       <div class="stack">
         <h2>${escapeHtml(t('groups.inviteWhich'))}</h2>
         <p class="muted small">${escapeHtml(t('groups.inviteWhichHint'))}</p>
+        ${
+state.remote && !notifyIsOn()
+? `<p class="small">${escapeHtml(t('groups.inviteNotify'))}</p>
+               <div class="row"><button type="button" class="button button--small button--ghost" id="invite-notify">${escapeHtml(t('notify.enable'))}</button></div>`
+: ''
+}
         <div class="stack stack--tight">
           <button type="button" class="button button--primary button--block" id="invite-open">
             ${escapeHtml(t('groups.inviteOpen'))}
@@ -23437,6 +23432,10 @@ dialog.close();
 };
 dialog.addEventListener('close', () => done(null));
 dialog.querySelector('#invite-cancel').addEventListener('click', () => done(null));
+dialog.querySelector('#invite-notify')?.addEventListener('click', () => {
+done(null);
+navigate('#/settings/notify');
+});
 dialog.querySelector('#invite-open').addEventListener('click', () => done({ minutes: INVITE_MINUTES, uses: 50 }));
 dialog.querySelector('#invite-one').addEventListener('click', () => done({ minutes: INVITE_MINUTES, uses: 1 }));
 dialog.showModal();
@@ -23856,6 +23855,9 @@ permission: 'Notification' in window ? Notification.permission : 'default',
 phone: phoneToInstall(),
 standalone: onHomeScreen(),
 });
+}
+function notifyIsOn() {
+return isOn();
 }
 function isOn() {
 return Boolean(state.prefs.push) && support() === 'ready' && Notification.permission === 'granted';
