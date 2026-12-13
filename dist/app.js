@@ -7807,7 +7807,7 @@ undue.hidden = !day.value;
 undue.addEventListener('click', () => {
 day.value = '';
 undue.hidden = true;
-day.focus({ preventScroll: true });
+dialog.querySelector('#line-save').focus({ preventScroll: true });
 });
 const save = () => {
 dialog.close();

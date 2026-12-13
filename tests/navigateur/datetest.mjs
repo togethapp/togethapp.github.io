@@ -105,6 +105,8 @@ await page.waitForSelector('dialog[open] #line-due');
 check('« Retirer la date » est proposé quand la ligne a une date', await page.locator('#line-undue').isVisible());
 await page.click('#line-undue');
 check('il vide le champ et s’efface', (await page.inputValue('#line-due')) === '' && (await page.locator('#line-undue').isHidden()));
+// On an iPhone, focusing the date field opens its calendar, which puts today back.
+check('sans revenir sur le champ date', await page.evaluate(() => document.activeElement?.id !== 'line-due'));
 await page.click('#line-save');
 await page.waitForFunction(() => document.querySelectorAll('.line__due').length === 1);
 check('vider le champ enlève la date', (await page.locator('.line__due').count()) === 1);

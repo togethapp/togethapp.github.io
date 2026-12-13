@@ -6,11 +6,11 @@
     <!-- Only the app's own scripts run: its files, and the script below named
          by its hash. Written by tools/bundle.js; first, since it only covers
          what comes after it. -->
-    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-3qpoBIvPtul1hvfvmkPOa4YiPvkLlvZ/XBM0mbaof+o=' 'sha256-NPaOzo1rsRlK7P7/uRfLLJLCbIci3WpaQ+riEd2CtCs='; object-src 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-3qpoBIvPtul1hvfvmkPOa4YiPvkLlvZ/XBM0mbaof+o=' 'sha256-0D1p5Z17PA1nQwrH+KgSPvvS68TtkjbDiMmC0yEXswY='; object-src 'none'; base-uri 'none'" />
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
     <meta name="app-version" content="v18" />
-    <meta name="app-build" content="d3246ac8" />
+    <meta name="app-build" content="c4a7456c" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -15473,7 +15473,7 @@ undue.hidden = !day.value;
 undue.addEventListener('click', () => {
 day.value = '';
 undue.hidden = true;
-day.focus({ preventScroll: true });
+dialog.querySelector('#line-save').focus({ preventScroll: true });
 });
 const save = () => {
 dialog.close();

@@ -726,7 +726,9 @@ function openLineDialog(list, itemId) {
   undue.addEventListener('click', () => {
     day.value = '';
     undue.hidden = true;
-    day.focus({ preventScroll: true });
+    // Not on the date field: on an iPhone that opens its calendar, which puts
+    // today's date back in. The button goes away, so focus goes to « Save ».
+    dialog.querySelector('#line-save').focus({ preventScroll: true });
   });
   const save = () => {
     dialog.close();
