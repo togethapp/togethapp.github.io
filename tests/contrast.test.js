@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 // The colours that carry words, read from the tokens at the top of
-// styles.css, in every style (hologram, classic, calm, astronomy, and each of
+// styles.css, in every style (hologram, classic, calm, astronomy, Christmas, and each of
 // the four seasons), every colour one may choose (and the style's own), night
 // and light. Each pair of words and ground must reach 4.5:1, the WCAG level
 // for body text — and so must words standing on the backgrounds that move
@@ -24,6 +24,7 @@ const looks = {
   classic: [block(":root[data-look='classic']"), block(":root[data-look='classic'][data-theme='light']")],
   calm: [block(":root[data-look='calm']"), block(":root[data-look='calm'][data-theme='light']")],
   astro: [block(":root[data-look='astro']"), block(":root[data-look='astro'][data-theme='light']")],
+  noel: [block(":root[data-look='noel']"), block(":root[data-look='noel'][data-theme='light']")],
 };
 // The seasons' style shares a block, then each season has its own.
 const seasonsNight = block(":root[data-look='seasons']");
@@ -212,7 +213,7 @@ test('the colour the settings call the style’s own is the one the style has', 
   const seasons = table('SEASON_ACCENT');
   const accentOf = (tokens) => tokens.accent.match(/--accent-([a-z]+)/)[1];
   assert.equal(owns.holo, accentOf(night));
-  for (const name of ['classic', 'calm', 'astro']) assert.equal(owns[name], accentOf(looks[name][0]), name);
+  for (const name of ['classic', 'calm', 'astro', 'noel']) assert.equal(owns[name], accentOf(looks[name][0]), name);
   for (const season of ['spring', 'summer', 'autumn', 'winter']) assert.equal(seasons[season], accentOf(looks[`seasons/${season}`][0]), season);
 });
 

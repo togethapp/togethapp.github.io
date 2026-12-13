@@ -1,6 +1,6 @@
 /**
  * Réglages → Apparence : un style (Hologramme, Classique, Épuré, Astronomie,
- * Saisons), une couleur (celle du style, ou une des huit), un fond (celui du
+ * Saisons, Noël), une couleur (celle du style, ou une des huit), un fond (celui du
  * style, étoiles, aurore, saison, confettis), nuit ou clair. Le choix
  * s'applique tout de suite, reste après un rechargement — avant même que
  * l'app ne démarre —, et le bouton rond du haut dit la même chose que les
@@ -23,9 +23,13 @@ const seed = {
   'marque-points:lists:v1': [liste],
 };
 
+// Un jour où chacun choisit son style : Noël est imposé du 1er décembre 2026
+// au 3 janvier 2027 inclus (vérifié à la fin, à ces dates-là).
+const DAY = new Date(2027, 1, 10, 12);
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 const errors = [];
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
+await context.clock.setFixedTime(DAY);
 const page = await context.newPage();
 page.on('pageerror', (e) => errors.push(String(e.message)));
 await page.addInitScript((stored) => {
@@ -45,9 +49,9 @@ check('« Couleur et fond » replié tant que rien n’y est choisi', !(await pa
 await page.evaluate(() => { document.querySelector('#look-more').open = true; });
 
 check('une section Apparence dans les réglages', /Apparence/.test(await page.locator('#view').textContent()));
-check('cinq styles, huit couleurs, cinq fonds, deux thèmes',
-  (await page.locator('[data-pick-look]').count()) === 5 && (await page.locator('[data-pick-accent]').count()) === 8
-  && (await page.locator('[data-pick-decor]').count()) === 5 && (await page.locator('[data-pick-theme]').count()) === 2);
+check('six styles, huit couleurs, six fonds, deux thèmes',
+  (await page.locator('[data-pick-look]').count()) === 6 && (await page.locator('[data-pick-accent]').count()) === 8
+  && (await page.locator('[data-pick-decor]').count()) === 6 && (await page.locator('[data-pick-theme]').count()) === 2);
 const dots = await page.locator('.tint__dot').evaluateAll((nodes) => nodes.map((n) => getComputedStyle(n).backgroundColor));
 check('huit couleurs différentes : celle du style n’est pas montrée deux fois', new Set(dots).size === 8, dots.join(' '));
 check('d’origine : hologramme, sa couleur, son fond, la nuit',
@@ -56,7 +60,7 @@ check('d’origine : hologramme, sa couleur, son fond, la nuit',
 check('et la couleur choisie est nommée', /Cyan — celle du style/.test(await page.locator('#look-colour-name').textContent()));
 const line = await page.locator('.tint').evaluateAll((nodes) => new Set(nodes.map((n) => Math.round(n.getBoundingClientRect().top))).size);
 check('les huit tiennent sur une ligne', line === 1, String(line));
-const season = skySeason();
+const season = skySeason(DAY);
 const { season: written, ...rest } = await root();
 check('et rien d’écrit sur la page, que la saison du jour', JSON.stringify(rest) === '{}' && written === season, JSON.stringify(await root()));
 const decorOf = () => page.locator('.decor').evaluate((n) => ({
@@ -197,6 +201,7 @@ check('l’hologramme garde sa grille, sans rien qui bouge', !(await root()).dec
 
 // Un téléphone qui demande moins d'animations : le ciel est là, immobile.
 const still = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-FR', reducedMotion: 'reduce' });
+await still.clock.setFixedTime(DAY);
 const quiet = await still.newPage();
 await quiet.addInitScript(() => localStorage.setItem('marque-points:prefs:v1', JSON.stringify({ me: 'Gui', look: 'astro' })));
 await quiet.goto(`${B}#/settings/look`);
@@ -245,6 +250,53 @@ await page.evaluate(() => { location.hash = '#/settings/look'; });
 await page.waitForSelector('[data-pick-look]');
 check('en anglais', /Appearance/.test(await page.locator('#view').textContent()) && /Hologram/.test(await page.locator('#view').textContent())
   && /Astronomy/.test(await page.locator('#view').textContent()) && /Background/.test(await page.locator('#view').textContent()));
+
+// Noël : un style comme les autres hors de sa période…
+await page.evaluate(() => { location.hash = '#/settings/lang'; });
+await page.click('[data-pick-lang="fr"]');
+await settle();
+await page.evaluate(() => { location.hash = '#/settings/look'; });
+await page.waitForSelector('[data-pick-look="noel"]');
+await page.click('[data-pick-look="noel"]');
+await settle();
+check('Noël se choisit, avec sa neige et son or', (await root()).look === 'noel' && (await root()).decor === 'noel'
+  && (await token('--accent')) === '#f2b14d', JSON.stringify(await root()));
+check('sa neige tombe', /decor-fall/.test((await decorOf()).moving), JSON.stringify(await decorOf()));
+const garland = await page.locator('.app-bar').evaluate((n) => getComputedStyle(n, '::after').backgroundImage);
+check('une guirlande sous la barre du haut', /svg/.test(garland));
+const holly = await page.locator('.section__head h2').first().evaluate((n) => getComputedStyle(n, '::before').backgroundImage);
+check('ses titres suivent un brin de houx', /svg/.test(holly));
+await page.click('[data-pick-look="holo"]');
+await settle();
+
+// … et imposé à tous du 1er décembre 2026 au 3 janvier 2027 inclus, les
+// choix gardés pour après ; nuit ou clair reste à chacun.
+const mine = { me: 'Gui', look: 'astro', accent: 'green', decor: 'confetti', theme: 'light' };
+for (const [when, imposed] of [[new Date(2026, 10, 30, 23, 59), false], [new Date(2026, 11, 24, 20), true],
+  [new Date(2027, 0, 3, 23, 50), true], [new Date(2027, 0, 4, 0, 5), false]]) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
+  await ctx.clock.setFixedTime(when);
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errors.push(String(e.message)));
+  await p.addInitScript((prefs) => localStorage.setItem('marque-points:prefs:v1', JSON.stringify(prefs)), mine);
+  await p.goto(`${B}#/settings/look`);
+  await p.waitForSelector('#view .section');
+  const set = await p.evaluate(() => ({ ...document.documentElement.dataset }));
+  const said = await p.locator('#look-imposed').count();
+  const picks = await p.locator('[data-pick-look]').count();
+  const day = when.toLocaleString('fr-FR');
+  if (imposed) {
+    check(`${day} : Noël pour tous, en clair comme choisi`, set.look === 'noel' && set.decor === 'noel' && !set.accent && set.theme === 'light',
+      JSON.stringify(set));
+    check(`${day} : les réglages le disent, sans styles à choisir`, said === 1 && picks === 0 && (await p.locator('[data-pick-theme]').count()) === 2);
+    const kept = await p.evaluate(() => JSON.parse(localStorage.getItem('marque-points:prefs:v1')));
+    check(`${day} : les choix de chacun sont gardés`, kept.look === 'astro' && kept.accent === 'green' && kept.decor === 'confetti');
+  } else {
+    check(`${day} : chacun son style`, set.look === 'astro' && set.accent === 'green' && set.decor === 'confetti' && said === 0 && picks === 6,
+      JSON.stringify(set));
+  }
+  await ctx.close();
+}
 
 check('aucune erreur de script', errors.length === 0, errors.join(' | '));
 await browser.close();

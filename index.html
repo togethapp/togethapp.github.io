@@ -5,11 +5,11 @@
     <!-- Only the app's own scripts run: its files, and the script below named
          by its hash. Written by tools/bundle.js; first, since it only covers
          what comes after it. -->
-    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-zmOxWxllqScjJ47K9YIsThamJXWwjvZv/dpQwZFvgwI=' 'sha256-GbccGr8qkLkFTuo/bm9FHHkwgLQQ3z2B6Bd+Guk0y+8='; object-src 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-3qpoBIvPtul1hvfvmkPOa4YiPvkLlvZ/XBM0mbaof+o=' 'sha256-GbccGr8qkLkFTuo/bm9FHHkwgLQQ3z2B6Bd+Guk0y+8='; object-src 'none'; base-uri 'none'" />
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
     <meta name="app-version" content="v18" />
-    <meta name="app-build" content="8b3ffcd8" />
+    <meta name="app-build" content="cd131a38" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -46,11 +46,15 @@
         root.dataset.season = day >= 1221 || day < 320 ? 'winter' : day < 621 ? 'spring' : day < 922 ? 'summer' : 'autumn';
         const prefs = JSON.parse(localStorage.getItem('marque-points:prefs:v1')) || {};
         if (prefs.theme === 'light' || prefs.theme === 'dark') root.dataset.theme = prefs.theme;
-        if (/^(classic|calm|astro|seasons)$/.test(prefs.look || '')) root.dataset.look = prefs.look;
-        if (/^(red|orange|amber|green|cyan|blue|violet|pink)$/.test(prefs.accent || '')) root.dataset.accent = prefs.accent;
-        // The background chosen, or the style's own: the sky, the season.
-        const decor = /^(stars|aurora|season|confetti)$/.test(prefs.decor || '') ? prefs.decor
-          : prefs.look === 'astro' ? 'stars' : prefs.look === 'seasons' ? 'season' : '';
+        // Christmas for everyone until 3 January 2027 included, with its own
+        // colour and background; night or light stays one's own (src/sky.js).
+        const imposed = now >= new Date(2026, 11, 1) && now < new Date(2027, 0, 4);
+        const look = imposed ? 'noel' : prefs.look || '';
+        if (/^(classic|calm|astro|seasons|noel)$/.test(look)) root.dataset.look = look;
+        if (!imposed && /^(red|orange|amber|green|cyan|blue|violet|pink)$/.test(prefs.accent || '')) root.dataset.accent = prefs.accent;
+        // The background chosen, or the style's own: the sky, the season, the snow.
+        const decor = !imposed && /^(stars|aurora|season|confetti|noel)$/.test(prefs.decor || '') ? prefs.decor
+          : look === 'astro' ? 'stars' : look === 'seasons' ? 'season' : look === 'noel' ? 'noel' : '';
         if (decor) root.dataset.decor = decor;
         // The phone's bar takes the page's colour from the start, too.
         const ground = getComputedStyle(root).getPropertyValue('--bg').trim();

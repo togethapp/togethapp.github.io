@@ -154,15 +154,20 @@ web, aucune dépendance, aucun build.
   *Renommer* corrige un nom mal saisi sans toucher aux scores.
 - **Ça marche sur téléphone**, hors ligne, en français ou en anglais (choisi
   dans **Réglages → Langue**, la langue du téléphone d'origine), avec une
-  apparence au choix dans **Réglages → Apparence** : cinq styles (Hologramme,
+  apparence au choix dans **Réglages → Apparence** : six styles (Hologramme,
   le style de l'app ; Classique, papier chaud et ambre ; Épuré, gris et plat ;
   Astronomie, un ciel de nuit — une carte du ciel en clair —, titres en
-  capitales d'atlas ; Saisons, aux couleurs de la saison du calendrier), sous « Couleur et fond »,
+  capitales d'atlas ; Saisons, aux couleurs de la saison du calendrier ; Noël,
+  nuit de sapin et or, titres après un brin de houx, neige sur les cartes et
+  guirlande lumineuse sous la barre du haut — imposé à tous du 1er décembre 2026
+  au 3 janvier 2027 inclus, `skyImposedLook` dans `src/sky.js`, les choix de
+  chacun gardés pour après), sous « Couleur et fond »,
   repliés tant qu'on n'y a rien choisi : huit
   couleurs, du rouge au rose (celle du style est l'une d'elles, cochée
   d'origine), un fond qui bouge — celui du style, des étoiles (avec la lune
   telle qu'elle est ce soir et une étoile filante de temps en temps), une
-  aurore, la saison (pétales, lucioles, feuilles, neige) ou des confettis,
+  aurore, la saison (pétales, lucioles, feuilles, neige), des confettis ou la
+  neige de Noël,
   immobile si le téléphone demande moins d'animations —, nuit (par défaut) ou
   clair — aussi au bouton rond du haut. Gardé sur l'appareil, appliqué avant le
   premier affichage. La vue 3D de l'Accueil prend la nuit, la police et la casse

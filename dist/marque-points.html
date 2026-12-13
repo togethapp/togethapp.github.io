@@ -6,11 +6,11 @@
     <!-- Only the app's own scripts run: its files, and the script below named
          by its hash. Written by tools/bundle.js; first, since it only covers
          what comes after it. -->
-    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-zmOxWxllqScjJ47K9YIsThamJXWwjvZv/dpQwZFvgwI=' 'sha256-ey0siviMl1131ygMykGct9RmK/IOwWLXUEAOGp0Z6ik='; object-src 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-3qpoBIvPtul1hvfvmkPOa4YiPvkLlvZ/XBM0mbaof+o=' 'sha256-ZUQOtW6A7m1xpNgdcDynnkRuvGjQ7uORiR9hO2/9ij4='; object-src 'none'; base-uri 'none'" />
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
     <meta name="app-version" content="v18" />
-    <meta name="app-build" content="8b3ffcd8" />
+    <meta name="app-build" content="cd131a38" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -349,6 +349,77 @@
   clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
 }
 
+/* Noël: a fir-green night lit in gold, cream words, titles in a card's
+   serif after a sprig of holly; snow on the panels, fairy lights hanging
+   under the top bar. In light, cream paper and deep green ink. Its
+   background is the snow (data-decor="noel"). Worn by everyone until
+   3 January 2027 included (src/sky.js, skyImposedLook). */
+:root[data-look='noel'] {
+  --bg: #0a1a13;
+  --surface: #0f2219;
+  --surface-alt: #152c21;
+  --border: #284634;
+  --text: #fbf5e8;
+  --muted: #b9c8b4;
+  --good: #7fe3a4;
+  --bad: #ff8d8d;
+  --accent: var(--accent-amber);
+  --holo-hue: var(--night-amber);
+  --holo-ground: #0f2219;
+  --holo-deep: #050d09;
+  --glow: color-mix(in srgb, var(--accent) 22%, transparent);
+  --grid: transparent;
+  --haze: color-mix(in srgb, var(--night-red) 9%, transparent);
+  --glass: rgb(10 26 19 / 86%);
+  --field: #0c1d15;
+  --scrim: rgb(2 8 5 / 72%);
+  --decor-piece: 36%;
+  --decor-glow: 16%;
+  --decor-light: #ffffff;
+  --noel-snow: #f6f9fc;
+  --noel-snow-shade: #b9cbdc;
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --shadow: 0 1px 2px rgb(0 0 0 / 45%), 0 8px 22px rgb(0 0 0 / 30%);
+  --shadow-lift: 0 0 0 1px var(--ring), 0 12px 30px rgb(0 0 0 / 42%), 0 0 20px var(--glow);
+  --hud: var(--serif);
+  --hud-case: none;
+  --hud-spacing: 0.01em;
+  --section-size: 1.24rem;
+  --section-weight: 600;
+  --section-color: var(--text);
+  --brand-font: var(--serif);
+  --brand-size: 1.2rem;
+  --brand-spacing: 0.01em;
+  --brand-case: none;
+  --tick: none;
+  --thread: 0;
+  --sheen: 8%;
+  --radius: 20px;
+  --radius-sm: 13px;
+}
+
+:root[data-look='noel'][data-theme='light'] {
+  --bg: #f8f3e7;
+  --surface: #ffffff;
+  --surface-alt: #f3ecdb;
+  --border: #e2d5ba;
+  --text: #10251a;
+  --muted: #4c5d4d;
+  --good: #1c7444;
+  --bad: #b3263a;
+  --haze: color-mix(in srgb, var(--night-red) 8%, transparent);
+  --glass: rgb(248 243 231 / 88%);
+  --field: #fffdf8;
+  --scrim: rgb(16 37 26 / 40%);
+  --decor-piece: 55%;
+  --decor-glow: 12%;
+  --decor-light: #8394b8;
+  --noel-snow: #ffffff;
+  --noel-snow-shade: #c6d4e3;
+  --shadow: 0 1px 2px rgb(16 37 26 / 7%), 0 6px 18px rgb(16 37 26 / 7%);
+  --shadow-lift: 0 0 0 1px var(--ring), 0 12px 28px rgb(16 37 26 / 12%);
+}
+
 /* Saisons: the season's colours, from the calendar — `data-season`, written
    with the style (view-look.js, and index.html before the first paint).
    Plain titles, a tint of the season on the panels; its background is the
@@ -659,8 +730,8 @@ a { color: inherit; }
 @keyframes decor-sway { from { translate: -10px 0; } to { translate: 10px 0; } }
 @keyframes decor-twinkle { from { opacity: 0.45; } }
 
-:root:is([data-decor='confetti'], [data-decor='season']) .decor::before,
-:root:is([data-decor='confetti'], [data-decor='season']) .decor::after {
+:root:is([data-decor='confetti'], [data-decor='season'], [data-decor='noel']) .decor::before,
+:root:is([data-decor='confetti'], [data-decor='season'], [data-decor='noel']) .decor::after {
   top: calc(-1 * var(--tile));
   left: -12px;
   right: calc(min(0px, var(--drift)) - 12px);
@@ -898,7 +969,8 @@ a { color: inherit; }
 :root[data-decor='season'][data-season='winter'] .decor::before,
 :root[data-decor='season'][data-season='winter'] .decor::after { background-color: var(--p-light); }
 
-:root[data-decor='season'][data-season='winter'] .decor::before {
+:root[data-decor='season'][data-season='winter'] .decor::before,
+:root[data-decor='noel'] .decor::before {
   --tile: 200px;
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Ccircle cx='165.3' cy='101.6' r='1.2'/%3E%3Ccircle cx='10.9' cy='8.6' r='1.8'/%3E%3Ccircle cx='7.2' cy='178.1' r='1.2'/%3E%3Ccircle cx='105.5' cy='191.3' r='1.5'/%3E%3Ccircle cx='109.4' cy='19.7' r='1.8'/%3E%3Ccircle cx='57' cy='101.4' r='1.8'/%3E%3Ccircle cx='191.3' cy='19.9' r='1.2'/%3E%3Ccircle cx='187.1' cy='192' r='1.5'/%3E%3Ccircle cx='53.7' cy='40.2' r='1.2'/%3E%3Ccircle cx='109.2' cy='132.4' r='1.2'/%3E%3Ccircle cx='8.7' cy='87.7' r='1.8'/%3E%3Ccircle cx='60.5' cy='155.9' r='1.5'/%3E%3Ccircle cx='115.6' cy='68.4' r='1.2'/%3E%3Ccircle cx='162' cy='59.5' r='1.8'/%3E%3C/svg%3E");
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Ccircle cx='165.3' cy='101.6' r='1.2'/%3E%3Ccircle cx='10.9' cy='8.6' r='1.8'/%3E%3Ccircle cx='7.2' cy='178.1' r='1.2'/%3E%3Ccircle cx='105.5' cy='191.3' r='1.5'/%3E%3Ccircle cx='109.4' cy='19.7' r='1.8'/%3E%3Ccircle cx='57' cy='101.4' r='1.8'/%3E%3Ccircle cx='191.3' cy='19.9' r='1.2'/%3E%3Ccircle cx='187.1' cy='192' r='1.5'/%3E%3Ccircle cx='53.7' cy='40.2' r='1.2'/%3E%3Ccircle cx='109.2' cy='132.4' r='1.2'/%3E%3Ccircle cx='8.7' cy='87.7' r='1.8'/%3E%3Ccircle cx='60.5' cy='155.9' r='1.5'/%3E%3Ccircle cx='115.6' cy='68.4' r='1.2'/%3E%3Ccircle cx='162' cy='59.5' r='1.8'/%3E%3C/svg%3E");
@@ -910,6 +982,30 @@ a { color: inherit; }
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Ccircle cx='292.9' cy='86.1' r='2.2'/%3E%3Ccircle cx='103.8' cy='279.1' r='2.6'/%3E%3Ccircle cx='50.2' cy='41.2' r='2.2'/%3E%3Ccircle cx='258.9' cy='289.2' r='2.6'/%3E%3Ccircle cx='197.6' cy='176' r='2.6'/%3E%3Ccircle cx='14.6' cy='162.4' r='2.6'/%3E%3Ccircle cx='198.1' cy='48.2' r='2.6'/%3E%3Ccircle cx='9' cy='247.8' r='3'/%3E%3Cpath d='M0-5V5M-4.3-2.5 4.3 2.5M-4.3 2.5 4.3-2.5M-1.4-4.2 0-2.8 1.4-4.2M-1.4 4.2 0 2.8 1.4 4.2' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round' transform='translate(107.8 178.7) rotate(13)'/%3E%3Cpath d='M0-5V5M-4.3-2.5 4.3 2.5M-4.3 2.5 4.3-2.5M-1.4-4.2 0-2.8 1.4-4.2M-1.4 4.2 0 2.8 1.4 4.2' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round' transform='translate(278.2 167.7) rotate(27)'/%3E%3C/svg%3E");
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Ccircle cx='292.9' cy='86.1' r='2.2'/%3E%3Ccircle cx='103.8' cy='279.1' r='2.6'/%3E%3Ccircle cx='50.2' cy='41.2' r='2.2'/%3E%3Ccircle cx='258.9' cy='289.2' r='2.6'/%3E%3Ccircle cx='197.6' cy='176' r='2.6'/%3E%3Ccircle cx='14.6' cy='162.4' r='2.6'/%3E%3Ccircle cx='198.1' cy='48.2' r='2.6'/%3E%3Ccircle cx='9' cy='247.8' r='3'/%3E%3Cpath d='M0-5V5M-4.3-2.5 4.3 2.5M-4.3 2.5 4.3-2.5M-1.4-4.2 0-2.8 1.4-4.2M-1.4 4.2 0 2.8 1.4 4.2' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round' transform='translate(107.8 178.7) rotate(13)'/%3E%3Cpath d='M0-5V5M-4.3-2.5 4.3 2.5M-4.3 2.5 4.3-2.5M-1.4-4.2 0-2.8 1.4-4.2M-1.4 4.2 0 2.8 1.4 4.2' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round' transform='translate(278.2 167.7) rotate(27)'/%3E%3C/svg%3E");
   animation: decor-fall 13s linear infinite, decor-sway 5s ease-in-out -2.5s infinite alternate;
+}
+
+/* Noël: fine snow far away, nearer flakes turning as they fall, and warm
+   lights twinkling here and there, like a window lit at night. */
+:root[data-decor='noel'] .decor::before { background-color: var(--p-light); }
+
+:root[data-decor='noel'] .decor::after {
+  --tile: 340px;
+  background-color: var(--p-light);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='340'%3E%3Cpath d='M30.0 40.0L35.2 43.0M32.9 41.6l2.0 -0.5M32.9 41.6l0.5 2.0M30.0 40.0L30.0 46.0M30.0 43.3l1.5 1.5M30.0 43.3l-1.5 1.5M30.0 40.0L24.8 43.0M27.1 41.6l-0.5 2.0M27.1 41.6l-2.0 -0.5M30.0 40.0L24.8 37.0M27.1 38.4l-2.0 0.5M27.1 38.4l-0.5 -2.0M30.0 40.0L30.0 34.0M30.0 36.7l-1.5 -1.5M30.0 36.7l1.5 -1.5M30.0 40.0L35.2 37.0M32.9 38.4l0.5 -2.0M32.9 38.4l2.0 0.5M190.0 70.0L194.3 71.3M192.4 70.7l1.4 -0.7M192.4 70.7l0.7 1.4M190.0 70.0L191.0 74.4M190.6 72.4l1.3 0.8M190.6 72.4l-0.8 1.3M190.0 70.0L186.7 73.1M188.2 71.7l-0.1 1.6M188.2 71.7l-1.6 -0.1M190.0 70.0L185.7 68.7M187.6 69.3l-1.4 0.7M187.6 69.3l-0.7 -1.4M190.0 70.0L189.0 65.6M189.4 67.6l-1.3 -0.8M189.4 67.6l0.8 -1.3M190.0 70.0L193.3 66.9M191.8 68.3l0.1 -1.6M191.8 68.3l1.6 0.1M110.0 150.0L115.6 155.0M113.1 152.8l2.6 -0.1M113.1 152.8l0.1 2.6M110.0 150.0L108.4 157.3M109.1 154.0l1.4 2.2M109.1 154.0l-2.2 1.4M110.0 150.0L102.9 152.3M106.1 151.3l-1.2 2.3M106.1 151.3l-2.3 -1.2M110.0 150.0L104.4 145.0M106.9 147.2l-2.6 0.1M106.9 147.2l-0.1 -2.6M110.0 150.0L111.6 142.7M110.9 146.0l-1.4 -2.2M110.9 146.0l2.2 -1.4M110.0 150.0L117.1 147.7M113.9 148.7l1.2 -2.3M113.9 148.7l2.3 1.2M270.0 190.0L274.2 192.7M272.3 191.5l1.7 -0.4M272.3 191.5l0.4 1.7M270.0 190.0L269.7 195.0M269.9 192.7l1.2 1.3M269.9 192.7l-1.3 1.2M270.0 190.0L265.5 192.3M267.5 191.2l-0.5 1.7M267.5 191.2l-1.7 -0.5M270.0 190.0L265.8 187.3M267.7 188.5l-1.7 0.4M267.7 188.5l-0.4 -1.7M270.0 190.0L270.3 185.0M270.1 187.3l-1.2 -1.3M270.1 187.3l1.3 -1.2M270.0 190.0L274.5 187.7M272.5 188.8l0.5 -1.7M272.5 188.8l1.7 0.5M60.0 260.0L64.1 263.7M62.2 262.0l1.9 -0.1M62.2 262.0l0.1 1.9M60.0 260.0L58.9 265.4M59.4 263.0l1.0 1.6M59.4 263.0l-1.6 1.0M60.0 260.0L54.8 261.7M57.1 260.9l-0.9 1.7M57.1 260.9l-1.7 -0.9M60.0 260.0L55.9 256.3M57.8 258.0l-1.9 0.1M57.8 258.0l-0.1 -1.9M60.0 260.0L61.1 254.6M60.6 257.0l-1.0 -1.6M60.6 257.0l1.6 -1.0M60.0 260.0L65.2 258.3M62.9 259.1l0.9 -1.7M62.9 259.1l1.7 0.9M220.0 300.0L226.5 302.6M223.6 301.4l2.3 -1.0M223.6 301.4l1.0 2.3M220.0 300.0L221.0 306.9M220.5 303.8l2.0 1.5M220.5 303.8l-1.5 2.0M220.0 300.0L214.5 304.3M217.0 302.4l-0.3 2.4M217.0 302.4l-2.4 -0.3M220.0 300.0L213.5 297.4M216.4 298.6l-2.3 1.0M216.4 298.6l-1.0 -2.3M220.0 300.0L219.0 293.1M219.5 296.2l-2.0 -1.5M219.5 296.2l1.5 -2.0M220.0 300.0L225.5 295.7M223.0 297.6l0.3 -2.4M223.0 297.6l2.4 0.3M300.0 40.0L304.0 40.6M302.2 40.3l1.1 -0.8M302.2 40.3l0.8 1.1M300.0 40.0L301.4 43.7M300.8 42.1l1.3 0.6M300.8 42.1l-0.6 1.3M300.0 40.0L297.5 43.1M298.6 41.7l0.1 1.4M298.6 41.7l-1.4 0.1M300.0 40.0L296.0 39.4M297.8 39.7l-1.1 0.8M297.8 39.7l-0.8 -1.1M300.0 40.0L298.6 36.3M299.2 37.9l-1.3 -0.6M299.2 37.9l0.6 -1.3M300.0 40.0L302.5 36.9M301.4 38.3l-0.1 -1.4M301.4 38.3l1.4 -0.1M150.0 230.0L153.5 231.5M151.9 230.9l1.2 -0.5M151.9 230.9l0.5 1.2M150.0 230.0L150.4 233.8M150.2 232.1l1.0 0.8M150.2 232.1l-0.8 1.0M150.0 230.0L146.9 232.2M148.3 231.2l-0.2 1.3M148.3 231.2l-1.3 -0.2M150.0 230.0L146.5 228.5M148.1 229.1l-1.2 0.5M148.1 229.1l-0.5 -1.2M150.0 230.0L149.6 226.2M149.8 227.9l-1.0 -0.8M149.8 227.9l0.8 -1.0M150.0 230.0L153.1 227.8M151.7 228.8l0.2 -1.3M151.7 228.8l1.3 0.2' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='340'%3E%3Cpath d='M30.0 40.0L35.2 43.0M32.9 41.6l2.0 -0.5M32.9 41.6l0.5 2.0M30.0 40.0L30.0 46.0M30.0 43.3l1.5 1.5M30.0 43.3l-1.5 1.5M30.0 40.0L24.8 43.0M27.1 41.6l-0.5 2.0M27.1 41.6l-2.0 -0.5M30.0 40.0L24.8 37.0M27.1 38.4l-2.0 0.5M27.1 38.4l-0.5 -2.0M30.0 40.0L30.0 34.0M30.0 36.7l-1.5 -1.5M30.0 36.7l1.5 -1.5M30.0 40.0L35.2 37.0M32.9 38.4l0.5 -2.0M32.9 38.4l2.0 0.5M190.0 70.0L194.3 71.3M192.4 70.7l1.4 -0.7M192.4 70.7l0.7 1.4M190.0 70.0L191.0 74.4M190.6 72.4l1.3 0.8M190.6 72.4l-0.8 1.3M190.0 70.0L186.7 73.1M188.2 71.7l-0.1 1.6M188.2 71.7l-1.6 -0.1M190.0 70.0L185.7 68.7M187.6 69.3l-1.4 0.7M187.6 69.3l-0.7 -1.4M190.0 70.0L189.0 65.6M189.4 67.6l-1.3 -0.8M189.4 67.6l0.8 -1.3M190.0 70.0L193.3 66.9M191.8 68.3l0.1 -1.6M191.8 68.3l1.6 0.1M110.0 150.0L115.6 155.0M113.1 152.8l2.6 -0.1M113.1 152.8l0.1 2.6M110.0 150.0L108.4 157.3M109.1 154.0l1.4 2.2M109.1 154.0l-2.2 1.4M110.0 150.0L102.9 152.3M106.1 151.3l-1.2 2.3M106.1 151.3l-2.3 -1.2M110.0 150.0L104.4 145.0M106.9 147.2l-2.6 0.1M106.9 147.2l-0.1 -2.6M110.0 150.0L111.6 142.7M110.9 146.0l-1.4 -2.2M110.9 146.0l2.2 -1.4M110.0 150.0L117.1 147.7M113.9 148.7l1.2 -2.3M113.9 148.7l2.3 1.2M270.0 190.0L274.2 192.7M272.3 191.5l1.7 -0.4M272.3 191.5l0.4 1.7M270.0 190.0L269.7 195.0M269.9 192.7l1.2 1.3M269.9 192.7l-1.3 1.2M270.0 190.0L265.5 192.3M267.5 191.2l-0.5 1.7M267.5 191.2l-1.7 -0.5M270.0 190.0L265.8 187.3M267.7 188.5l-1.7 0.4M267.7 188.5l-0.4 -1.7M270.0 190.0L270.3 185.0M270.1 187.3l-1.2 -1.3M270.1 187.3l1.3 -1.2M270.0 190.0L274.5 187.7M272.5 188.8l0.5 -1.7M272.5 188.8l1.7 0.5M60.0 260.0L64.1 263.7M62.2 262.0l1.9 -0.1M62.2 262.0l0.1 1.9M60.0 260.0L58.9 265.4M59.4 263.0l1.0 1.6M59.4 263.0l-1.6 1.0M60.0 260.0L54.8 261.7M57.1 260.9l-0.9 1.7M57.1 260.9l-1.7 -0.9M60.0 260.0L55.9 256.3M57.8 258.0l-1.9 0.1M57.8 258.0l-0.1 -1.9M60.0 260.0L61.1 254.6M60.6 257.0l-1.0 -1.6M60.6 257.0l1.6 -1.0M60.0 260.0L65.2 258.3M62.9 259.1l0.9 -1.7M62.9 259.1l1.7 0.9M220.0 300.0L226.5 302.6M223.6 301.4l2.3 -1.0M223.6 301.4l1.0 2.3M220.0 300.0L221.0 306.9M220.5 303.8l2.0 1.5M220.5 303.8l-1.5 2.0M220.0 300.0L214.5 304.3M217.0 302.4l-0.3 2.4M217.0 302.4l-2.4 -0.3M220.0 300.0L213.5 297.4M216.4 298.6l-2.3 1.0M216.4 298.6l-1.0 -2.3M220.0 300.0L219.0 293.1M219.5 296.2l-2.0 -1.5M219.5 296.2l1.5 -2.0M220.0 300.0L225.5 295.7M223.0 297.6l0.3 -2.4M223.0 297.6l2.4 0.3M300.0 40.0L304.0 40.6M302.2 40.3l1.1 -0.8M302.2 40.3l0.8 1.1M300.0 40.0L301.4 43.7M300.8 42.1l1.3 0.6M300.8 42.1l-0.6 1.3M300.0 40.0L297.5 43.1M298.6 41.7l0.1 1.4M298.6 41.7l-1.4 0.1M300.0 40.0L296.0 39.4M297.8 39.7l-1.1 0.8M297.8 39.7l-0.8 -1.1M300.0 40.0L298.6 36.3M299.2 37.9l-1.3 -0.6M299.2 37.9l0.6 -1.3M300.0 40.0L302.5 36.9M301.4 38.3l-0.1 -1.4M301.4 38.3l1.4 -0.1M150.0 230.0L153.5 231.5M151.9 230.9l1.2 -0.5M151.9 230.9l0.5 1.2M150.0 230.0L150.4 233.8M150.2 232.1l1.0 0.8M150.2 232.1l-0.8 1.0M150.0 230.0L146.9 232.2M148.3 231.2l-0.2 1.3M148.3 231.2l-1.3 -0.2M150.0 230.0L146.5 228.5M148.1 229.1l-1.2 0.5M148.1 229.1l-0.5 -1.2M150.0 230.0L149.6 226.2M149.8 227.9l-1.0 -0.8M149.8 227.9l0.8 -1.0M150.0 230.0L153.1 227.8M151.7 228.8l0.2 -1.3M151.7 228.8l1.3 0.2' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E");
+  animation: decor-fall 30s linear infinite, decor-sway 5s ease-in-out -1s infinite alternate;
+}
+
+:root[data-decor='noel'] .decor > i:first-child {
+  inset: -20px;
+  background:
+    radial-gradient(circle at 34px 90px, var(--p-amber) 0 2px, transparent 10px),
+    radial-gradient(circle at 210px 40px, var(--p-red) 0 1.8px, transparent 9px),
+    radial-gradient(circle at 150px 200px, var(--p-amber) 0 2.2px, transparent 11px),
+    radial-gradient(circle at 260px 260px, var(--p-green) 0 1.7px, transparent 9px),
+    radial-gradient(circle at 80px 300px, var(--p-red) 0 2px, transparent 10px);
+  background-size: 290px 340px;
+  animation: decor-twinkle 2.6s ease-in-out infinite alternate;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4046,6 +4142,92 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 }
 .date-tile__day { font-size: 1.2rem; font-weight: 750; color: var(--text); font-variant-numeric: tabular-nums; }
 .date-tile__month { margin-top: 3px; font-size: 0.68rem; font-weight: 650; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* ------------------------------------------------------------------ noël --- */
+/* Fairy lights hang under the top bar, on a wire, and twinkle in turn: two
+   strings of bulbs out of step. Still for a phone that asks for less motion. */
+:root[data-look='noel'] .app-bar::before,
+:root[data-look='noel'] .app-bar::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  bottom: auto;
+  left: 0;
+  right: 0;
+  height: 21px;
+  opacity: 1;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='18'%3E%3Cpath d='M0 2Q16 12 32 2T64 2' fill='none' stroke='%237c8a76' stroke-width='1.1'/%3E%3Crect x='6.7' y='4.75' width='2.6' height='2.4' rx='.6' fill='%235d6658'/%3E%3Cellipse cx='8' cy='10.15' rx='2.5' ry='3.4' fill='%23ff4d4d'/%3E%3Cellipse cx='7.2' cy='9.15' rx='.7' ry='1.2' fill='%23fff' fill-opacity='.6'/%3E%3Crect x='38.7' y='4.75' width='2.6' height='2.4' rx='.6' fill='%235d6658'/%3E%3Cellipse cx='40' cy='10.15' rx='2.5' ry='3.4' fill='%234fd98a'/%3E%3Cellipse cx='39.2' cy='9.15' rx='.7' ry='1.2' fill='%23fff' fill-opacity='.6'/%3E%3C/svg%3E") -4px 0 / 75px 21px repeat-x;
+  filter: drop-shadow(0 0 3px rgb(255 200 120 / 55%));
+  pointer-events: none;
+  animation: noel-glow 3.2s ease-in-out infinite alternate;
+}
+
+:root[data-look='noel'] .app-bar::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='18'%3E%3Crect x='22.7' y='4.75' width='2.6' height='2.4' rx='.6' fill='%235d6658'/%3E%3Cellipse cx='24' cy='10.15' rx='2.5' ry='3.4' fill='%23ffcf4d'/%3E%3Cellipse cx='23.2' cy='9.15' rx='.7' ry='1.2' fill='%23fff' fill-opacity='.6'/%3E%3Crect x='54.7' y='4.75' width='2.6' height='2.4' rx='.6' fill='%235d6658'/%3E%3Cellipse cx='56' cy='10.15' rx='2.5' ry='3.4' fill='%237ab8ff'/%3E%3Cellipse cx='55.2' cy='9.15' rx='.7' ry='1.2' fill='%23fff' fill-opacity='.6'/%3E%3C/svg%3E");
+  animation: noel-blink 2.3s ease-in-out -1s infinite alternate;
+}
+
+@keyframes noel-glow { from { filter: brightness(0.7) drop-shadow(0 0 1px rgb(255 200 120 / 30%)); } }
+@keyframes noel-blink { from { opacity: 0.3; } }
+
+/* A gold star after the name. */
+:root[data-look='noel'] .app-bar__brand strong::after {
+  content: '';
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-left: 0.3em;
+  vertical-align: 0.42em;
+  background: var(--accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0L12.2 7.4L20 7.6L13.7 12.2L16.2 20L10 15.2L3.8 20L6.3 12.2L0 7.6L7.8 7.4Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0L12.2 7.4L20 7.6L13.7 12.2L16.2 20L10 15.2L3.8 20L6.3 12.2L0 7.6L7.8 7.4Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Titles follow a sprig of holly. */
+:root[data-look='noel'] .section__head h2::before {
+  display: block;
+  width: 24px;
+  height: 16px;
+  border-radius: 0;
+  box-shadow: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16'%3E%3Cpath d='M12 10C10.5 7.5 9 7 7.6 7.4C7.9 6.2 7.2 5.2 6 5.2C6.1 3.9 5.2 3 3.9 3.2C3.6 2 2.4 1.5 1 1.8C2 3.6 2 5.4 3 7C4.2 8.9 6.6 10.4 12 10Z' fill='%232e9a5c'/%3E%3Cpath d='M12 10C10.5 7.5 9 7 7.6 7.4C7.9 6.2 7.2 5.2 6 5.2C6.1 3.9 5.2 3 3.9 3.2C3.6 2 2.4 1.5 1 1.8C2 3.6 2 5.4 3 7C4.2 8.9 6.6 10.4 12 10Z' fill='%2323804b' transform='matrix(-1 0 0 1 24 0)'/%3E%3Cpath d='M12 10L3 3.2M12 10L21 3.2' stroke='%231b5e38' stroke-width='.5'/%3E%3Ccircle cx='12' cy='10.2' r='2.3' fill='%23e0352e'/%3E%3Ccircle cx='9.6' cy='12.6' r='2.1' fill='%23c92a25'/%3E%3Ccircle cx='14.3' cy='12.7' r='2.1' fill='%23d8322c'/%3E%3Ccircle cx='11.3' cy='9.4' r='.7' fill='%23fff' fill-opacity='.7'/%3E%3Ccircle cx='9' cy='11.9' r='.6' fill='%23fff' fill-opacity='.6'/%3E%3Ccircle cx='13.7' cy='12' r='.6' fill='%23fff' fill-opacity='.6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Snow settled on the panels' top edge, on their left: a drift, lit from
+   above, with an icicle or two of it running over the edge. */
+:root[data-look='noel'] :is(.card, .game-card)::before {
+  display: block;
+  top: -7px;
+  left: 12px;
+  right: auto;
+  width: min(52%, 210px);
+  height: 15px;
+  opacity: 1;
+  background: linear-gradient(180deg, var(--noel-snow) 35%, var(--noel-snow-shade));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 16' preserveAspectRatio='none'%3E%3Cpath d='M0 9C1 6 4 5 7 5.6C9 2.4 14 1.2 18 3C21 .6 27 .2 31 2.4C35 .8 41 1 44 3.6C49 2 56 2.4 59 4.8C64 3.4 71 3.8 74 6C79 5 86 5.6 89 7.4C93 6.8 98 7.6 100 9.2V11C98 11.6 97 13 96.4 14.6C95.6 13 94.4 12.2 92 12C88 12.4 84 11.8 80 12.4C77 12.6 76 14 75.6 15.6C75 14 73.6 12.8 71 12.8C64 12.6 56 13 48 12.6C42 12.4 39 13 38 14.4C37.2 13 35.6 12.4 33 12.6C25 13 17 12.6 10 12.8C6 12.8 3 12.8 0 13Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 16' preserveAspectRatio='none'%3E%3Cpath d='M0 9C1 6 4 5 7 5.6C9 2.4 14 1.2 18 3C21 .6 27 .2 31 2.4C35 .8 41 1 44 3.6C49 2 56 2.4 59 4.8C64 3.4 71 3.8 74 6C79 5 86 5.6 89 7.4C93 6.8 98 7.6 100 9.2V11C98 11.6 97 13 96.4 14.6C95.6 13 94.4 12.2 92 12C88 12.4 84 11.8 80 12.4C77 12.6 76 14 75.6 15.6C75 14 73.6 12.8 71 12.8C64 12.6 56 13 48 12.6C42 12.4 39 13 38 14.4C37.2 13 35.6 12.4 33 12.6C25 13 17 12.6 10 12.8C6 12.8 3 12.8 0 13Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+
+/* Page titles in the card's serif too. */
+:root[data-look='noel'] h1 { font-family: var(--serif); font-weight: 650; letter-spacing: 0; }
+
+/* The bar below edged with gold, like a ribbon. */
+:root[data-look='noel'] .tabs { border-top-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look='noel'] .app-bar::before,
+  :root[data-look='noel'] .app-bar::after { animation: none; }
+}
+
+/* Said in the settings while everyone wears it. */
+.look-imposed {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--text);
+}
     </style>
     <!-- Before the first paint: the style, colour, theme and background chosen
          in the settings, and the season of the day, so the page does not
@@ -4059,11 +4241,15 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
         root.dataset.season = day >= 1221 || day < 320 ? 'winter' : day < 621 ? 'spring' : day < 922 ? 'summer' : 'autumn';
         const prefs = JSON.parse(localStorage.getItem('marque-points:prefs:v1')) || {};
         if (prefs.theme === 'light' || prefs.theme === 'dark') root.dataset.theme = prefs.theme;
-        if (/^(classic|calm|astro|seasons)$/.test(prefs.look || '')) root.dataset.look = prefs.look;
-        if (/^(red|orange|amber|green|cyan|blue|violet|pink)$/.test(prefs.accent || '')) root.dataset.accent = prefs.accent;
-        // The background chosen, or the style's own: the sky, the season.
-        const decor = /^(stars|aurora|season|confetti)$/.test(prefs.decor || '') ? prefs.decor
-          : prefs.look === 'astro' ? 'stars' : prefs.look === 'seasons' ? 'season' : '';
+        // Christmas for everyone until 3 January 2027 included, with its own
+        // colour and background; night or light stays one's own (src/sky.js).
+        const imposed = now >= new Date(2026, 11, 1) && now < new Date(2027, 0, 4);
+        const look = imposed ? 'noel' : prefs.look || '';
+        if (/^(classic|calm|astro|seasons|noel)$/.test(look)) root.dataset.look = look;
+        if (!imposed && /^(red|orange|amber|green|cyan|blue|violet|pink)$/.test(prefs.accent || '')) root.dataset.accent = prefs.accent;
+        // The background chosen, or the style's own: the sky, the season, the snow.
+        const decor = !imposed && /^(stars|aurora|season|confetti|noel)$/.test(prefs.decor || '') ? prefs.decor
+          : look === 'astro' ? 'stars' : look === 'seasons' ? 'season' : look === 'noel' ? 'noel' : '';
         if (decor) root.dataset.decor = decor;
         // The phone's bar takes the page's colour from the start, too.
         const ground = getComputedStyle(root).getPropertyValue('--bg').trim();
@@ -4334,6 +4520,7 @@ const FR = {
 'look.calm': 'Épuré',
 'look.astro': 'Astronomie',
 'look.seasons': 'Saisons',
+'look.noel': 'Noël',
 'look.colour': 'Couleur',
 'look.accent.own': '{name} — celle du style',
 'look.accent.red': 'Rouge',
@@ -4350,12 +4537,15 @@ const FR = {
 'look.decor.aurora': 'Aurore',
 'look.decor.season': 'Saison',
 'look.decor.confetti': 'Confettis',
+'look.decor.noel': 'Neige de Noël',
 'look.seasonNow': 'La saison suit le calendrier : en ce moment, {season}',
 'look.season.spring': 'le printemps, des pétales au vent.',
 'look.season.summer': 'l’été, des lucioles.',
 'look.season.autumn': 'l’automne, des feuilles qui tombent.',
 'look.season.winter': 'l’hiver, de la neige.',
 'look.moonNow': 'La lune y est telle qu’elle est ce soir.',
+'look.noelNow': 'La neige tombe, les guirlandes scintillent.',
+'look.imposed.noel': 'Jusqu’au 3 janvier, Together s’habille pour Noël, chez tout le monde. Vos style, couleur et fond reviendront ensuite ; nuit ou clair reste à votre choix.',
 'look.decorStill': 'Le fond reste immobile si le téléphone demande moins d’animations.',
 'look.more': 'Couleur et fond',
 'settings.noName': 'Pas encore de prénom',
@@ -5705,6 +5895,7 @@ const EN = {
 'look.calm': 'Calm',
 'look.astro': 'Astronomy',
 'look.seasons': 'Seasons',
+'look.noel': 'Christmas',
 'look.colour': 'Colour',
 'look.accent.own': '{name} — the style’s own',
 'look.accent.red': 'Red',
@@ -5721,12 +5912,15 @@ const EN = {
 'look.decor.aurora': 'Aurora',
 'look.decor.season': 'Season',
 'look.decor.confetti': 'Confetti',
+'look.decor.noel': 'Christmas snow',
 'look.seasonNow': 'The season follows the calendar: right now, {season}',
 'look.season.spring': 'spring, petals on the wind.',
 'look.season.summer': 'summer, fireflies.',
 'look.season.autumn': 'autumn, falling leaves.',
 'look.season.winter': 'winter, snow.',
 'look.moonNow': 'The moon is there as it is tonight.',
+'look.noelNow': 'Snow falls, the fairy lights twinkle.',
+'look.imposed.noel': 'Until 3 January, Together dresses up for Christmas, for everyone. Your style, colour and background will come back afterwards; night or light is still yours to choose.',
 'look.decorStill': 'The background stays still when the phone asks for less motion.',
 'look.more': 'Colour and background',
 'settings.noName': 'No first name yet',
@@ -10236,6 +10430,9 @@ return skyMask(`<circle cx='24' cy='24' r='20' fill-opacity='.2'/><path d='${sky
 }
 function skyMoonLine(phase) {
 return skyMask(`<g fill='none' stroke='black' stroke-width='1.6'><circle cx='24' cy='24' r='20'/><path d='M24 44${skyMoonShape(phase).edge}'/></g>`);
+}
+function skyImposedLook(date = new Date()) {
+return date >= new Date(2026, 11, 1) && date < new Date(2027, 0, 4) ? 'noel' : '';
 }
 
 // ---- src/flows.js ----------------------------------------------------
@@ -21471,12 +21668,12 @@ requestAnimationFrame(frame);
 }
 
 // ---- src/view-look.js ------------------------------------------------
-const LOOKS = ['holo', 'classic', 'calm', 'astro', 'seasons'];
+const LOOKS = ['holo', 'classic', 'calm', 'astro', 'seasons', 'noel'];
 const LOOK_ACCENTS = ['red', 'orange', 'amber', 'green', 'cyan', 'blue', 'violet', 'pink'];
-const LOOK_DECORS = ['stars', 'aurora', 'season', 'confetti'];
-const LOOK_OWN_ACCENT = { holo: 'cyan', classic: 'amber', calm: 'blue', astro: 'violet' };
+const LOOK_DECORS = ['stars', 'aurora', 'season', 'confetti', 'noel'];
+const LOOK_OWN_ACCENT = { holo: 'cyan', classic: 'amber', calm: 'blue', astro: 'violet', noel: 'amber' };
 const SEASON_ACCENT = { spring: 'pink', summer: 'amber', autumn: 'orange', winter: 'blue' };
-const LOOK_OWN_DECOR = { astro: 'stars', seasons: 'season' };
+const LOOK_OWN_DECOR = { astro: 'stars', seasons: 'season', noel: 'noel' };
 function ownAccent(look) {
 return look === 'seasons' ? SEASON_ACCENT[skySeason()] : LOOK_OWN_ACCENT[look];
 }
@@ -21484,13 +21681,13 @@ function lookIsDark() {
 return state.prefs.theme !== 'light';
 }
 function chosenLook() {
-return LOOKS.includes(state.prefs.look) ? state.prefs.look : 'holo';
+return skyImposedLook() || (LOOKS.includes(state.prefs.look) ? state.prefs.look : 'holo');
 }
 function chosenAccent() {
-return LOOK_ACCENTS.includes(state.prefs.accent) ? state.prefs.accent : '';
+return !skyImposedLook() && LOOK_ACCENTS.includes(state.prefs.accent) ? state.prefs.accent : '';
 }
 function chosenDecor() {
-return LOOK_DECORS.includes(state.prefs.decor) ? state.prefs.decor : '';
+return !skyImposedLook() && LOOK_DECORS.includes(state.prefs.decor) ? state.prefs.decor : '';
 }
 function shownDecor() {
 return chosenDecor() || LOOK_OWN_DECOR[chosenLook()] || '';
@@ -21522,7 +21719,8 @@ const ground = getComputedStyle(root).getPropertyValue('--bg').trim();
 document.querySelector('meta[name="theme-color"]')?.setAttribute('content', ground || '#050b16');
 }
 function refreshSky() {
-const turned = document.documentElement.dataset.season !== skySeason();
+const root = document.documentElement;
+const turned = root.dataset.season !== skySeason() || (root.dataset.look === 'noel') !== (chosenLook() === 'noel');
 applyLook();
 return turned;
 }
@@ -21546,6 +21744,7 @@ const decor = chosenDecor();
 const shown = shownDecor();
 const season = skySeason();
 const dark = lookIsDark();
+const imposed = skyImposedLook();
 const more = moreOpen || Boolean(accent || decor);
 const chip = (kind, value, label, on) => `
     <button type="button" class="chip ${on ? 'chip--on' : ''}" data-pick-${kind}="${escapeHtml(value)}"
@@ -21561,22 +21760,24 @@ const dot = (value) => `
 const about = [
 shown === 'season' ? t('look.seasonNow', { season: t(`look.season.${season}`) }) : '',
 shown === 'stars' ? t('look.moonNow') : '',
+shown === 'noel' ? t('look.noelNow') : '',
 shown ? t('look.decorStill') : '',
 ].filter(Boolean).join(' ');
 return `
     <section class="section">
       <div class="section__head"><h2>${escapeHtml(t('look.title'))}</h2></div>
       <div class="stack stack--tight">
+        ${imposed ? `<p class="look-imposed" id="look-imposed">${escapeHtml(t(`look.imposed.${imposed}`))}</p>` : `
         <span class="muted small">${escapeHtml(t('look.style'))}</span>
         <div class="row row--chips" role="group" aria-label="${escapeHtml(t('look.style'))}">
           ${LOOKS.map((value) => chip('look', value, t(`look.${value}`), look === value)).join('')}
-        </div>
+        </div>`}
         <span class="muted small">${escapeHtml(t('look.theme'))}</span>
         <div class="row row--chips" role="group" aria-label="${escapeHtml(t('look.theme'))}">
           ${chip('theme', 'dark', t('look.night'), dark)}
           ${chip('theme', 'light', t('look.light'), !dark)}
         </div>
-        <details class="look-more" id="look-more" ${more ? 'open' : ''}>
+        ${imposed ? '' : `<details class="look-more" id="look-more" ${more ? 'open' : ''}>
           <summary>${escapeHtml(t('look.more'))}</summary>
           <div class="stack stack--tight">
             <span class="muted small">${escapeHtml(t('look.colour'))}</span>
@@ -21590,7 +21791,7 @@ return `
             </div>
             ${about ? `<span class="muted small" id="look-decor-about">${escapeHtml(about)}</span>` : ''}
           </div>
-        </details>
+        </details>`}
         <p class="muted small">${escapeHtml(t('look.hint'))}</p>
       </div>
     </section>`;
