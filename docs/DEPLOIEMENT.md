@@ -3684,6 +3684,84 @@ Realtime est actif par défaut. Si un jour **Realtime → Settings** propose
 canaux publics restent permis. S'ils ne le sont pas, rien ne casse : l'app
 revient d'elle-même à sa relève de quelques secondes.
 
+## Étape 12 — La sauvegarde de la base, chaque nuit (conseillé)
+
+Sur l'offre gratuite, Supabase ne garde aucune copie que vous puissiez
+récupérer. Une fausse manipulation dans le SQL Editor, un projet supprimé, et
+les sondages, listes et comptes de tous les groupes sont perdus. **GitHub** en
+fait donc une copie chaque nuit, vers 4 h (onglet **Actions** du dépôt →
+**Sauvegarde de la base**), gardée **90 jours**.
+
+Le dépôt est public, et ce que GitHub garde de ses tâches aussi : la copie est
+**chiffrée** avec une phrase secrète que vous seul connaissez. Sans elle,
+personne ne peut la lire, vous non plus.
+
+Deux secrets à donner à GitHub, une fois. Comptez dix minutes.
+
+### 1. Le mot de passe de la base
+
+Supabase → votre projet → **Project Settings** (la roue dentée) → **Database**
+→ **Reset database password** → **Generate a password** → copiez-le, puis
+**Reset password**. Changer ce mot de passe ne coupe rien : l'app et les
+fonctions ne s'en servent pas.
+
+### 2. L'adresse de la base
+
+Supabase → votre projet → le bouton **Connect**, en haut → **Connection
+string** → choisissez **Session pooler** (pas *Direct connection* : GitHub ne
+la joint pas ; pas *Transaction pooler* : la copie n'y passe pas). Copiez
+l'adresse, qui commence par `postgresql://postgres.` et finit par
+`:5432/postgres`. Collez-la dans une note et remplacez `[YOUR-PASSWORD]`,
+crochets compris, par le mot de passe du point 1.
+
+### 3. Les deux secrets, dans GitHub
+
+GitHub → le dépôt → **Settings** → **Secrets and variables** → **Actions** →
+**New repository secret**, deux fois :
+
+| Name | Secret |
+|---|---|
+| `SUPABASE_DB_URL` | l'adresse du point 2, avec le mot de passe |
+| `BACKUP_PASSPHRASE` | une phrase de votre choix, longue (cinq ou six mots) |
+
+**Notez la phrase ailleurs** (gestionnaire de mots de passe, papier rangé) :
+GitHub ne la montre plus jamais, et sans elle les copies sont illisibles.
+
+### 4. Essayer
+
+**Actions** → **Sauvegarde de la base** → **Run workflow** → **Run workflow**.
+Au bout de deux minutes environ, la course est verte et porte, en bas de sa
+page, sous **Artifacts**, une copie `sauvegarde-…`. Ensuite, rien à faire.
+
+- **Si une nuit échoue** (rond rouge), GitHub vous envoie un e-mail. Le plus
+  souvent : le mot de passe a changé (refaire le point 2 et remplacer le
+  secret `SUPABASE_DB_URL`, bouton **Update**).
+- Sans les deux secrets, la course dit ce qui manque dans son journal et
+  s'arrête sans échouer.
+- Comme pour les rappels, GitHub met les tâches à heure fixe en pause après
+  deux mois sans changement dans le dépôt : **Actions → Sauvegarde de la base
+  → Enable workflow** la relance.
+
+### 5. Remettre une copie en place (si un jour il le faut)
+
+Ne le faites pas seul : demandez à Claude, avec la copie et la phrase. Une
+remise en place écrase ce que la base contient. Pour qui s'en charge :
+
+```
+gpg -d base-AAAA-MM-JJ.tar.gz.gpg | tar -xz     # demande la phrase
+psql "$SUPABASE_DB_URL" -f base/comptes.sql      # les comptes d'abord
+psql "$SUPABASE_DB_URL" -f base/public.sql       # puis l'app : tables, fonctions, données
+```
+
+Dans un projet Supabase **neuf** (le même mot de passe ou un autre), les deux
+fichiers passent tels quels ; refaites ensuite les étapes 4 et 5 (nouvelle
+adresse et nouvelle clé dans l'app), 8 et 10 (les deux fonctions) et 9 (le
+modèle d'e-mail). Dans la base **existante**, il faut d'abord vider ce qui
+s'y trouve : c'est là que l'aide de Claude compte. La copie contient tout le
+schéma `public` (tables, fonctions, droits, lignes) et les comptes
+(`auth.users`, `auth.identities`) ; pas les réglages de Supabase (modèle
+d'e-mail, SMTP) ni les fonctions, qui sont dans le dépôt.
+
 ## Ce que ce montage implique
 
 - **Rien ne part tout seul.** Une partie reste sur l'appareil qui l'a créée
