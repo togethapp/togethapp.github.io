@@ -62,3 +62,7 @@ jobs:
     steps:
       - id: deploiement
         uses: actions/deploy-pages@v4
+        with:
+          # GitHub Pages can sit in its queue for more than the default 10
+          # minutes on a busy evening; the deployment was then cancelled.
+          timeout: 1800000
