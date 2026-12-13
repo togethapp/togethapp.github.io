@@ -319,7 +319,9 @@ export function pollView(poll, { solo = false } = {}) {
         <h1>${escapeHtml(pollTitle(poll))}</h1>
         <p class="muted small">
           ${
-            fixed
+            fixed && !solo
+              ? whoComesHtml(poll)
+              : fixed
               ? escapeHtml(poll.people.map((person) => person.name).join(' · ') || t('events.nobody'))
               : `${escapeHtml(t('polls.answered', { count: answered, total: poll.people.length }))}
                  ${closed ? ` · ${escapeHtml(t('polls.closed'))}` : ''}`
@@ -1463,6 +1465,7 @@ export function bindPoll(poll) {
   });
 
   view.querySelector('#poll-people')?.addEventListener('click', () => openPollPeopleDialog(poll));
+  view.querySelector('[data-who-comes]')?.addEventListener('click', () => openPollPeopleDialog(poll));
 
   view.querySelector('#poll-text')?.addEventListener('click', () => {
     showCopyDialog({ title: pollTitle(poll), hint: t('lists.textHint'), text: pollText(poll) });
@@ -1727,8 +1730,29 @@ function openChoiceDialog(poll, optionId) {
 }
 
 /** Who is being asked. */
+/**
+ * Who comes to an event, under its name: said as such — a bare « Nobody yet »
+ * read as nothing in particular —, and a tap away from changing it.
+ */
+function whoComesHtml(poll) {
+  const names = poll.people.map((person) => person.name).join(' · ');
+  const text = escapeHtml(names ? t('events.who', { names }) : t('events.nobody'));
+  return `<button type="button" class="who-comes" data-who-comes>${text}</button>`;
+}
+
 function openPollPeopleDialog(poll) {
   const held = () => getPoll(poll.id) || poll;
+  // Anyone may bring people to it; only its organiser renames or takes off —
+  // the database keeps it so (marque_points_save: people only add up).
+  if (!isOrganiser(held())) {
+    openPeopleEditor({
+      roster: rosterFor(held()),
+      hint: t('events.addHint'),
+      people: () => held().people,
+      add: (name) => replacePoll(addPollPerson(held(), name), { redraw: false }),
+    });
+    return;
+  }
   openPeopleEditor({
     roster: rosterFor(held()),
     hint: t('polls.peopleHint'),

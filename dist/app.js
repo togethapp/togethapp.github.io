@@ -5975,7 +5975,9 @@ return `
         <h1>${escapeHtml(pollTitle(poll))}</h1>
         <p class="muted small">
           ${
-fixed
+fixed && !solo
+? whoComesHtml(poll)
+: fixed
 ? escapeHtml(poll.people.map((person) => person.name).join(' · ') || t('events.nobody'))
 : `${escapeHtml(t('polls.answered', { count: answered, total: poll.people.length }))}
                  ${closed ? ` · ${escapeHtml(t('polls.closed'))}` : ''}`
@@ -6847,6 +6849,7 @@ view.querySelectorAll('[data-option]').forEach((button) => {
 button.addEventListener('click', () => openChoiceDialog(poll, button.dataset.option));
 });
 view.querySelector('#poll-people')?.addEventListener('click', () => openPollPeopleDialog(poll));
+view.querySelector('[data-who-comes]')?.addEventListener('click', () => openPollPeopleDialog(poll));
 view.querySelector('#poll-text')?.addEventListener('click', () => {
 showCopyDialog({ title: pollTitle(poll), hint: t('lists.textHint'), text: pollText(poll) });
 });
@@ -7065,8 +7068,22 @@ dialog.showModal();
 field.focus();
 field.select();
 }
+function whoComesHtml(poll) {
+const names = poll.people.map((person) => person.name).join(' · ');
+const text = escapeHtml(names ? t('events.who', { names }) : t('events.nobody'));
+return `<button type="button" class="who-comes" data-who-comes>${text}</button>`;
+}
 function openPollPeopleDialog(poll) {
 const held = () => getPoll(poll.id) || poll;
+if (!isOrganiser(held())) {
+openPeopleEditor({
+roster: rosterFor(held()),
+hint: t('events.addHint'),
+people: () => held().people,
+add: (name) => replacePoll(addPollPerson(held(), name), { redraw: false }),
+});
+return;
+}
 openPeopleEditor({
 roster: rosterFor(held()),
 hint: t('polls.peopleHint'),
@@ -7832,6 +7849,7 @@ function openPeopleEditor({ hint = '', confirmRemove, people, add, rename, remov
 const dialog = makeDialog();
 const fixed = roster.length > 0;
 const listed = (name) => roster.some((one) => sameName(one) === sameName(name));
+const addOnly = !rename || !remove;
 const draw = () => {
 const current = people();
 const free = roster.filter((name) => !current.some((person) => sameName(person.name) === sameName(name)));
@@ -7847,7 +7865,7 @@ dialog.innerHTML = `
                   <strong>${escapeHtml(person.name)}</strong>
                   ${extra ? extra.html(person) : ''}
                   ${
-fixed && !listed(person.name)
+fixed && !listed(person.name) && !addOnly
 ? `<span class="late small">${escapeHtml(t('roster.notListed'))}</span>
                          ${free.length
 ? `<div class="row row--chips">
@@ -7857,7 +7875,7 @@ fixed && !listed(person.name)
 : ''}`
 : ''
 }
-                  <div class="row">
+                  ${addOnly ? '' : `<div class="row">
                     ${
 fixed
 ? ''
@@ -7868,7 +7886,7 @@ fixed
                     <button type="button" class="button button--small button--ghost" data-remove="${escapeHtml(person.id)}">
                       ${escapeHtml(t('lists.dropPerson'))}
                     </button>
-                  </div>
+                  </div>`}
                 </div>`,
 )
 .join('')}
@@ -8238,6 +8256,15 @@ monthName = String(month);
 return `<span class="kind-mark date-tile" aria-hidden="true"><span class="date-tile__day">${date}</span><span class="date-tile__month">${escapeHtml(monthName)}</span></span>`;
 }
 function newEventView() {
+const roster = rosterForNew();
+const groupId = destinationForNew().group?.id;
+if (roster.length && state.newEventRosterFor !== groupId) {
+state.newEventPeople = [...roster];
+state.newEventRosterFor = groupId;
+} else if (!roster.length && state.newEventRosterFor) {
+state.newEventPeople = withMeFirst(['', ''], myName());
+state.newEventRosterFor = null;
+}
 const suggestions = [...new Set([
 myName(), ...recentPeople(state.polls), ...recentPeople(state.lists), ...recentPeople(state.spends), ...recentNames(state.games),
 ].filter(Boolean))].filter((name) => !writtenNames(state.newEventPeople).has(name.toLowerCase())).slice(0, 12);
@@ -8344,6 +8371,7 @@ state.newEventDay = '';
 state.newEventHour = '';
 state.newEventUntil = '';
 state.newEventPeople = withMeFirst(['', ''], myName());
+state.newEventRosterFor = null;
 navigate(`#/poll/${poll.id}`);
 });
 }
@@ -15727,6 +15755,7 @@ newEventDay: '',
 newEventHour: '',
 newEventUntil: '',
 newEventPeople: ['', ''],
+newEventRosterFor: null,
 newPollQuestion: '',
 newPollChoices: '',
 newPollDays: [],

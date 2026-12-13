@@ -283,12 +283,27 @@ begin
   end if;
   if coalesce(v_stored->>'closedAt', '') <> '' then
     -- Clos : les votes sont arrêtés, pour l'app comme pour la base ; on réagit
-    -- encore à un événement, et on y laisse un mot.
+    -- encore à un événement, on y laisse un mot, et on y amène du monde — à
+    -- un événement seulement (fixed), pas à un sondage clos : les personnes
+    -- ne font que s'ajouter, comme plus bas.
     v_next := v_stored || jsonb_build_object(
       'reacts', public.marque_points_merge_votes(v_stored->'reacts', p_data->'reacts'),
       'comments', public.marque_points_merge_votes(v_stored->'comments', p_data->'comments'),
       'updatedAt', greatest(coalesce((v_stored->>'updatedAt')::numeric, 0),
                             coalesce((p_data->>'updatedAt')::numeric, 0)));
+    if v_stored->>'fixed' = 'true' and jsonb_typeof(p_data->'people') = 'array' then
+      v_next := v_next || jsonb_build_object(
+        'people', coalesce(v_stored->'people', '[]'::jsonb) || coalesce((
+          select jsonb_agg(n.value)
+            from jsonb_array_elements(p_data->'people') n
+           where jsonb_typeof(n.value) = 'object'
+             and not exists (
+             select 1 from jsonb_array_elements(coalesce(v_stored->'people', '[]'::jsonb)) o
+              where o.value->>'id' = n.value->>'id')
+        ), '[]'::jsonb),
+        'peopleAt', greatest(coalesce((v_stored->>'peopleAt')::numeric, 0),
+                             coalesce((p_data->>'peopleAt')::numeric, 0)));
+    end if;
     if v_next = v_stored then
       return;
     end if;

@@ -139,6 +139,8 @@ export const state = {
   newEventHour: '',
   newEventUntil: '',
   newEventPeople: ['', ''],
+  // The group whose whole list was ticked on the new event form (view-spends.js).
+  newEventRosterFor: null,
   newPollQuestion: '',
   newPollChoices: '',
   // Days picked on the calendar, as YYYY-MM-DD, shown apart from the typed choices.
