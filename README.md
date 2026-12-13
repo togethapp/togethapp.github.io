@@ -460,6 +460,13 @@ L'onglet **Agenda** montre :
   chacun avec où en sont sa liste et son compte ;
 - **Passés**, repliés en bas.
 
+Une autre année s'annonce dans la liste (« 2027 » avant son premier événement)
+et s'écrit dans la date (« mer. 14 juil. 2027 »). Le bouton **Frise**, à côté
+de « À venir », ouvre par-dessus la page tous les événements datés, passés et à
+venir, le long d'une ligne : chaque année et chaque mois marqués, aujourd'hui
+à sa place (la frise s'ouvre dessus) ; toucher un événement ouvre sa page
+(`src/timeline.js`, testé ; `tests/navigateur/frise.mjs`).
+
 Les comptes ont leur place sur l'Accueil, sous **Comptes** (`#/spends`) : en
 cours, puis soldés.
 

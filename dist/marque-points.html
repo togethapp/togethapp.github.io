@@ -6,11 +6,11 @@
     <!-- Only the app's own scripts run: its files, and the script below named
          by its hash. Written by tools/bundle.js; first, since it only covers
          what comes after it. -->
-    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-3qpoBIvPtul1hvfvmkPOa4YiPvkLlvZ/XBM0mbaof+o=' 'sha256-ZUQOtW6A7m1xpNgdcDynnkRuvGjQ7uORiR9hO2/9ij4='; object-src 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-3qpoBIvPtul1hvfvmkPOa4YiPvkLlvZ/XBM0mbaof+o=' 'sha256-7pBQXtd1i0vVWIVKD+Ee5pKbnewaypCfdnkh/GqREH0='; object-src 'none'; base-uri 'none'" />
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
     <meta name="app-version" content="v18" />
-    <meta name="app-build" content="cd131a38" />
+    <meta name="app-build" content="9ec33f29" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -4143,6 +4143,123 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .date-tile__day { font-size: 1.2rem; font-weight: 750; color: var(--text); font-variant-numeric: tabular-nums; }
 .date-tile__month { margin-top: 3px; font-size: 0.68rem; font-weight: 650; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
 
+/* A new year among the agenda's cards: « 2027 » before its first event. */
+.year-mark {
+  margin: 8px 0 -2px;
+  font-size: 1rem;
+  font-weight: 750;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+/* The agenda as a timeline, in a window over the page: one line, years and
+   months marked on it, today where it falls. */
+.dialog--timeline {
+  width: min(640px, 100vw);
+  max-width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 auto;
+  padding: 0;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dialog--timeline:not([open]) { display: none; }
+.timeline__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 18px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.timeline__head h2 { margin: 0; font-size: 1.1rem; }
+.timeline {
+  flex: 1;
+  overflow-y: auto;
+  margin: 0;
+  padding: 12px 18px calc(env(safe-area-inset-bottom, 0px) + 24px) 18px;
+  list-style: none;
+}
+.timeline > li { position: relative; padding-left: 28px; }
+/* The line itself, down the left of every row. */
+.timeline > li::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: color-mix(in srgb, var(--accent) 40%, var(--border));
+}
+.timeline__year h3 {
+  margin: 0;
+  padding: 18px 0 6px;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.timeline__month {
+  padding: 8px 0 4px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.timeline__event button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  margin: 4px 0;
+  padding: 8px 12px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+/* Its dot on the line. */
+.timeline__event::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--surface);
+}
+.timeline__event--past button { background: transparent; }
+.timeline__event--past::after { background: var(--muted); }
+.timeline__when { font-size: 0.82rem; color: var(--muted); }
+.timeline__name { font-weight: 650; }
+.timeline__today {
+  padding: 6px 0;
+  font-size: 0.85rem;
+  font-weight: 750;
+  color: var(--accent);
+}
+.timeline__today::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 16px;
+  height: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+}
+
 /* ------------------------------------------------------------------ noël --- */
 /* Fairy lights hang under the top bar, on a wire, and twinkle in turn: two
    strings of bulbs out of step. Still for a phone that asks for less motion. */
@@ -4637,6 +4754,10 @@ const FR = {
 'events.coming': 'À venir',
 'events.none': 'Rien de prévu. Un sondage qui retient une date, ou un événement créé ici, apparaît ici.',
 'events.past': 'Passés ({count})',
+'timeline.open': 'Frise',
+'timeline.title': 'Frise des événements',
+'timeline.today': 'Aujourd’hui · {day}',
+'timeline.now': 'en cours',
 'events.nobody': 'Personne pour l’instant',
 'events.dateHint': 'Le jour part dans les agendas. L’heure est facultative.',
 'events.share': 'Partager l’événement',
@@ -6012,6 +6133,10 @@ const EN = {
 'events.coming': 'Coming up',
 'events.none': 'Nothing planned. A poll that settles on a day, or an event made here, shows up here.',
 'events.past': 'Past ({count})',
+'timeline.open': 'Timeline',
+'timeline.title': 'Event timeline',
+'timeline.today': 'Today · {day}',
+'timeline.now': 'under way',
 'events.nobody': 'Nobody yet',
 'events.dateHint': 'The day goes into calendars. The time is optional.',
 'events.share': 'Share the event',
@@ -10164,6 +10289,53 @@ const path = new Set([...seen, document_.id]);
 return 1 + Math.max(...before.map((one) => stepOf(one.document, all, path)));
 }
 
+// ---- src/timeline.js -------------------------------------------------
+function lastDayOf(poll) {
+return poll.until && poll.until > poll.date ? poll.until : poll.date;
+}
+function timelineRows(polls = [], today = '') {
+const dated = polls
+.filter((poll) => poll && /^\d{4}-\d{2}-\d{2}$/.test(String(poll.date || '')))
+.sort((a, b) => a.date.localeCompare(b.date) || String(a.at || '').localeCompare(String(b.at || '')));
+const entries = dated.map((poll) => ({ day: poll.date, poll }));
+if (/^\d{4}-\d{2}-\d{2}$/.test(today)) {
+const at = entries.findIndex((entry) => entry.day >= today);
+entries.splice(at === -1 ? entries.length : at, 0, { day: today, today: true });
+}
+const rows = [];
+let year = '';
+let month = '';
+for (const entry of entries) {
+const [y, m] = entry.day.split('-');
+if (y !== year) {
+rows.push({ type: 'year', year: Number(y) });
+year = y;
+month = '';
+}
+if (m !== month) {
+rows.push({ type: 'month', year: Number(y), month: Number(m) });
+month = m;
+}
+if (entry.today) {
+rows.push({ type: 'today', day: entry.day });
+continue;
+}
+const last = lastDayOf(entry.poll);
+const when = !today ? 'coming' : last < today ? 'past' : entry.poll.date <= today ? 'now' : 'coming';
+rows.push({ type: 'event', poll: entry.poll, when });
+}
+return rows;
+}
+function yearBreaks(days = [], year = 0) {
+let previous = String(year);
+return days.map((day) => {
+const own = String(day || '').slice(0, 4);
+if (!own || own === previous) return '';
+previous = own;
+return own;
+});
+}
+
 // ---- src/search.js ---------------------------------------------------
 const MOST_WORDS = 8;
 function foldMapped(text) {
@@ -12641,6 +12813,7 @@ return new Date(year, month - 1, date).toLocaleDateString(getLanguage(), {
 weekday: 'short',
 day: 'numeric',
 month: 'short',
+...(year === new Date().getFullYear() ? {} : { year: 'numeric' }),
 });
 } catch {
 return formatDay(day);
@@ -15570,10 +15743,13 @@ deciding.length
 }
 
     <section class="section">
-      <div class="section__head"><h2>${escapeHtml(t('events.coming'))}</h2></div>
+      <div class="section__head">
+        <h2>${escapeHtml(t('events.coming'))}</h2>
+        ${dated.length ? `<button type="button" class="button button--small button--ghost" id="open-timeline">${escapeHtml(t('timeline.open'))}</button>` : ''}
+      </div>
       ${
 coming.length
-? `<div class="game-list">${coming.map(swipeable(eventCardHtml, isOrganiser)).join('')}</div>`
+? `<div class="game-list">${withYears(coming, swipeable(eventCardHtml, isOrganiser))}</div>`
 : hintHtml('agenda', t('events.none'))
 }
       ${hiddenByGroupHtml(state.polls.filter((poll) => poll.date && !isActivity(poll, state.polls)))}
@@ -15584,12 +15760,61 @@ coming.length
 past.length
 ? `<details class="details">
              <summary>${escapeHtml(t('events.past', { count: past.length }))}</summary>
-             <div class="game-list">${past.map(swipeable(eventCardHtml, isOrganiser)).join('')}</div>
+             <div class="game-list">${withYears(past, swipeable(eventCardHtml, isOrganiser))}</div>
            </details>`
 : ''
 }
 
     ${archivedHtml(archivedEvents, swipeable(eventCardHtml, isOrganiser))}`;
+}
+function withYears(polls, cardHtml) {
+const breaks = yearBreaks(polls.map((poll) => poll.date), Number(dayNow().slice(0, 4)));
+return polls.map((poll, index) => `${breaks[index] ? `<h3 class="year-mark">${escapeHtml(breaks[index])}</h3>` : ''}${cardHtml(poll)}`).join('');
+}
+function bindAgenda() {
+document.getElementById('open-timeline')?.addEventListener('click', openTimeline);
+}
+function openTimeline() {
+const today = dayNow();
+const events = shownDocs(state.polls).filter((poll) => isLive(poll) && poll.date && !isActivity(poll, state.polls));
+const monthName = (year, month) => {
+try {
+return new Date(year, month - 1, 1).toLocaleDateString(getLanguage(), { month: 'long' });
+} catch {
+return String(month);
+}
+};
+const rows = timelineRows(events, today).map((row) => {
+if (row.type === 'year') return `<li class="timeline__year"><h3>${row.year}</h3></li>`;
+if (row.type === 'month') return `<li class="timeline__month">${escapeHtml(monthName(row.year, row.month))}</li>`;
+if (row.type === 'today') return `<li class="timeline__today" id="timeline-today">${escapeHtml(t('timeline.today', { day: formatDayLong(row.day) }))}</li>`;
+const { poll, when } = row;
+return `
+      <li class="timeline__event timeline__event--${when}">
+        <button type="button" data-timeline-goto="#/poll/${escapeHtml(poll.id)}">
+          <span class="timeline__when">${escapeHtml(whenText(poll, { long: true }))}${when === 'now' ? ` · ${escapeHtml(t('timeline.now'))}` : ''}</span>
+          <span class="timeline__name">${escapeHtml(eventName(poll) || pollTitle(poll))}</span>
+        </button>
+      </li>`;
+}).join('');
+const dialog = makeDialog('dialog dialog--timeline');
+dialog.setAttribute('aria-labelledby', 'timeline-title');
+dialog.innerHTML = `
+    <div class="timeline__head">
+      <h2 id="timeline-title">${escapeHtml(t('timeline.title'))}</h2>
+      <button type="button" class="button button--small" data-timeline-close>${escapeHtml(t('action.close'))}</button>
+    </div>
+    <ol class="timeline">${rows}</ol>`;
+dialog.querySelector('[data-timeline-close]').addEventListener('click', () => dialog.close());
+dialog.addEventListener('click', (event) => {
+const target = event.target.closest('[data-timeline-goto]');
+if (!target) return;
+dialog.close();
+navigate(target.dataset.timelineGoto);
+});
+dialog.showModal();
+dialog.querySelector('#timeline-today')?.scrollIntoView({ block: 'center' });
+dialog.querySelector('[data-timeline-close]').focus({ preventScroll: true });
 }
 function spendsView() {
 const sorted = [...shownDocs(state.spends)].sort((a, b) => b.updatedAt - a.updatedAt);
@@ -26505,6 +26730,7 @@ bindList(list);
 stopWatching();
 view.innerHTML = agendaView();
 bindDocSwipes();
+bindAgenda();
 } else if (current.name === 'new-event') {
 stopWatching();
 view.innerHTML = newEventView();

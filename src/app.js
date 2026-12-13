@@ -20,7 +20,7 @@ import {
   adoptList, archivedHtml, bindList, bindNewList, getGame, getList, listsView, listView, newListView, pullList,
 } from './view-lists.js';
 import {
-  agendaView, bindNewEvent, bindNewSpend, bindSpend, newEventView, newSpendView, spendsView, spendView,
+  agendaView, bindAgenda, bindNewEvent, bindNewSpend, bindSpend, newEventView, newSpendView, spendsView, spendView,
 } from './view-spends.js';
 import {
   adoptBoard, bindBoard, bindNewBoard, boardView, getBoard, ideasView, newBoardView, pullBoard, watchBoard,
@@ -608,6 +608,7 @@ function draw() {
     stopWatching();
     view.innerHTML = agendaView();
     bindDocSwipes();
+    bindAgenda();
   } else if (current.name === 'new-event') {
     stopWatching();
     view.innerHTML = newEventView();
