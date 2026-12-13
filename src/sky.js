@@ -64,3 +64,14 @@ export function skyMoonMask(phase) {
 export function skyMoonLine(phase) {
   return skyMask(`<g fill='none' stroke='black' stroke-width='1.6'><circle cx='24' cy='24' r='20'/><path d='M24 44${skyMoonShape(phase).edge}'/></g>`);
 }
+
+/**
+ * The style everyone's app wears on a day, whatever was chosen in the
+ * settings, or nothing: Christmas, from 1 December 2026 to 3 January 2027
+ * included. The
+ * choices are kept meanwhile and come back the day after. index.html says
+ * the same before the first paint (tests/sky.test.js checks the two agree).
+ */
+export function skyImposedLook(date = new Date()) {
+  return date >= new Date(2026, 11, 1) && date < new Date(2027, 0, 4) ? 'noel' : '';
+}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-import { SKY_SEASONS, skySeason, skyMoonPhase, skyMoonMask, skyMoonLine } from '../src/sky.js';
+import { SKY_SEASONS, skyImposedLook, skySeason, skyMoonPhase, skyMoonMask, skyMoonLine } from '../src/sky.js';
 
 test('the seasons turn at the equinoxes and solstices', () => {
   const on = (month, day) => skySeason(new Date(2026, month - 1, day, 12));
@@ -103,4 +103,24 @@ test('the moon of a chart is its outline and the edge of its shadow', () => {
   assert.match(chart, /d='M24 44A16\.18 20 0 0 0 24 4'/);
   // Nothing in either that could close the url("…") it is written in.
   for (const mask of [skyMoonMask(0.3), skyMoonLine(0.6)]) assert.ok(!/["\\]/.test(mask.slice(5, -2)), mask);
+});
+
+// Christmas, worn by everyone until 3 January 2027 included, with its own
+// colour and background; night or light stays one's own. index.html agrees.
+test('Christmas is imposed until 3 January 2027 included, then the choices come back', () => {
+  assert.equal(skyImposedLook(new Date(2026, 11, 13, 12)), 'noel');
+  assert.equal(skyImposedLook(new Date(2027, 0, 3, 23, 59)), 'noel');
+  assert.equal(skyImposedLook(new Date(2027, 0, 4, 0, 0)), '');
+  assert.equal(skyImposedLook(new Date(2027, 5, 1)), '');
+  assert.equal(skyImposedLook(new Date(2026, 10, 30, 23, 59)), '');
+  const christmas = new Date(2026, 11, 24, 20);
+  assert.deepEqual(firstPaint({ look: 'astro', decor: 'confetti', accent: 'green', theme: 'light' }, christmas),
+    { season: 'winter', theme: 'light', look: 'noel', decor: 'noel' });
+  assert.deepEqual(firstPaint(null, christmas), { season: 'winter', look: 'noel', decor: 'noel' });
+  for (let hour = 0; hour < 24 * 50; hour += 5) {
+    const when = new Date(2026, 10, 25, hour);
+    assert.equal(firstPaint({ look: 'calm' }, when).look, skyImposedLook(when) || 'calm', when.toString());
+  }
+  // Afterwards, Christmas is a style like the others.
+  assert.deepEqual(firstPaint({ look: 'noel' }), { season: 'autumn', look: 'noel', decor: 'noel' });
 });

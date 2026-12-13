@@ -3143,6 +3143,9 @@ return skyMask(`<circle cx='24' cy='24' r='20' fill-opacity='.2'/><path d='${sky
 function skyMoonLine(phase) {
 return skyMask(`<g fill='none' stroke='black' stroke-width='1.6'><circle cx='24' cy='24' r='20'/><path d='M24 44${skyMoonShape(phase).edge}'/></g>`);
 }
+function skyImposedLook(date = new Date()) {
+return date >= new Date(2026, 11, 1) && date < new Date(2027, 0, 4) ? 'noel' : '';
+}
 
 // ---- src/flows.js ----------------------------------------------------
 function related(document_, all, kind) {
@@ -12443,12 +12446,12 @@ dialog.showModal();
 }
 
 // ---- src/view-look.js ------------------------------------------------
-const LOOKS = ['holo', 'classic', 'calm', 'astro', 'seasons'];
+const LOOKS = ['holo', 'classic', 'calm', 'astro', 'seasons', 'noel'];
 const LOOK_ACCENTS = ['red', 'orange', 'amber', 'green', 'cyan', 'blue', 'violet', 'pink'];
-const LOOK_DECORS = ['stars', 'aurora', 'season', 'confetti'];
-const LOOK_OWN_ACCENT = { holo: 'cyan', classic: 'amber', calm: 'blue', astro: 'violet' };
+const LOOK_DECORS = ['stars', 'aurora', 'season', 'confetti', 'noel'];
+const LOOK_OWN_ACCENT = { holo: 'cyan', classic: 'amber', calm: 'blue', astro: 'violet', noel: 'amber' };
 const SEASON_ACCENT = { spring: 'pink', summer: 'amber', autumn: 'orange', winter: 'blue' };
-const LOOK_OWN_DECOR = { astro: 'stars', seasons: 'season' };
+const LOOK_OWN_DECOR = { astro: 'stars', seasons: 'season', noel: 'noel' };
 function ownAccent(look) {
 return look === 'seasons' ? SEASON_ACCENT[skySeason()] : LOOK_OWN_ACCENT[look];
 }
@@ -12456,13 +12459,13 @@ function lookIsDark() {
 return state.prefs.theme !== 'light';
 }
 function chosenLook() {
-return LOOKS.includes(state.prefs.look) ? state.prefs.look : 'holo';
+return skyImposedLook() || (LOOKS.includes(state.prefs.look) ? state.prefs.look : 'holo');
 }
 function chosenAccent() {
-return LOOK_ACCENTS.includes(state.prefs.accent) ? state.prefs.accent : '';
+return !skyImposedLook() && LOOK_ACCENTS.includes(state.prefs.accent) ? state.prefs.accent : '';
 }
 function chosenDecor() {
-return LOOK_DECORS.includes(state.prefs.decor) ? state.prefs.decor : '';
+return !skyImposedLook() && LOOK_DECORS.includes(state.prefs.decor) ? state.prefs.decor : '';
 }
 function shownDecor() {
 return chosenDecor() || LOOK_OWN_DECOR[chosenLook()] || '';
@@ -12494,7 +12497,8 @@ const ground = getComputedStyle(root).getPropertyValue('--bg').trim();
 document.querySelector('meta[name="theme-color"]')?.setAttribute('content', ground || '#050b16');
 }
 function refreshSky() {
-const turned = document.documentElement.dataset.season !== skySeason();
+const root = document.documentElement;
+const turned = root.dataset.season !== skySeason() || (root.dataset.look === 'noel') !== (chosenLook() === 'noel');
 applyLook();
 return turned;
 }
@@ -12518,6 +12522,7 @@ const decor = chosenDecor();
 const shown = shownDecor();
 const season = skySeason();
 const dark = lookIsDark();
+const imposed = skyImposedLook();
 const more = moreOpen || Boolean(accent || decor);
 const chip = (kind, value, label, on) => `
     <button type="button" class="chip ${on ? 'chip--on' : ''}" data-pick-${kind}="${escapeHtml(value)}"
@@ -12533,22 +12538,24 @@ const dot = (value) => `
 const about = [
 shown === 'season' ? t('look.seasonNow', { season: t(`look.season.${season}`) }) : '',
 shown === 'stars' ? t('look.moonNow') : '',
+shown === 'noel' ? t('look.noelNow') : '',
 shown ? t('look.decorStill') : '',
 ].filter(Boolean).join(' ');
 return `
     <section class="section">
       <div class="section__head"><h2>${escapeHtml(t('look.title'))}</h2></div>
       <div class="stack stack--tight">
+        ${imposed ? `<p class="look-imposed" id="look-imposed">${escapeHtml(t(`look.imposed.${imposed}`))}</p>` : `
         <span class="muted small">${escapeHtml(t('look.style'))}</span>
         <div class="row row--chips" role="group" aria-label="${escapeHtml(t('look.style'))}">
           ${LOOKS.map((value) => chip('look', value, t(`look.${value}`), look === value)).join('')}
-        </div>
+        </div>`}
         <span class="muted small">${escapeHtml(t('look.theme'))}</span>
         <div class="row row--chips" role="group" aria-label="${escapeHtml(t('look.theme'))}">
           ${chip('theme', 'dark', t('look.night'), dark)}
           ${chip('theme', 'light', t('look.light'), !dark)}
         </div>
-        <details class="look-more" id="look-more" ${more ? 'open' : ''}>
+        ${imposed ? '' : `<details class="look-more" id="look-more" ${more ? 'open' : ''}>
           <summary>${escapeHtml(t('look.more'))}</summary>
           <div class="stack stack--tight">
             <span class="muted small">${escapeHtml(t('look.colour'))}</span>
@@ -12562,7 +12569,7 @@ return `
             </div>
             ${about ? `<span class="muted small" id="look-decor-about">${escapeHtml(about)}</span>` : ''}
           </div>
-        </details>
+        </details>`}
         <p class="muted small">${escapeHtml(t('look.hint'))}</p>
       </div>
     </section>`;

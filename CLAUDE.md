@@ -113,7 +113,8 @@ guide en français.
   bas flottante, plus de grille ni de capitales façon console ; fin de `styles.css`), nuit quel
   que soit le réglage du téléphone ; Réglages → Apparence (`view-look.js`) :
   styles Classique / Épuré / Astronomie / Saisons (suit le calendrier,
-  `src/sky.js`), huit couleurs (celle du style en fait partie, pas de
+  `src/sky.js`) / Noël (imposé à tous jusqu'au 3 janvier 2027 inclus,
+  `skyImposedLook`), huit couleurs (celle du style en fait partie, pas de
   pastille à part : elle doublait une couleur), un fond qui bouge (étoiles et
   lune du soir, aurore, saison, confettis ; immobile si le téléphone demande
   moins d'animations), nuit/clair, en attributs `data-look`, `data-accent`,
