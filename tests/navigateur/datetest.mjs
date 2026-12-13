@@ -101,7 +101,10 @@ check('un jour à venir ne compte pas comme un retard',
 // et la date s'enlève en vidant le champ
 await page.click(`[data-edit="${ids[1]}"]`);
 await page.waitForSelector('dialog[open] #line-due');
-await page.fill('#line-due', '');
+// A phone's date field cannot be emptied by hand: a button does it.
+check('« Retirer la date » est proposé quand la ligne a une date', await page.locator('#line-undue').isVisible());
+await page.click('#line-undue');
+check('il vide le champ et s’efface', (await page.inputValue('#line-due')) === '' && (await page.locator('#line-undue').isHidden()));
 await page.click('#line-save');
 await page.waitForFunction(() => document.querySelectorAll('.line__due').length === 1);
 check('vider le champ enlève la date', (await page.locator('.line__due').count()) === 1);

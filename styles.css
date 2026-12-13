@@ -4108,6 +4108,9 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .date-tile__day { font-size: 1.2rem; font-weight: 750; color: var(--text); font-variant-numeric: tabular-nums; }
 .date-tile__month { margin-top: 3px; font-size: 0.68rem; font-weight: 650; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
 
+/* « Retirer la date », under a line's date field: as wide as its words. */
+.line-undue { justify-self: start; }
+
 /* A new year among the agenda's cards: « 2027 » before its first event. */
 .year-mark {
   margin: 8px 0 -2px;

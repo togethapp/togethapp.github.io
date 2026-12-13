@@ -7790,6 +7790,7 @@ dialog.innerHTML = `
         ${escapeHtml(t('lists.due'))}
         <input type="date" id="line-due" value="${escapeHtml(item.due || '')}" />
       </label>
+      <button type="button" class="button button--small button--ghost line-undue" id="line-undue"${item.due ? '' : ' hidden'}>${escapeHtml(t('lists.dueClear'))}</button>
       <p class="muted small">${escapeHtml(t('lists.dueHint'))}</p>
       <div class="row">
         <button type="button" class="button button--primary" id="line-save">${escapeHtml(t('action.save'))}</button>
@@ -7799,6 +7800,15 @@ dialog.innerHTML = `
     </form>`;
 const field = dialog.querySelector('#line-text');
 const day = dialog.querySelector('#line-due');
+const undue = dialog.querySelector('#line-undue');
+day.addEventListener('input', () => {
+undue.hidden = !day.value;
+});
+undue.addEventListener('click', () => {
+day.value = '';
+undue.hidden = true;
+day.focus({ preventScroll: true });
+});
 const save = () => {
 dialog.close();
 replaceList(setItemDue(renameItem(list, itemId, field.value), itemId, day.value));
@@ -16522,7 +16532,17 @@ const moving = document.startViewTransition(() => {
 render();
 focusPage();
 });
-moving.finished.finally(() => delete document.documentElement.dataset.nav);
+moving.finished.finally(() => {
+delete document.documentElement.dataset.nav;
+replaceTabs();
+});
+}
+function replaceTabs() {
+const tabs = document.getElementById('tabs');
+if (!tabs || tabs.hidden) return;
+tabs.style.display = 'none';
+void tabs.offsetHeight;
+tabs.style.display = '';
 }
 document.addEventListener('visibilitychange', () => {
 if (document.visibilityState === 'visible' && refreshSky() && route().name === 'settings') render();

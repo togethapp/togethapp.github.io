@@ -1173,7 +1173,25 @@ function renderMoving() {
     render();
     focusPage();
   });
-  moving.finished.finally(() => delete document.documentElement.dataset.nav);
+  moving.finished.finally(() => {
+    delete document.documentElement.dataset.nav;
+    replaceTabs();
+  });
+}
+
+/**
+ * Safari on the iPhone can leave the fixed tab bar where it was while the
+ * page under it changed height during the slide — from a long Home scrolled
+ * down to a short Agenda —: the bar then floats halfway up the screen until
+ * the app is reopened. Taking it out of the layout and back, in one go and so
+ * without a frame drawn in between, makes Safari place it again.
+ */
+function replaceTabs() {
+  const tabs = document.getElementById('tabs');
+  if (!tabs || tabs.hidden) return;
+  tabs.style.display = 'none';
+  void tabs.offsetHeight;
+  tabs.style.display = '';
 }
 
 // Coming back to the app, perhaps days later: the season and the moon move

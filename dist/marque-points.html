@@ -6,11 +6,11 @@
     <!-- Only the app's own scripts run: its files, and the script below named
          by its hash. Written by tools/bundle.js; first, since it only covers
          what comes after it. -->
-    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-3qpoBIvPtul1hvfvmkPOa4YiPvkLlvZ/XBM0mbaof+o=' 'sha256-7pBQXtd1i0vVWIVKD+Ee5pKbnewaypCfdnkh/GqREH0='; object-src 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-3qpoBIvPtul1hvfvmkPOa4YiPvkLlvZ/XBM0mbaof+o=' 'sha256-NPaOzo1rsRlK7P7/uRfLLJLCbIci3WpaQ+riEd2CtCs='; object-src 'none'; base-uri 'none'" />
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
     <meta name="app-version" content="v18" />
-    <meta name="app-build" content="9ec33f29" />
+    <meta name="app-build" content="d3246ac8" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -4143,6 +4143,9 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .date-tile__day { font-size: 1.2rem; font-weight: 750; color: var(--text); font-variant-numeric: tabular-nums; }
 .date-tile__month { margin-top: 3px; font-size: 0.68rem; font-weight: 650; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
 
+/* « Retirer la date », under a line's date field: as wide as its words. */
+.line-undue { justify-self: start; }
+
 /* A new year among the agenda's cards: « 2027 » before its first event. */
 .year-mark {
   margin: 8px 0 -2px;
@@ -5273,7 +5276,8 @@ const FR = {
 'lists.dueOn': 'le {day}',
 'lists.lateOn': 'en retard depuis le {day}',
 'lists.due': 'Pour quand ?',
-'lists.dueHint': 'Un jour, pas une heure. Laissez vide pour enlever la date.',
+'lists.dueHint': 'Un jour, pas une heure.',
+'lists.dueClear': 'Retirer la date',
 'lists.templates': 'Modèles',
 'lists.templatesHint': 'de quoi couper la prochaine',
 'lists.fromTemplate': 'Partir d’un modèle',
@@ -6652,7 +6656,8 @@ const EN = {
 'lists.dueOn': 'on {day}',
 'lists.lateOn': 'overdue since {day}',
 'lists.due': 'For when?',
-'lists.dueHint': 'A day, not a time. Leave it empty to take the date off.',
+'lists.dueHint': 'A day, not a time.',
+'lists.dueClear': 'Take the date off',
 'lists.templates': 'Models',
 'lists.templatesHint': 'what the next one is cut from',
 'lists.fromTemplate': 'Start from a model',
@@ -15451,6 +15456,7 @@ dialog.innerHTML = `
         ${escapeHtml(t('lists.due'))}
         <input type="date" id="line-due" value="${escapeHtml(item.due || '')}" />
       </label>
+      <button type="button" class="button button--small button--ghost line-undue" id="line-undue"${item.due ? '' : ' hidden'}>${escapeHtml(t('lists.dueClear'))}</button>
       <p class="muted small">${escapeHtml(t('lists.dueHint'))}</p>
       <div class="row">
         <button type="button" class="button button--primary" id="line-save">${escapeHtml(t('action.save'))}</button>
@@ -15460,6 +15466,15 @@ dialog.innerHTML = `
     </form>`;
 const field = dialog.querySelector('#line-text');
 const day = dialog.querySelector('#line-due');
+const undue = dialog.querySelector('#line-undue');
+day.addEventListener('input', () => {
+undue.hidden = !day.value;
+});
+undue.addEventListener('click', () => {
+day.value = '';
+undue.hidden = true;
+day.focus({ preventScroll: true });
+});
 const save = () => {
 dialog.close();
 replaceList(setItemDue(renameItem(list, itemId, field.value), itemId, day.value));
@@ -27184,7 +27199,17 @@ const moving = document.startViewTransition(() => {
 render();
 focusPage();
 });
-moving.finished.finally(() => delete document.documentElement.dataset.nav);
+moving.finished.finally(() => {
+delete document.documentElement.dataset.nav;
+replaceTabs();
+});
+}
+function replaceTabs() {
+const tabs = document.getElementById('tabs');
+if (!tabs || tabs.hidden) return;
+tabs.style.display = 'none';
+void tabs.offsetHeight;
+tabs.style.display = '';
 }
 document.addEventListener('visibilitychange', () => {
 if (document.visibilityState === 'visible' && refreshSky() && route().name === 'settings') render();
