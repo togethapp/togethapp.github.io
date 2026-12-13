@@ -1260,6 +1260,11 @@ chacun leur propre stockage : une app installée ne voit pas les parties saisies
 dans le navigateur. *Exporter* d'un côté et **Coller une sauvegarde** de l'autre font
 passer les parties de l'un à l'autre, sans fichier à manipuler.
 
+La base partagée, elle, est copiée chaque nuit par GitHub
+(`.github/workflows/sauvegarde.yml`, `tools/sauvegarde.sh`) : une archive
+chiffrée, gardée 90 jours, lisible seulement avec la phrase secrète de qui
+héberge. Mise en place : [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md), étape 12.
+
 Le bouton *Exporter* reste le filet de sécurité : il produit un JSON
 réimportable (ou, là où l'hôte interdit les téléchargements, le même texte à
 copier).
