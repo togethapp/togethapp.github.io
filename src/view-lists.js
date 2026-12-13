@@ -705,6 +705,7 @@ function openLineDialog(list, itemId) {
         ${escapeHtml(t('lists.due'))}
         <input type="date" id="line-due" value="${escapeHtml(item.due || '')}" />
       </label>
+      <button type="button" class="button button--small button--ghost line-undue" id="line-undue"${item.due ? '' : ' hidden'}>${escapeHtml(t('lists.dueClear'))}</button>
       <p class="muted small">${escapeHtml(t('lists.dueHint'))}</p>
       <div class="row">
         <button type="button" class="button button--primary" id="line-save">${escapeHtml(t('action.save'))}</button>
@@ -715,10 +716,22 @@ function openLineDialog(list, itemId) {
 
   const field = dialog.querySelector('#line-text');
   const day = dialog.querySelector('#line-due');
+  // A phone's date field cannot be emptied by hand (Safari's « Reset » puts
+  // back the day it opened with): this button does it, shown while there is a
+  // day to take off.
+  const undue = dialog.querySelector('#line-undue');
+  day.addEventListener('input', () => {
+    undue.hidden = !day.value;
+  });
+  undue.addEventListener('click', () => {
+    day.value = '';
+    undue.hidden = true;
+    day.focus({ preventScroll: true });
+  });
   const save = () => {
     dialog.close();
     // The words and the day are one edit: saving with the field emptied takes
-    // the day off, which is how a date is removed without a second button.
+    // the day off.
     replaceList(setItemDue(renameItem(list, itemId, field.value), itemId, day.value));
   };
 
