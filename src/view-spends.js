@@ -9,7 +9,7 @@ import { flash, render, state, view, keepUntilAfter, writtenNames } from './app.
 import {
   askForText, flashHtml, groupChipsHtml, kindsHtml, attachedHtml, chainButtonsHtml, backButtonHtml, hintHtml, newButtonHtml, peopleHtml,
 } from './view-bits.js';
-import { escapeHtml, formatDate, formatDay, whenText, everything, documentTitle } from './format.js';
+import { escapeHtml, formatDate, formatDay, formatDayLong, whenText, everything, documentTitle } from './format.js';
 import { navigate } from './routes.js';
 import {
   actionsHtml, eventLinkHtml, eventTagHtml, getSpend, persistPoll, persistSpend, pollCardHtml, pollTitle,
@@ -42,6 +42,7 @@ import { saveSpends } from './storage.js';
 import { swipeHtml, swipeable, bindSwipes } from './swipe.js';
 import { t, getLanguage } from './i18n.js';
 import { talkSumHtml } from './view-reacts.js';
+import { timelineRows, yearBreaks } from './timeline.js';
 
 /* --------------------------------------------------------------- dépenses --- */
 
@@ -115,10 +116,13 @@ export function agendaView() {
     }
 
     <section class="section">
-      <div class="section__head"><h2>${escapeHtml(t('events.coming'))}</h2></div>
+      <div class="section__head">
+        <h2>${escapeHtml(t('events.coming'))}</h2>
+        ${dated.length ? `<button type="button" class="button button--small button--ghost" id="open-timeline">${escapeHtml(t('timeline.open'))}</button>` : ''}
+      </div>
       ${
         coming.length
-          ? `<div class="game-list">${coming.map(swipeable(eventCardHtml, isOrganiser)).join('')}</div>`
+          ? `<div class="game-list">${withYears(coming, swipeable(eventCardHtml, isOrganiser))}</div>`
           : hintHtml('agenda', t('events.none'))
       }
       ${hiddenByGroupHtml(state.polls.filter((poll) => poll.date && !isActivity(poll, state.polls)))}
@@ -129,12 +133,75 @@ export function agendaView() {
       past.length
         ? `<details class="details">
              <summary>${escapeHtml(t('events.past', { count: past.length }))}</summary>
-             <div class="game-list">${past.map(swipeable(eventCardHtml, isOrganiser)).join('')}</div>
+             <div class="game-list">${withYears(past, swipeable(eventCardHtml, isOrganiser))}</div>
            </details>`
         : ''
     }
 
     ${archivedHtml(archivedEvents, swipeable(eventCardHtml, isOrganiser))}`;
+}
+
+/**
+ * Cards of events in day order, each new year announced before its first one:
+ * « 2027 » between December and January, so a day never reads as this year's
+ * when it is not. This year's own events need no heading.
+ */
+function withYears(polls, cardHtml) {
+  const breaks = yearBreaks(polls.map((poll) => poll.date), Number(dayNow().slice(0, 4)));
+  return polls.map((poll, index) => `${breaks[index] ? `<h3 class="year-mark">${escapeHtml(breaks[index])}</h3>` : ''}${cardHtml(poll)}`).join('');
+}
+
+/**
+ * The agenda as a timeline, in a window of its own over the page, as the 3D
+ * view opens: every dated event, past and coming, along one line, each year
+ * and month marked, and today where it falls — scrolled to on opening.
+ */
+export function bindAgenda() {
+  document.getElementById('open-timeline')?.addEventListener('click', openTimeline);
+}
+
+function openTimeline() {
+  const today = dayNow();
+  const events = shownDocs(state.polls).filter((poll) => isLive(poll) && poll.date && !isActivity(poll, state.polls));
+  const monthName = (year, month) => {
+    try {
+      return new Date(year, month - 1, 1).toLocaleDateString(getLanguage(), { month: 'long' });
+    } catch {
+      return String(month);
+    }
+  };
+  const rows = timelineRows(events, today).map((row) => {
+    if (row.type === 'year') return `<li class="timeline__year"><h3>${row.year}</h3></li>`;
+    if (row.type === 'month') return `<li class="timeline__month">${escapeHtml(monthName(row.year, row.month))}</li>`;
+    if (row.type === 'today') return `<li class="timeline__today" id="timeline-today">${escapeHtml(t('timeline.today', { day: formatDayLong(row.day) }))}</li>`;
+    const { poll, when } = row;
+    return `
+      <li class="timeline__event timeline__event--${when}">
+        <button type="button" data-timeline-goto="#/poll/${escapeHtml(poll.id)}">
+          <span class="timeline__when">${escapeHtml(whenText(poll, { long: true }))}${when === 'now' ? ` · ${escapeHtml(t('timeline.now'))}` : ''}</span>
+          <span class="timeline__name">${escapeHtml(eventName(poll) || pollTitle(poll))}</span>
+        </button>
+      </li>`;
+  }).join('');
+
+  const dialog = makeDialog('dialog dialog--timeline');
+  dialog.setAttribute('aria-labelledby', 'timeline-title');
+  dialog.innerHTML = `
+    <div class="timeline__head">
+      <h2 id="timeline-title">${escapeHtml(t('timeline.title'))}</h2>
+      <button type="button" class="button button--small" data-timeline-close>${escapeHtml(t('action.close'))}</button>
+    </div>
+    <ol class="timeline">${rows}</ol>`;
+  dialog.querySelector('[data-timeline-close]').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (event) => {
+    const target = event.target.closest('[data-timeline-goto]');
+    if (!target) return;
+    dialog.close();
+    navigate(target.dataset.timelineGoto);
+  });
+  dialog.showModal();
+  dialog.querySelector('#timeline-today')?.scrollIntoView({ block: 'center' });
+  dialog.querySelector('[data-timeline-close]').focus({ preventScroll: true });
 }
 
 /** Every account, on the home page: the ones someone still owes on, then the settled. */

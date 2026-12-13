@@ -116,7 +116,8 @@ export function whenText(poll, { long = false } = {}) {
 
 /**
  * A day in an agenda: the weekday matters as much as the number, since "jeudi"
- * is how anyone actually holds a date in their head.
+ * is how anyone actually holds a date in their head. A day of another year
+ * says its year: « ven. 8 janv. » in December reads as this year's otherwise.
  */
 export function formatDayLong(day) {
   const [year, month, date] = String(day || '').split('-').map(Number);
@@ -126,6 +127,7 @@ export function formatDayLong(day) {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
+      ...(year === new Date().getFullYear() ? {} : { year: 'numeric' }),
     });
   } catch {
     return formatDay(day);

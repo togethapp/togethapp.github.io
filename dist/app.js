@@ -3043,6 +3043,53 @@ const path = new Set([...seen, document_.id]);
 return 1 + Math.max(...before.map((one) => stepOf(one.document, all, path)));
 }
 
+// ---- src/timeline.js -------------------------------------------------
+function lastDayOf(poll) {
+return poll.until && poll.until > poll.date ? poll.until : poll.date;
+}
+function timelineRows(polls = [], today = '') {
+const dated = polls
+.filter((poll) => poll && /^\d{4}-\d{2}-\d{2}$/.test(String(poll.date || '')))
+.sort((a, b) => a.date.localeCompare(b.date) || String(a.at || '').localeCompare(String(b.at || '')));
+const entries = dated.map((poll) => ({ day: poll.date, poll }));
+if (/^\d{4}-\d{2}-\d{2}$/.test(today)) {
+const at = entries.findIndex((entry) => entry.day >= today);
+entries.splice(at === -1 ? entries.length : at, 0, { day: today, today: true });
+}
+const rows = [];
+let year = '';
+let month = '';
+for (const entry of entries) {
+const [y, m] = entry.day.split('-');
+if (y !== year) {
+rows.push({ type: 'year', year: Number(y) });
+year = y;
+month = '';
+}
+if (m !== month) {
+rows.push({ type: 'month', year: Number(y), month: Number(m) });
+month = m;
+}
+if (entry.today) {
+rows.push({ type: 'today', day: entry.day });
+continue;
+}
+const last = lastDayOf(entry.poll);
+const when = !today ? 'coming' : last < today ? 'past' : entry.poll.date <= today ? 'now' : 'coming';
+rows.push({ type: 'event', poll: entry.poll, when });
+}
+return rows;
+}
+function yearBreaks(days = [], year = 0) {
+let previous = String(year);
+return days.map((day) => {
+const own = String(day || '').slice(0, 4);
+if (!own || own === previous) return '';
+previous = own;
+return own;
+});
+}
+
 // ---- src/search.js ---------------------------------------------------
 const MOST_WORDS = 8;
 function foldMapped(text) {
@@ -5105,6 +5152,7 @@ return new Date(year, month - 1, date).toLocaleDateString(getLanguage(), {
 weekday: 'short',
 day: 'numeric',
 month: 'short',
+...(year === new Date().getFullYear() ? {} : { year: 'numeric' }),
 });
 } catch {
 return formatDay(day);
@@ -8034,10 +8082,13 @@ deciding.length
 }
 
     <section class="section">
-      <div class="section__head"><h2>${escapeHtml(t('events.coming'))}</h2></div>
+      <div class="section__head">
+        <h2>${escapeHtml(t('events.coming'))}</h2>
+        ${dated.length ? `<button type="button" class="button button--small button--ghost" id="open-timeline">${escapeHtml(t('timeline.open'))}</button>` : ''}
+      </div>
       ${
 coming.length
-? `<div class="game-list">${coming.map(swipeable(eventCardHtml, isOrganiser)).join('')}</div>`
+? `<div class="game-list">${withYears(coming, swipeable(eventCardHtml, isOrganiser))}</div>`
 : hintHtml('agenda', t('events.none'))
 }
       ${hiddenByGroupHtml(state.polls.filter((poll) => poll.date && !isActivity(poll, state.polls)))}
@@ -8048,12 +8099,61 @@ coming.length
 past.length
 ? `<details class="details">
              <summary>${escapeHtml(t('events.past', { count: past.length }))}</summary>
-             <div class="game-list">${past.map(swipeable(eventCardHtml, isOrganiser)).join('')}</div>
+             <div class="game-list">${withYears(past, swipeable(eventCardHtml, isOrganiser))}</div>
            </details>`
 : ''
 }
 
     ${archivedHtml(archivedEvents, swipeable(eventCardHtml, isOrganiser))}`;
+}
+function withYears(polls, cardHtml) {
+const breaks = yearBreaks(polls.map((poll) => poll.date), Number(dayNow().slice(0, 4)));
+return polls.map((poll, index) => `${breaks[index] ? `<h3 class="year-mark">${escapeHtml(breaks[index])}</h3>` : ''}${cardHtml(poll)}`).join('');
+}
+function bindAgenda() {
+document.getElementById('open-timeline')?.addEventListener('click', openTimeline);
+}
+function openTimeline() {
+const today = dayNow();
+const events = shownDocs(state.polls).filter((poll) => isLive(poll) && poll.date && !isActivity(poll, state.polls));
+const monthName = (year, month) => {
+try {
+return new Date(year, month - 1, 1).toLocaleDateString(getLanguage(), { month: 'long' });
+} catch {
+return String(month);
+}
+};
+const rows = timelineRows(events, today).map((row) => {
+if (row.type === 'year') return `<li class="timeline__year"><h3>${row.year}</h3></li>`;
+if (row.type === 'month') return `<li class="timeline__month">${escapeHtml(monthName(row.year, row.month))}</li>`;
+if (row.type === 'today') return `<li class="timeline__today" id="timeline-today">${escapeHtml(t('timeline.today', { day: formatDayLong(row.day) }))}</li>`;
+const { poll, when } = row;
+return `
+      <li class="timeline__event timeline__event--${when}">
+        <button type="button" data-timeline-goto="#/poll/${escapeHtml(poll.id)}">
+          <span class="timeline__when">${escapeHtml(whenText(poll, { long: true }))}${when === 'now' ? ` · ${escapeHtml(t('timeline.now'))}` : ''}</span>
+          <span class="timeline__name">${escapeHtml(eventName(poll) || pollTitle(poll))}</span>
+        </button>
+      </li>`;
+}).join('');
+const dialog = makeDialog('dialog dialog--timeline');
+dialog.setAttribute('aria-labelledby', 'timeline-title');
+dialog.innerHTML = `
+    <div class="timeline__head">
+      <h2 id="timeline-title">${escapeHtml(t('timeline.title'))}</h2>
+      <button type="button" class="button button--small" data-timeline-close>${escapeHtml(t('action.close'))}</button>
+    </div>
+    <ol class="timeline">${rows}</ol>`;
+dialog.querySelector('[data-timeline-close]').addEventListener('click', () => dialog.close());
+dialog.addEventListener('click', (event) => {
+const target = event.target.closest('[data-timeline-goto]');
+if (!target) return;
+dialog.close();
+navigate(target.dataset.timelineGoto);
+});
+dialog.showModal();
+dialog.querySelector('#timeline-today')?.scrollIntoView({ block: 'center' });
+dialog.querySelector('[data-timeline-close]').focus({ preventScroll: true });
 }
 function spendsView() {
 const sorted = [...shownDocs(state.spends)].sort((a, b) => b.updatedAt - a.updatedAt);
@@ -15968,6 +16068,7 @@ bindList(list);
 stopWatching();
 view.innerHTML = agendaView();
 bindDocSwipes();
+bindAgenda();
 } else if (current.name === 'new-event') {
 stopWatching();
 view.innerHTML = newEventView();
