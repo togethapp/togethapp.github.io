@@ -21,6 +21,7 @@ import {
   askGroup, bindData, groups, hiddenByGroupHtml, inGroupHtml, keyFor, landing, myName, organise,
   organiserSecret, resetGroupChoice, shownDocs, willBeInHtml, isOrganiser,
   removeEverywhere, peopleFieldsHtml, bindRosterPick, peopleForNew, rosterFor, myNameFor,
+  rosterForNew, destinationForNew,
 } from './view-groups.js';
 import { recentNames } from './model.js';
 import { sameName } from './stats.js';
@@ -293,6 +294,19 @@ function dateTileHtml(day) {
 
 /** A new event whose day is known: a name, the day, perhaps an hour, and who comes. */
 export function newEventView() {
+  // In a group that fixes its first names, everyone is ticked to begin with:
+  // an event of the group is usually for all of it, and whoever does not come
+  // is one tap away. Once per group chosen, so a name taken off stays off.
+  const roster = rosterForNew();
+  const groupId = destinationForNew().group?.id;
+  if (roster.length && state.newEventRosterFor !== groupId) {
+    state.newEventPeople = [...roster];
+    state.newEventRosterFor = groupId;
+  } else if (!roster.length && state.newEventRosterFor) {
+    // Over to free first names: the other group's list is not this one's.
+    state.newEventPeople = withMeFirst(['', ''], myName());
+    state.newEventRosterFor = null;
+  }
   const suggestions = [...new Set([
     myName(), ...recentPeople(state.polls), ...recentPeople(state.lists), ...recentPeople(state.spends), ...recentNames(state.games),
   ].filter(Boolean))].filter((name) => !writtenNames(state.newEventPeople).has(name.toLowerCase())).slice(0, 12);
@@ -409,6 +423,7 @@ export function bindNewEvent() {
     state.newEventHour = '';
     state.newEventUntil = '';
     state.newEventPeople = withMeFirst(['', ''], myName());
+    state.newEventRosterFor = null;
     navigate(`#/poll/${poll.id}`);
   });
 }

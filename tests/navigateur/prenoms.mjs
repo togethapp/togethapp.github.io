@@ -128,6 +128,28 @@ await mine.waitForSelector('[data-person-index]');
 check('gardé pour soi, il retrouve ses champs libres',
   (await mine.locator('[data-roster-name]').count()) === 0 && (await mine.inputValue('[data-person-index="0"]')) === 'Guillaume');
 
+// Un événement du groupe : tout le monde coché d'emblée, on décoche qui ne vient pas.
+await mine.goto(`${B}#/agenda/new`);
+await mine.waitForSelector('#new-event');
+// The poll form above was last kept to oneself: back to the group.
+if (await mine.locator('[data-new-group="grp_famille"]').count()) await mine.click('[data-new-group="grp_famille"]');
+await mine.waitForSelector('#new-event [data-roster-name]');
+check('un événement du groupe coche tout le groupe d’emblée',
+  (await chips(mine.locator('[data-roster-name].chip--on'))).join('/') === 'Gui/Alice/Léa', (await chips(mine.locator('[data-roster-name].chip--on'))).join('/'));
+await mine.locator('[data-roster-name]', { hasText: 'Léa' }).click();
+await mine.waitForFunction(() => document.querySelectorAll('[data-roster-name].chip--on').length === 2);
+await mine.fill('#event-name', 'Raclette');
+check('un prénom décoché le reste', (await mine.locator('[data-roster-name].chip--on').count()) === 2);
+await mine.fill('#event-day', '2027-01-09');
+await mine.click('#new-event button[type="submit"]');
+await mine.waitForSelector('[data-who-comes]');
+const raclette = mine.url().split('#/poll/')[1];
+check('sous son nom : « Qui vient » et les prénoms', /^Qui vient : Gui · Alice$/.test((await mine.locator('[data-who-comes]').textContent()).trim()),
+  await mine.locator('[data-who-comes]').textContent());
+await mine.click('[data-who-comes]');
+check('le toucher ouvre qui vient', await mine.locator('dialog[open]').isVisible());
+await mine.keyboard.press('Escape');
+
 /* --- 5. qui frappe choisit son prénom dans la liste ----------------------- */
 
 await mine.goto(`${B}#/groups`);
@@ -175,6 +197,23 @@ check('une clé qui ne fait pas entrer ne modifie pas la liste', await (async ()
   await other.waitForSelector('#group-roster');
   return (await other.locator('[data-roster-edit]').count()) === 0 && (await other.locator('[data-roster-me].chip--on').textContent()).trim() === 'Alice';
 })());
+
+// Not its organiser: Alice brings Léa to the event, and takes nobody off.
+await other.goto(`${B}#/poll/${raclette}`);
+await other.waitForSelector('[data-who-comes]', { timeout: 15000 });
+await other.click('[data-who-comes]');
+await other.waitForSelector('dialog[open] [data-add-listed]');
+check('qui n’organise pas ajoute, sans pouvoir retirer',
+  (await other.locator('dialog[open] [data-remove]').count()) === 0
+  && (await chips(other.locator('dialog[open] [data-add-listed]'))).join('/') === '+ Léa', (await chips(other.locator('dialog[open] [data-add-listed]'))).join('/'));
+await other.click('dialog[open] [data-add-listed]');
+await other.keyboard.press('Escape');
+await other.waitForFunction(() => /Léa/.test(document.querySelector('[data-who-comes]')?.textContent || ''));
+await mine.goto(`${B}#/poll/${raclette}`);
+await mine.reload();
+await mine.waitForFunction(() => /Léa/.test(document.querySelector('[data-who-comes]')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
+check('et la base le garde : l’organisateur voit Léa', /Gui · Alice · Léa/.test(await mine.locator('[data-who-comes]').textContent()),
+  await mine.locator('[data-who-comes]').textContent());
 
 /* --- 6. pas dans la liste : on écrit son prénom, et l'entrée l'y ajoute -- */
 

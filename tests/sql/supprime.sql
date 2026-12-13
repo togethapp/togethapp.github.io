@@ -42,4 +42,16 @@ begin
   perform public.marque_points_put('v_clos_00001', '{"kind":"poll","id":"v_clos_00001","owned":true,"closedAt":null,"people":[{"id":"p1","name":"Gui"}],"votes":{}}'::jsonb, null, v_secret);
   if public.marque_points_get('v_clos_00001')->>'closedAt' is not null then raise exception 'ÉCHEC 4 : l''organisateur ne rouvre pas'; end if;
   raise notice 'OK 4 : un sondage clos ne prend plus de votes, et l''organisateur le rouvre';
+
+  -- 5. un événement (clos d'emblée) : chacun y amène du monde, personne d'autre que l'organisateur n'en retire
+  perform public.marque_points_put('v_fete_000001', '{"kind":"poll","id":"v_fete_000001","owned":true,"fixed":true,"closedAt":1000,"date":"2027-01-09","people":[{"id":"p1","name":"Gui"}],"peopleAt":5,"votes":{}}'::jsonb, v_mifa, v_secret);
+  perform public.marque_points_put('v_fete_000001', '{"kind":"poll","id":"v_fete_000001","fixed":false,"closedAt":null,"date":"2030-01-01","people":[{"id":"p2","name":"Léa"}],"peopleAt":9,"votes":{"o|p2":{"v":"yes","at":9}}}'::jsonb, null, null);
+  if public.marque_points_get('v_fete_000001')->'people' <> '[{"id":"p1","name":"Gui"},{"id":"p2","name":"Léa"}]'::jsonb
+     or (public.marque_points_get('v_fete_000001')->>'peopleAt')::numeric <> 9
+     or public.marque_points_get('v_fete_000001')->>'date' <> '2027-01-09'
+     or public.marque_points_get('v_fete_000001')->>'closedAt' is null
+     or public.marque_points_get('v_fete_000001')->'votes' <> '{}'::jsonb then
+    raise exception 'ÉCHEC 5 : %', public.marque_points_get('v_fete_000001');
+  end if;
+  raise notice 'OK 5 : à un événement, chacun ajoute du monde, et rien d''autre';
 end $$;

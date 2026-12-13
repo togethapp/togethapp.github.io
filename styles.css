@@ -4108,6 +4108,22 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .date-tile__day { font-size: 1.2rem; font-weight: 750; color: var(--text); font-variant-numeric: tabular-nums; }
 .date-tile__month { margin-top: 3px; font-size: 0.68rem; font-weight: 650; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
 
+/* « Qui vient : … » under an event's name: plain text that opens who comes. */
+.who-comes {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 /* « Retirer la date », under a line's date field: as wide as its words. */
 .line-undue { justify-self: start; }
 

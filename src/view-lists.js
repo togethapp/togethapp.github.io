@@ -774,6 +774,9 @@ export function openPeopleEditor({ hint = '', confirmRemove, people, add, rename
   // be one of them, in one touch.
   const fixed = roster.length > 0;
   const listed = (name) => roster.some((one) => sameName(one) === sameName(name));
+  // Without `rename` and `remove`, people can only be added: who is not the
+  // organiser of an event brings people to it, and takes nobody off.
+  const addOnly = !rename || !remove;
 
   const draw = () => {
     const current = people();
@@ -790,7 +793,7 @@ export function openPeopleEditor({ hint = '', confirmRemove, people, add, rename
                   <strong>${escapeHtml(person.name)}</strong>
                   ${extra ? extra.html(person) : ''}
                   ${
-                    fixed && !listed(person.name)
+                    fixed && !listed(person.name) && !addOnly
                       ? `<span class="late small">${escapeHtml(t('roster.notListed'))}</span>
                          ${free.length
                            ? `<div class="row row--chips">
@@ -800,7 +803,7 @@ export function openPeopleEditor({ hint = '', confirmRemove, people, add, rename
                            : ''}`
                       : ''
                   }
-                  <div class="row">
+                  ${addOnly ? '' : `<div class="row">
                     ${
                       fixed
                         ? ''
@@ -811,7 +814,7 @@ export function openPeopleEditor({ hint = '', confirmRemove, people, add, rename
                     <button type="button" class="button button--small button--ghost" data-remove="${escapeHtml(person.id)}">
                       ${escapeHtml(t('lists.dropPerson'))}
                     </button>
-                  </div>
+                  </div>`}
                 </div>`,
             )
             .join('')}

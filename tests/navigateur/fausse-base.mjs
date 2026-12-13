@@ -303,6 +303,10 @@ const server = createServer(async (req, res) => {
           ...held.data,
           reacts: mergeVotes(held.data.reacts, at.p_data?.reacts),
           comments: mergeVotes(held.data.comments, at.p_data?.comments),
+          // Et du monde en plus à un événement, sans retirer personne.
+          people: [...(held.data.people || []), ...(held.data.fixed && Array.isArray(at.p_data?.people) ? at.p_data.people : [])
+            .filter((person) => person && typeof person === 'object' && !(held.data.people || []).some((old) => old.id === person.id))],
+          peopleAt: held.data.fixed ? Math.max(held.data.peopleAt || 0, at.p_data?.peopleAt || 0) : held.data.peopleAt,
           updatedAt: Math.max(held.data.updatedAt || 0, at.p_data?.updatedAt || 0),
         },
       });

@@ -4110,6 +4110,22 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .date-tile__day { font-size: 1.2rem; font-weight: 750; color: var(--text); font-variant-numeric: tabular-nums; }
 .date-tile__month { margin-top: 3px; font-size: 0.68rem; font-weight: 650; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
 
+/* « Qui vient : … » under an event's name: plain text that opens who comes. */
+.who-comes {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 /* « Retirer la date », under a line's date field: as wide as its words. */
 .line-undue { justify-self: start; }
 
@@ -4699,7 +4715,9 @@ const FR = {
 'timeline.title': 'Frise des événements',
 'timeline.today': 'Aujourd’hui · {day}',
 'timeline.now': 'en cours',
-'events.nobody': 'Personne pour l’instant',
+'events.nobody': 'Qui vient : personne pour l’instant',
+'events.who': 'Qui vient : {names}',
+'events.addHint': 'Ajoutez qui vient. Seul l’organisateur peut renommer ou retirer quelqu’un.',
 'events.dateHint': 'Le jour part dans les agendas. L’heure est facultative.',
 'events.share': 'Partager l’événement',
 'events.rename': 'Renommer',
@@ -6079,7 +6097,9 @@ const EN = {
 'timeline.title': 'Event timeline',
 'timeline.today': 'Today · {day}',
 'timeline.now': 'under way',
-'events.nobody': 'Nobody yet',
+'events.nobody': 'Who’s coming: nobody yet',
+'events.who': 'Who’s coming: {names}',
+'events.addHint': 'Add who’s coming. Only the organiser can rename or take someone off.',
 'events.dateHint': 'The day goes into calendars. The time is optional.',
 'events.share': 'Share the event',
 'events.rename': 'Rename',
@@ -13579,7 +13599,9 @@ return `
         <h1>${escapeHtml(pollTitle(poll))}</h1>
         <p class="muted small">
           ${
-fixed
+fixed && !solo
+? whoComesHtml(poll)
+: fixed
 ? escapeHtml(poll.people.map((person) => person.name).join(' · ') || t('events.nobody'))
 : `${escapeHtml(t('polls.answered', { count: answered, total: poll.people.length }))}
                  ${closed ? ` · ${escapeHtml(t('polls.closed'))}` : ''}`
@@ -14451,6 +14473,7 @@ view.querySelectorAll('[data-option]').forEach((button) => {
 button.addEventListener('click', () => openChoiceDialog(poll, button.dataset.option));
 });
 view.querySelector('#poll-people')?.addEventListener('click', () => openPollPeopleDialog(poll));
+view.querySelector('[data-who-comes]')?.addEventListener('click', () => openPollPeopleDialog(poll));
 view.querySelector('#poll-text')?.addEventListener('click', () => {
 showCopyDialog({ title: pollTitle(poll), hint: t('lists.textHint'), text: pollText(poll) });
 });
@@ -14669,8 +14692,22 @@ dialog.showModal();
 field.focus();
 field.select();
 }
+function whoComesHtml(poll) {
+const names = poll.people.map((person) => person.name).join(' · ');
+const text = escapeHtml(names ? t('events.who', { names }) : t('events.nobody'));
+return `<button type="button" class="who-comes" data-who-comes>${text}</button>`;
+}
 function openPollPeopleDialog(poll) {
 const held = () => getPoll(poll.id) || poll;
+if (!isOrganiser(held())) {
+openPeopleEditor({
+roster: rosterFor(held()),
+hint: t('events.addHint'),
+people: () => held().people,
+add: (name) => replacePoll(addPollPerson(held(), name), { redraw: false }),
+});
+return;
+}
 openPeopleEditor({
 roster: rosterFor(held()),
 hint: t('polls.peopleHint'),
@@ -15436,6 +15473,7 @@ function openPeopleEditor({ hint = '', confirmRemove, people, add, rename, remov
 const dialog = makeDialog();
 const fixed = roster.length > 0;
 const listed = (name) => roster.some((one) => sameName(one) === sameName(name));
+const addOnly = !rename || !remove;
 const draw = () => {
 const current = people();
 const free = roster.filter((name) => !current.some((person) => sameName(person.name) === sameName(name)));
@@ -15451,7 +15489,7 @@ dialog.innerHTML = `
                   <strong>${escapeHtml(person.name)}</strong>
                   ${extra ? extra.html(person) : ''}
                   ${
-fixed && !listed(person.name)
+fixed && !listed(person.name) && !addOnly
 ? `<span class="late small">${escapeHtml(t('roster.notListed'))}</span>
                          ${free.length
 ? `<div class="row row--chips">
@@ -15461,7 +15499,7 @@ fixed && !listed(person.name)
 : ''}`
 : ''
 }
-                  <div class="row">
+                  ${addOnly ? '' : `<div class="row">
                     ${
 fixed
 ? ''
@@ -15472,7 +15510,7 @@ fixed
                     <button type="button" class="button button--small button--ghost" data-remove="${escapeHtml(person.id)}">
                       ${escapeHtml(t('lists.dropPerson'))}
                     </button>
-                  </div>
+                  </div>`}
                 </div>`,
 )
 .join('')}
@@ -15842,6 +15880,15 @@ monthName = String(month);
 return `<span class="kind-mark date-tile" aria-hidden="true"><span class="date-tile__day">${date}</span><span class="date-tile__month">${escapeHtml(monthName)}</span></span>`;
 }
 function newEventView() {
+const roster = rosterForNew();
+const groupId = destinationForNew().group?.id;
+if (roster.length && state.newEventRosterFor !== groupId) {
+state.newEventPeople = [...roster];
+state.newEventRosterFor = groupId;
+} else if (!roster.length && state.newEventRosterFor) {
+state.newEventPeople = withMeFirst(['', ''], myName());
+state.newEventRosterFor = null;
+}
 const suggestions = [...new Set([
 myName(), ...recentPeople(state.polls), ...recentPeople(state.lists), ...recentPeople(state.spends), ...recentNames(state.games),
 ].filter(Boolean))].filter((name) => !writtenNames(state.newEventPeople).has(name.toLowerCase())).slice(0, 12);
@@ -15948,6 +15995,7 @@ state.newEventDay = '';
 state.newEventHour = '';
 state.newEventUntil = '';
 state.newEventPeople = withMeFirst(['', ''], myName());
+state.newEventRosterFor = null;
 navigate(`#/poll/${poll.id}`);
 });
 }
@@ -26332,6 +26380,7 @@ newEventDay: '',
 newEventHour: '',
 newEventUntil: '',
 newEventPeople: ['', ''],
+newEventRosterFor: null,
 newPollQuestion: '',
 newPollChoices: '',
 newPollDays: [],
