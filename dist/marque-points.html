@@ -6,11 +6,11 @@
     <!-- Only the app's own scripts run: its files, and the script below named
          by its hash. Written by tools/bundle.js; first, since it only covers
          what comes after it. -->
-    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-3qpoBIvPtul1hvfvmkPOa4YiPvkLlvZ/XBM0mbaof+o=' 'sha256-7DAkIg6UmLrNltoaUNkYuX7uD/UsDgOok/mFPqvfEgU='; object-src 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-3qpoBIvPtul1hvfvmkPOa4YiPvkLlvZ/XBM0mbaof+o=' 'sha256-lfTz+8tvlFRhpM7VtE8qHBy8PeZjOh8YpvfK7TkNGMw='; object-src 'none'; base-uri 'none'" />
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
     <meta name="app-version" content="v18" />
-    <meta name="app-build" content="bc40c26c" />
+    <meta name="app-build" content="7dffd2db" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -4476,6 +4476,9 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 (() => {
 // ---- src/lang-fr.js --------------------------------------------------
 const FR = {
+'broken.title': 'L’app n’a pas pu s’afficher',
+'broken.hint': 'Rechargez-la. Si cela revient, envoyez une capture de cet écran : le texte ci-dessous dit ce qui a coincé.',
+'broken.reload': 'Recharger',
 'app.title': 'Together',
 'app.tagline': 'Points, listes et sondages, à plusieurs',
 'action.newGame': 'Nouvelle partie',
@@ -5858,6 +5861,9 @@ const FR = {
 
 // ---- src/lang-en.js --------------------------------------------------
 const EN = {
+'broken.title': 'The app could not be shown',
+'broken.hint': 'Reload it. If this comes back, send a screenshot of this screen: the text below says what went wrong.',
+'broken.reload': 'Reload',
 'app.title': 'Together',
 'app.tagline': 'Scores, lists and polls, together',
 'action.newGame': 'New game',
@@ -27354,8 +27360,25 @@ loadLanguage(firstLanguage)
 .catch(() => 'fr')
 .then((lang) => {
 setLanguage(lang);
+try {
 start();
+} catch (error) {
+showBroken(error);
+}
 });
+function showBroken(error) {
+const view = document.getElementById('view');
+if (!view) return;
+const what = String(error?.stack || error?.message || error).slice(0, 600);
+view.innerHTML = `
+    <section class="card">
+      <h1>${escapeHtml(t('broken.title'))}</h1>
+      <p>${escapeHtml(t('broken.hint'))}</p>
+      <p><button type="button" class="button" id="broken-reload">${escapeHtml(t('broken.reload'))}</button></p>
+      <pre class="small muted" style="white-space: pre-wrap">${escapeHtml(appVersion())}\n${escapeHtml(what)}</pre>
+    </section>`;
+view.querySelector('#broken-reload')?.addEventListener('click', () => location.reload());
+}
 registerOfflineCache();
 })();
     </script>

@@ -4414,6 +4414,9 @@ window.MARQUE_POINTS_EXPORT_MODE = 'copy';
 (() => {
 // ---- src/lang-fr.js --------------------------------------------------
 const FR = {
+'broken.title': 'L’app n’a pas pu s’afficher',
+'broken.hint': 'Rechargez-la. Si cela revient, envoyez une capture de cet écran : le texte ci-dessous dit ce qui a coincé.',
+'broken.reload': 'Recharger',
 'app.title': 'Together',
 'app.tagline': 'Points, listes et sondages, à plusieurs',
 'action.newGame': 'Nouvelle partie',
@@ -5796,6 +5799,9 @@ const FR = {
 
 // ---- src/lang-en.js --------------------------------------------------
 const EN = {
+'broken.title': 'The app could not be shown',
+'broken.hint': 'Reload it. If this comes back, send a screenshot of this screen: the text below says what went wrong.',
+'broken.reload': 'Reload',
 'app.title': 'Together',
 'app.tagline': 'Scores, lists and polls, together',
 'action.newGame': 'New game',
@@ -27292,8 +27298,25 @@ loadLanguage(firstLanguage)
 .catch(() => 'fr')
 .then((lang) => {
 setLanguage(lang);
+try {
 start();
+} catch (error) {
+showBroken(error);
+}
 });
+function showBroken(error) {
+const view = document.getElementById('view');
+if (!view) return;
+const what = String(error?.stack || error?.message || error).slice(0, 600);
+view.innerHTML = `
+    <section class="card">
+      <h1>${escapeHtml(t('broken.title'))}</h1>
+      <p>${escapeHtml(t('broken.hint'))}</p>
+      <p><button type="button" class="button" id="broken-reload">${escapeHtml(t('broken.reload'))}</button></p>
+      <pre class="small muted" style="white-space: pre-wrap">${escapeHtml(appVersion())}\n${escapeHtml(what)}</pre>
+    </section>`;
+view.querySelector('#broken-reload')?.addEventListener('click', () => location.reload());
+}
 registerOfflineCache();
 })();
     </script>

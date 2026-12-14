@@ -7,6 +7,9 @@
  */
 
 export const EN = {
+  'broken.title': 'The app could not be shown',
+  'broken.hint': 'Reload it. If this comes back, send a screenshot of this screen: the text below says what went wrong.',
+  'broken.reload': 'Reload',
   'app.title': 'Together',
   'app.tagline': 'Scores, lists and polls, together',
   'action.newGame': 'New game',
