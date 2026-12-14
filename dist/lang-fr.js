@@ -1,5 +1,8 @@
 // Généré par tools/bundle.js — modifiez les sources, pas ce fichier.
 (globalThis.TOGETHER_STRINGS ||= {}).fr = {
+'broken.title': 'L’app n’a pas pu s’afficher',
+'broken.hint': 'Rechargez-la. Si cela revient, envoyez une capture de cet écran : le texte ci-dessous dit ce qui a coincé.',
+'broken.reload': 'Recharger',
 'app.title': 'Together',
 'app.tagline': 'Points, listes et sondages, à plusieurs',
 'action.newGame': 'Nouvelle partie',

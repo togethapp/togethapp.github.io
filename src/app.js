@@ -1369,6 +1369,28 @@ loadLanguage(firstLanguage)
   .catch(() => 'fr')
   .then((lang) => {
     setLanguage(lang);
-    start();
+    try {
+      start();
+    } catch (error) {
+      showBroken(error);
+    }
   });
+
+/**
+ * The app could not draw its first screen: say so, with what went wrong and a
+ * way out, rather than leave an empty page that tells nobody anything.
+ */
+function showBroken(error) {
+  const view = document.getElementById('view');
+  if (!view) return;
+  const what = String(error?.stack || error?.message || error).slice(0, 600);
+  view.innerHTML = `
+    <section class="card">
+      <h1>${escapeHtml(t('broken.title'))}</h1>
+      <p>${escapeHtml(t('broken.hint'))}</p>
+      <p><button type="button" class="button" id="broken-reload">${escapeHtml(t('broken.reload'))}</button></p>
+      <pre class="small muted" style="white-space: pre-wrap">${escapeHtml(appVersion())}\n${escapeHtml(what)}</pre>
+    </section>`;
+  view.querySelector('#broken-reload')?.addEventListener('click', () => location.reload());
+}
 registerOfflineCache();
