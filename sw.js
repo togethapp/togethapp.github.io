@@ -19,7 +19,7 @@
 
 const VERSION = 'v18';
 /** Written by tools/bundle.js from the sources: it moves whenever they do. */
-const BUILD = '7dffd2db';
+const BUILD = 'a90a5ab8';
 const CACHE = `marque-points-${VERSION}-${BUILD}`;
 
 const SHELL = [
