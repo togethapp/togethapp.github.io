@@ -10,7 +10,7 @@
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
     <meta name="app-version" content="v18" />
-    <meta name="app-build" content="7dffd2db" />
+    <meta name="app-build" content="a90a5ab8" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -1006,6 +1006,91 @@ a { color: inherit; }
     radial-gradient(circle at 80px 300px, var(--p-red) 0 2px, transparent 10px);
   background-size: 290px 340px;
   animation: decor-twinkle 2.6s ease-in-out infinite alternate;
+}
+
+/* Noël, now and then: a Santa crosses the screen behind the page — on a
+   sleigh, a motorbike, a hang-glider, a speedboat, a snowboard, a balloon.
+   Pure CSS, nothing to run: each one waits off screen, crosses in the first
+   6 % of its own long round (10 to 22 seconds), and is gone until the next.
+   Rounds of different lengths, so they come in no set order, about one every
+   forty seconds, seldom two at once. A little see-through, so text over them
+   still reads. Never for a phone that asks for less motion. The drawings face right; those going back are mirrored. */
+.decor > b { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-decor='noel'] .decor > b {
+    display: block;
+    position: absolute;
+    left: 0;
+    background: center / contain no-repeat;
+    opacity: 0.75;
+    transform: translateX(-100%);
+    will-change: transform;
+  }
+
+  /* The sleigh and its reindeer, the first to come by. */
+  :root[data-decor='noel'] .decor > b:nth-of-type(1) {
+    top: 22%;
+    width: 150px;
+    height: 66px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='66' viewBox='0 0 150 66'%3E%3Cg transform='translate(32 34) scale(1)'%3E%3Cpath d='M-3 0 L9 1 L11 9' stroke='%23a11d1d' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='9' y='8' width='7' height='4' rx='1.8' fill='%2326262b'/%3E%3Cpath d='M-8 2 Q-10 -14 -2 -18.5 L6 -18.5 Q10 -10 8.5 2 Z' fill='%23d62828'/%3E%3Crect x='-9' y='-0.5' width='18.5' height='3.2' rx='1.6' fill='%23ffffff'/%3E%3Crect x='-9' y='-8.5' width='18.5' height='3' fill='%2326262b'/%3E%3Crect x='3' y='-9' width='3.6' height='4' fill='none' stroke='%23f2c14e' stroke-width='1'/%3E%3Cpath d='M3 -15 L12 -24' stroke='%23d62828' stroke-width='4.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='12.5' cy='-25' r='2.3' fill='%2326262b'/%3E%3Ccircle cx='3' cy='-23' r='5.2' fill='%23f4c7a1'/%3E%3Cpath d='M-1.5 -23.5 Q-2 -14 4 -12.5 Q10 -14.5 9 -22 Q6.5 -19.5 4 -20.5 Q1 -19.5 -1.5 -23.5Z' fill='%23ffffff'/%3E%3Ccircle cx='7.8' cy='-22.6' r='1.4' fill='%23e9897e'/%3E%3Ccircle cx='5.6' cy='-24.8' r='0.8' fill='%2326262b'/%3E%3Cpath d='M-2.5 -27 Q2 -37 9 -27.5 Z' fill='%23d62828'/%3E%3Cpath d='M1 -32 Q-5 -35 -8.5 -29.5' stroke='%23d62828' stroke-width='3.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='-9' cy='-28.5' r='2.3' fill='%23ffffff'/%3E%3Crect x='-3.5' y='-29' width='13.5' height='3.2' rx='1.6' fill='%23ffffff'/%3E%3C/g%3E%3Cpath d='M14 30 H50 Q58 30 58 42 V46 H18 Q12 46 12 38 Z' fill='%23a11d1d'/%3E%3Cpath d='M14 30 H50' stroke='%23f2c14e' stroke-width='2'/%3E%3Cpath d='M10 54 H62 Q70 54 70 46' stroke='%23f2c14e' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M22 46 V54 M50 46 V54' stroke='%23f2c14e' stroke-width='2'/%3E%3Cpath d='M58 38 L98 34' stroke='%238a5a2b' stroke-width='1.5'/%3E%3Cg fill='%238a5a2b'%3E%3Cellipse cx='110' cy='36' rx='14' ry='7'/%3E%3Cpath d='M100 40 L96 54 M104 40 L104 54 M116 40 L120 54 M120 38 L126 52' stroke='%238a5a2b' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M120 32 L126 20' stroke='%238a5a2b' stroke-width='5' stroke-linecap='round'/%3E%3Cellipse cx='131' cy='19' rx='7' ry='4.5'/%3E%3C/g%3E%3Cpath d='M125 14 L121 4 M123 9 L118 7 M128 14 L130 3 M129 8 L134 5' stroke='%235a3a1b' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='138' cy='19.5' r='2.6' fill='%23ff3b3b'/%3E%3Ccircle cx='131' cy='17' r='0.9' fill='%2326262b'/%3E%3C/svg%3E");
+    animation: santa-there 240s linear 5s infinite backwards;
+  }
+
+  /* The biker, low on the road above the tabs. */
+  :root[data-decor='noel'] .decor > b:nth-of-type(2) {
+    bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+    width: 110px;
+    height: 66px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='66' viewBox='0 0 110 66'%3E%3Cpath d='M6 44 h-5 M8 50 h-7' stroke='%23cfd8e3' stroke-width='1.5' stroke-linecap='round' opacity='.7'/%3E%3Ccircle cx='24' cy='54' r='9' fill='%2326262b'/%3E%3Ccircle cx='24' cy='54' r='3.5' fill='%239aa3ad'/%3E%3Ccircle cx='86' cy='54' r='9' fill='%2326262b'/%3E%3Ccircle cx='86' cy='54' r='3.5' fill='%239aa3ad'/%3E%3Cpath d='M24 54 L44 40 L70 40 L86 54' stroke='%235b6470' stroke-width='3.5' fill='none' stroke-linejoin='round'/%3E%3Cpath d='M36 36 Q52 28 72 34 L74 42 L38 44 Z' fill='%23d62828'/%3E%3Crect x='44' y='42' width='18' height='8' rx='3' fill='%235b6470'/%3E%3Cpath d='M72 34 L80 26' stroke='%2326262b' stroke-width='2.5' stroke-linecap='round'/%3E%3Ccircle cx='88' cy='40' r='3' fill='%23f2c14e'/%3E%3Cpath d='M30 48 L16 50' stroke='%239aa3ad' stroke-width='3' stroke-linecap='round'/%3E%3Cg transform='translate(55 34) scale(1)'%3E%3Cpath d='M-1 -17 Q-10 -19 -16 -14' stroke='%23f2f2f2' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M-3 0 L9 1 L11 9' stroke='%23a11d1d' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='9' y='8' width='7' height='4' rx='1.8' fill='%2326262b'/%3E%3Cpath d='M-8 2 Q-10 -14 -2 -18.5 L6 -18.5 Q10 -10 8.5 2 Z' fill='%23d62828'/%3E%3Crect x='-9' y='-0.5' width='18.5' height='3.2' rx='1.6' fill='%23ffffff'/%3E%3Crect x='-9' y='-8.5' width='18.5' height='3' fill='%2326262b'/%3E%3Crect x='3' y='-9' width='3.6' height='4' fill='none' stroke='%23f2c14e' stroke-width='1'/%3E%3Cpath d='M2 -15 L11 -9' stroke='%23d62828' stroke-width='4.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='-8.5' r='2.3' fill='%2326262b'/%3E%3Ccircle cx='3' cy='-23' r='5.2' fill='%23f4c7a1'/%3E%3Cpath d='M-1.5 -23.5 Q-2 -14 4 -12.5 Q10 -14.5 9 -22 Q6.5 -19.5 4 -20.5 Q1 -19.5 -1.5 -23.5Z' fill='%23ffffff'/%3E%3Ccircle cx='7.8' cy='-22.6' r='1.4' fill='%23e9897e'/%3E%3Crect x='3.6' y='-26.3' width='6' height='2.6' rx='1' fill='%2326262b'/%3E%3Cpath d='M-2.5 -27 Q2 -37 9 -27.5 Z' fill='%23d62828'/%3E%3Cpath d='M1 -32 Q-5 -35 -8.5 -29.5' stroke='%23d62828' stroke-width='3.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='-9' cy='-28.5' r='2.3' fill='%23ffffff'/%3E%3Crect x='-3.5' y='-29' width='13.5' height='3.2' rx='1.6' fill='%23ffffff'/%3E%3C/g%3E%3C/svg%3E");
+    animation: santa-there 200s linear 50s infinite backwards;
+  }
+
+  /* Hang-gliding, high up. */
+  :root[data-decor='noel'] .decor > b:nth-of-type(3) {
+    top: 34%;
+    width: 130px;
+    height: 82px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='130' height='82' viewBox='0 0 130 82'%3E%3Cpath d='M6 22 L65 4 L124 22 L65 14 Z' fill='%232f9e5b'/%3E%3Cpath d='M65 4 L65 14' stroke='%231d6b3c' stroke-width='1.5'/%3E%3Cpath d='M6 22 L65 14 L124 22' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3Cpath d='M65 14 L54 38 M65 14 L78 38 M50 38 H82' stroke='%236b7380' stroke-width='1.6' fill='none'/%3E%3Cg transform='translate(58 66) scale(1)'%3E%3Cpath d='M-1 -17 Q-10 -19 -16 -14' stroke='%23f2c14e' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M-3 0 L9 1 L11 9' stroke='%23a11d1d' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='9' y='8' width='7' height='4' rx='1.8' fill='%2326262b'/%3E%3Cpath d='M-8 2 Q-10 -14 -2 -18.5 L6 -18.5 Q10 -10 8.5 2 Z' fill='%23d62828'/%3E%3Crect x='-9' y='-0.5' width='18.5' height='3.2' rx='1.6' fill='%23ffffff'/%3E%3Crect x='-9' y='-8.5' width='18.5' height='3' fill='%2326262b'/%3E%3Crect x='3' y='-9' width='3.6' height='4' fill='none' stroke='%23f2c14e' stroke-width='1'/%3E%3Cpath d='M3 -15 L9 -27' stroke='%23d62828' stroke-width='4.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='9.5' cy='-28' r='2.3' fill='%2326262b'/%3E%3Ccircle cx='3' cy='-23' r='5.2' fill='%23f4c7a1'/%3E%3Cpath d='M-1.5 -23.5 Q-2 -14 4 -12.5 Q10 -14.5 9 -22 Q6.5 -19.5 4 -20.5 Q1 -19.5 -1.5 -23.5Z' fill='%23ffffff'/%3E%3Ccircle cx='7.8' cy='-22.6' r='1.4' fill='%23e9897e'/%3E%3Crect x='2.5' y='-27' width='7.5' height='3.6' rx='1.6' fill='%237fd3f5' stroke='%2326262b' stroke-width='0.9'/%3E%3Cpath d='M-2.5 -27 Q2 -37 9 -27.5 Z' fill='%23d62828'/%3E%3Cpath d='M1 -32 Q-5 -35 -8.5 -29.5' stroke='%23d62828' stroke-width='3.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='-9' cy='-28.5' r='2.3' fill='%23ffffff'/%3E%3Crect x='-3.5' y='-29' width='13.5' height='3.2' rx='1.6' fill='%23ffffff'/%3E%3C/g%3E%3C/svg%3E");
+    animation: santa-back 280s linear 95s infinite backwards, santa-bob 2.6s ease-in-out infinite alternate;
+  }
+
+  /* The speedboat, bouncing on the waves. */
+  :root[data-decor='noel'] .decor > b:nth-of-type(4) {
+    top: 66%;
+    width: 120px;
+    height: 62px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='62' viewBox='0 0 120 62'%3E%3Cpath d='M2 50 Q14 44 26 50 Q38 56 50 50' stroke='%23bfe6ff' stroke-width='2.5' fill='none' stroke-linecap='round' opacity='.85'/%3E%3Cg transform='translate(62 38) scale(1)'%3E%3Cpath d='M-2 0 L-3 12 M4 0 L6 12' stroke='%23a11d1d' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='-6' y='11' width='6' height='3.5' rx='1.5' fill='%2326262b'/%3E%3Crect x='4' y='11' width='6' height='3.5' rx='1.5' fill='%2326262b'/%3E%3Cpath d='M-8 2 Q-10 -14 -2 -18.5 L6 -18.5 Q10 -10 8.5 2 Z' fill='%23d62828'/%3E%3Crect x='-9' y='-0.5' width='18.5' height='3.2' rx='1.6' fill='%23ffffff'/%3E%3Crect x='-9' y='-8.5' width='18.5' height='3' fill='%2326262b'/%3E%3Crect x='3' y='-9' width='3.6' height='4' fill='none' stroke='%23f2c14e' stroke-width='1'/%3E%3Cpath d='M2 -15 L11 -9' stroke='%23d62828' stroke-width='4.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='-8.5' r='2.3' fill='%2326262b'/%3E%3Ccircle cx='3' cy='-23' r='5.2' fill='%23f4c7a1'/%3E%3Cpath d='M-1.5 -23.5 Q-2 -14 4 -12.5 Q10 -14.5 9 -22 Q6.5 -19.5 4 -20.5 Q1 -19.5 -1.5 -23.5Z' fill='%23ffffff'/%3E%3Ccircle cx='7.8' cy='-22.6' r='1.4' fill='%23e9897e'/%3E%3Crect x='3.6' y='-26.3' width='6' height='2.6' rx='1' fill='%2326262b'/%3E%3Cpath d='M-2.5 -27 Q2 -37 9 -27.5 Z' fill='%23d62828'/%3E%3Cpath d='M1 -32 Q-5 -35 -8.5 -29.5' stroke='%23d62828' stroke-width='3.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='-9' cy='-28.5' r='2.3' fill='%23ffffff'/%3E%3Crect x='-3.5' y='-29' width='13.5' height='3.2' rx='1.6' fill='%23ffffff'/%3E%3C/g%3E%3Cpath d='M28 40 H112 Q106 54 90 56 H34 Z' fill='%23ffffff'/%3E%3Cpath d='M30 46 H108' stroke='%23d62828' stroke-width='3'/%3E%3Crect x='76' y='32' width='3' height='10' fill='%2326262b'/%3E%3Cpath d='M80 32 L90 30 L92 40 L82 40 Z' fill='%239fd8f2' opacity='.85'/%3E%3Crect x='26' y='38' width='7' height='12' rx='1.5' fill='%2326262b'/%3E%3Cpath d='M18 54 Q60 60 116 54' stroke='%237cc6ee' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    animation: santa-back 170s linear 135s infinite backwards, santa-bob 0.9s ease-in-out infinite alternate;
+  }
+
+  /* Snowboarding. */
+  :root[data-decor='noel'] .decor > b:nth-of-type(5) {
+    top: 50%;
+    width: 96px;
+    height: 66px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='66' viewBox='0 0 96 66'%3E%3Cpath d='M2 58 h10 M0 52 h8' stroke='%23e6f1fb' stroke-width='1.5' stroke-linecap='round' opacity='.8'/%3E%3Cg transform='rotate(-8 48 40)'%3E%3Cg transform='translate(46 38) scale(1)'%3E%3Cpath d='M-2 0 L-3 12 M4 0 L6 12' stroke='%23a11d1d' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='-6' y='11' width='6' height='3.5' rx='1.5' fill='%2326262b'/%3E%3Crect x='4' y='11' width='6' height='3.5' rx='1.5' fill='%2326262b'/%3E%3Cpath d='M-8 2 Q-10 -14 -2 -18.5 L6 -18.5 Q10 -10 8.5 2 Z' fill='%23d62828'/%3E%3Crect x='-9' y='-0.5' width='18.5' height='3.2' rx='1.6' fill='%23ffffff'/%3E%3Crect x='-9' y='-8.5' width='18.5' height='3' fill='%2326262b'/%3E%3Crect x='3' y='-9' width='3.6' height='4' fill='none' stroke='%23f2c14e' stroke-width='1'/%3E%3Cpath d='M3 -15 L9 -27' stroke='%23d62828' stroke-width='4.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='9.5' cy='-28' r='2.3' fill='%2326262b'/%3E%3Ccircle cx='3' cy='-23' r='5.2' fill='%23f4c7a1'/%3E%3Cpath d='M-1.5 -23.5 Q-2 -14 4 -12.5 Q10 -14.5 9 -22 Q6.5 -19.5 4 -20.5 Q1 -19.5 -1.5 -23.5Z' fill='%23ffffff'/%3E%3Ccircle cx='7.8' cy='-22.6' r='1.4' fill='%23e9897e'/%3E%3Crect x='2.5' y='-27' width='7.5' height='3.6' rx='1.6' fill='%237fd3f5' stroke='%2326262b' stroke-width='0.9'/%3E%3Cpath d='M-2.5 -27 Q2 -37 9 -27.5 Z' fill='%23d62828'/%3E%3Cpath d='M1 -32 Q-5 -35 -8.5 -29.5' stroke='%23d62828' stroke-width='3.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='-9' cy='-28.5' r='2.3' fill='%23ffffff'/%3E%3Crect x='-3.5' y='-29' width='13.5' height='3.2' rx='1.6' fill='%23ffffff'/%3E%3C/g%3E%3Crect x='20' y='52' width='56' height='5' rx='2.5' fill='%233b82f6'/%3E%3Cpath d='M24 54.5 H72' stroke='%23ffffff' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E");
+    animation: santa-there 220s linear 175s infinite backwards;
+  }
+
+  /* The balloon, slowest of all. */
+  :root[data-decor='noel'] .decor > b:nth-of-type(6) {
+    top: 18%;
+    width: 84px;
+    height: 120px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='120' viewBox='0 0 84 120'%3E%3Cpath d='M42 4 C10 4 6 40 26 62 L34 74 H50 L58 62 C78 40 74 4 42 4 Z' fill='%23d62828'/%3E%3Cpath d='M42 4 C28 8 26 44 36 74 M42 4 C56 8 58 44 48 74' fill='none' stroke='%23ffffff' stroke-width='5'/%3E%3Cpath d='M34 74 L32 88 M50 74 L52 88' stroke='%238a5a2b' stroke-width='1.3'/%3E%3Cg transform='translate(40 98) scale(0.85)'%3E%3Cpath d='M-3 0 L9 1 L11 9' stroke='%23a11d1d' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='9' y='8' width='7' height='4' rx='1.8' fill='%2326262b'/%3E%3Cpath d='M-8 2 Q-10 -14 -2 -18.5 L6 -18.5 Q10 -10 8.5 2 Z' fill='%23d62828'/%3E%3Crect x='-9' y='-0.5' width='18.5' height='3.2' rx='1.6' fill='%23ffffff'/%3E%3Crect x='-9' y='-8.5' width='18.5' height='3' fill='%2326262b'/%3E%3Crect x='3' y='-9' width='3.6' height='4' fill='none' stroke='%23f2c14e' stroke-width='1'/%3E%3Cpath d='M3 -15 L12 -24' stroke='%23d62828' stroke-width='4.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='12.5' cy='-25' r='2.3' fill='%2326262b'/%3E%3Ccircle cx='3' cy='-23' r='5.2' fill='%23f4c7a1'/%3E%3Cpath d='M-1.5 -23.5 Q-2 -14 4 -12.5 Q10 -14.5 9 -22 Q6.5 -19.5 4 -20.5 Q1 -19.5 -1.5 -23.5Z' fill='%23ffffff'/%3E%3Ccircle cx='7.8' cy='-22.6' r='1.4' fill='%23e9897e'/%3E%3Ccircle cx='5.6' cy='-24.8' r='0.8' fill='%2326262b'/%3E%3Cpath d='M-2.5 -27 Q2 -37 9 -27.5 Z' fill='%23d62828'/%3E%3Cpath d='M1 -32 Q-5 -35 -8.5 -29.5' stroke='%23d62828' stroke-width='3.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='-9' cy='-28.5' r='2.3' fill='%23ffffff'/%3E%3Crect x='-3.5' y='-29' width='13.5' height='3.2' rx='1.6' fill='%23ffffff'/%3E%3C/g%3E%3Cpath d='M28 88 H56 L53 106 H31 Z' fill='%23b07a3e'/%3E%3Cpath d='M29 94 H55 M30 100 H54' stroke='%238a5a2b' stroke-width='1'/%3E%3C/svg%3E");
+    animation: santa-back 360s linear 215s infinite backwards, santa-bob 2.6s ease-in-out infinite alternate;
+  }
+
+  @keyframes santa-there {
+    from { transform: translateX(-100%); }
+    6%, to { transform: translateX(100vw); }
+  }
+  @keyframes santa-back {
+    from { transform: translateX(100vw) scaleX(-1); }
+    6%, to { transform: translateX(-100%) scaleX(-1); }
+  }
+  @keyframes santa-bob { from { translate: 0 -4px; } to { translate: 0 4px; } }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4400,7 +4485,7 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
     <!-- What moves behind the page when a background is chosen — the sky, an
          aurora, the season, confetti: drawn by styles.css (« backgrounds »),
          the two children for the moon and a shooting star. -->
-    <div class="decor" aria-hidden="true"><i></i><i></i></div>
+    <div class="decor" aria-hidden="true"><i></i><i></i><b></b><b></b><b></b><b></b><b></b><b></b></div>
 
     <header class="app-bar">
       <a class="app-bar__brand" href="#/">
