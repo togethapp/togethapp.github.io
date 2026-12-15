@@ -6,11 +6,11 @@
     <!-- Only the app's own scripts run: its files, and the script below named
          by its hash. Written by tools/bundle.js; first, since it only covers
          what comes after it. -->
-    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-3qpoBIvPtul1hvfvmkPOa4YiPvkLlvZ/XBM0mbaof+o=' 'sha256-m07rtnPc6ccbsDputQ83dBoWZdj7u2Ogll2evy9Cnno='; object-src 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-3qpoBIvPtul1hvfvmkPOa4YiPvkLlvZ/XBM0mbaof+o=' 'sha256-8NEpkUWzEPM6F33keCZZb0HjjBdLb32G38CjGz+oUaw='; object-src 'none'; base-uri 'none'" />
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
     <meta name="app-version" content="v19" />
-    <meta name="app-build" content="7ed1f4af" />
+    <meta name="app-build" content="303e2531" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -5750,6 +5750,7 @@ const FR = {
 'lists.share': 'Partager la liste',
 'lists.shareTitle': 'Lien vers cette liste',
 'lists.shareHint': 'Envoyez le lien ou faites scanner le code : on peut cocher et ajouter des lignes.',
+'lists.shareText': '{title}\nCochez et prenez votre part sur Together : {link}',
 'lists.sharedMark': 'partagée',
 'lists.loading': 'Ouverture de la liste…',
 'lists.textHint': 'À coller dans une conversation.',
@@ -5846,6 +5847,7 @@ const FR = {
 'action.share': 'Partager la partie',
 'share.title': 'Lien vers cette partie',
 'share.hint': 'Envoyez le lien ou faites scanner le code : on peut y ajouter des manches.',
+'share.text': '{title}\nLa partie en cours sur Together : {link}',
 'share.loading': 'Ouverture de la partie…',
 'share.pushFailed':
 'Enregistré ici, mais pas envoyé aux autres. Cela repartira à la prochaine modification.',
@@ -7128,6 +7130,7 @@ const EN = {
 'lists.share': 'Share the list',
 'lists.shareTitle': 'Link to this list',
 'lists.shareHint': 'Send the link or let them scan the code: they can tick and add lines.',
+'lists.shareText': '{title}\nTick and take your share on Together: {link}',
 'lists.sharedMark': 'shared',
 'lists.loading': 'Opening the list…',
 'lists.textHint': 'To paste into a conversation.',
@@ -7223,6 +7226,7 @@ const EN = {
 'action.share': 'Share this game',
 'share.title': 'Link to this game',
 'share.hint': 'Send the link or let them scan the code: they can add rounds.',
+'share.text': '{title}\nThe game so far on Together: {link}',
 'share.loading': 'Opening the game…',
 'share.pushFailed':
 'Saved here, but not sent to the others. It will go up with the next change.',
@@ -15524,11 +15528,14 @@ current = await startSharing(current);
 if (!current) return;
 replaceList(current);
 }
+const link = listLink(location, current.id);
 showCopyDialog({
 title: t('lists.shareTitle'),
 hint: t('lists.shareHint'),
-text: listLink(location, current.id),
+text: t('lists.shareText', { title: listTitle(current), link }),
 qr: true,
+qrText: link,
+send: true,
 });
 });
 }
@@ -18577,11 +18584,14 @@ if (!current) return;
 replaceGame(current);
 render();
 }
+const link = shareLink(location, current.id);
 showCopyDialog({
 title: t('share.title'),
 hint: t('share.hint'),
-text: shareLink(location, current.id),
+text: t('share.text', { title: gameTitle(current), link }),
 qr: true,
+qrText: link,
+send: true,
 });
 });
 view.querySelector('#recap')?.addEventListener('click', () => {

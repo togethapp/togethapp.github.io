@@ -7747,11 +7747,14 @@ current = await startSharing(current);
 if (!current) return;
 replaceList(current);
 }
+const link = listLink(location, current.id);
 showCopyDialog({
 title: t('lists.shareTitle'),
 hint: t('lists.shareHint'),
-text: listLink(location, current.id),
+text: t('lists.shareText', { title: listTitle(current), link }),
 qr: true,
+qrText: link,
+send: true,
 });
 });
 }

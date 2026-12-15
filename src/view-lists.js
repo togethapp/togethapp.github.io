@@ -637,11 +637,17 @@ export function bindList(list) {
       replaceList(current);
     }
 
+    // A message, not a bare link: the link's preview can only say « a list »,
+    // since what follows its `#` never leaves the phone — so the title goes
+    // in the message, above the link. The code carries the link alone.
+    const link = listLink(location, current.id);
     showCopyDialog({
       title: t('lists.shareTitle'),
       hint: t('lists.shareHint'),
-      text: listLink(location, current.id),
+      text: t('lists.shareText', { title: listTitle(current), link }),
       qr: true,
+      qrText: link,
+      send: true,
     });
   });
 }

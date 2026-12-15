@@ -1189,6 +1189,7 @@
 'lists.share': 'Partager la liste',
 'lists.shareTitle': 'Lien vers cette liste',
 'lists.shareHint': 'Envoyez le lien ou faites scanner le code : on peut cocher et ajouter des lignes.',
+'lists.shareText': '{title}\nCochez et prenez votre part sur Together : {link}',
 'lists.sharedMark': 'partagée',
 'lists.loading': 'Ouverture de la liste…',
 'lists.textHint': 'À coller dans une conversation.',
@@ -1285,6 +1286,7 @@
 'action.share': 'Partager la partie',
 'share.title': 'Lien vers cette partie',
 'share.hint': 'Envoyez le lien ou faites scanner le code : on peut y ajouter des manches.',
+'share.text': '{title}\nLa partie en cours sur Together : {link}',
 'share.loading': 'Ouverture de la partie…',
 'share.pushFailed':
 'Enregistré ici, mais pas envoyé aux autres. Cela repartira à la prochaine modification.',

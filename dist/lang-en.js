@@ -1182,6 +1182,7 @@
 'lists.share': 'Share the list',
 'lists.shareTitle': 'Link to this list',
 'lists.shareHint': 'Send the link or let them scan the code: they can tick and add lines.',
+'lists.shareText': '{title}\nTick and take your share on Together: {link}',
 'lists.sharedMark': 'shared',
 'lists.loading': 'Opening the list…',
 'lists.textHint': 'To paste into a conversation.',
@@ -1277,6 +1278,7 @@
 'action.share': 'Share this game',
 'share.title': 'Link to this game',
 'share.hint': 'Send the link or let them scan the code: they can add rounds.',
+'share.text': '{title}\nThe game so far on Together: {link}',
 'share.loading': 'Opening the game…',
 'share.pushFailed':
 'Saved here, but not sent to the others. It will go up with the next change.',

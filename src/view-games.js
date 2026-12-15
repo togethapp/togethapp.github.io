@@ -1092,11 +1092,16 @@ export function bindGame(game) {
       render();
     }
 
+    // The title goes in the message, above the link, as for a poll: the
+    // link's preview can only say « a game ».
+    const link = shareLink(location, current.id);
     showCopyDialog({
       title: t('share.title'),
       hint: t('share.hint'),
-      text: shareLink(location, current.id),
+      text: t('share.text', { title: gameTitle(current), link }),
       qr: true,
+      qrText: link,
+      send: true,
     });
   });
 

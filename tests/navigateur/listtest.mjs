@@ -114,6 +114,7 @@ await page.click('#list-share');
 await page.waitForSelector('#export-dialog[open]', { timeout: 15000 });
 const link = await page.inputValue('#export-text');
 check('le lien pointe vers la liste', /#\/list\/l_/.test(link), link);
+check('le message commence par le titre de la liste', link.startsWith('Courses de samedi\n'), link);
 await page.click('#export-close');
 
 const other = await device('autre');
