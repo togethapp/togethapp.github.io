@@ -673,12 +673,14 @@ export async function bundle(target = 'page') {
   const scriptTag = /^([ \t]*)<script src="dist\/app\.js"><\/script>$/m;
   // The words fetched beside the app: here, they are inside it.
   const wordsScript = /^[ \t]*<!-- The words of the language in use[\s\S]*?<\/script>\n/m;
+  // Nothing to wait for either: the code is in the page.
+  const slowScript = /^[ \t]*<!-- Should the app never get to draw[\s\S]*?<\/script>\n/m;
   const styleLink = /^([ \t]*)<link rel="stylesheet" href="styles\.css" \/>$/m;
   // The manifest and the touch icon are files sitting next to the served app.
   // A single self-contained page has no such neighbours, so they are dropped
   // rather than left pointing at nothing.
   const strip = (html) =>
-    substitute(html, wordsScript, '', 'script fetching the words')
+    substitute(substitute(html, wordsScript, '', 'script fetching the words'), slowScript, '', 'script waiting for the app')
       .replace(/^[ \t]*<link rel="manifest"[^>]*>\n/m, '')
       .replace(/^[ \t]*<link rel="apple-touch-icon"[^>]*>\n/m, '');
   const run = (preamble, indent) =>

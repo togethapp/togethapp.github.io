@@ -16667,6 +16667,7 @@ loadLanguage(firstLanguage)
 .catch(() => 'fr')
 .then((lang) => {
 setLanguage(lang);
+globalThis.TOGETHER_STARTED = true;
 try {
 start();
 } catch (error) {

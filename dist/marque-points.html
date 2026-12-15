@@ -6,11 +6,11 @@
     <!-- Only the app's own scripts run: its files, and the script below named
          by its hash. Written by tools/bundle.js; first, since it only covers
          what comes after it. -->
-    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-3qpoBIvPtul1hvfvmkPOa4YiPvkLlvZ/XBM0mbaof+o=' 'sha256-lfTz+8tvlFRhpM7VtE8qHBy8PeZjOh8YpvfK7TkNGMw='; object-src 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-3qpoBIvPtul1hvfvmkPOa4YiPvkLlvZ/XBM0mbaof+o=' 'sha256-m07rtnPc6ccbsDputQ83dBoWZdj7u2Ogll2evy9Cnno='; object-src 'none'; base-uri 'none'" />
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
-    <meta name="app-version" content="v18" />
-    <meta name="app-build" content="ef61a758" />
+    <meta name="app-version" content="v19" />
+    <meta name="app-build" content="7ed1f4af" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -27445,6 +27445,7 @@ loadLanguage(firstLanguage)
 .catch(() => 'fr')
 .then((lang) => {
 setLanguage(lang);
+globalThis.TOGETHER_STARTED = true;
 try {
 start();
 } catch (error) {

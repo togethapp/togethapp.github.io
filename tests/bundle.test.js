@@ -42,8 +42,8 @@ test('each page lets its own scripts run, and nothing slipped in', async () => {
   const single = await readFile(join(root, 'dist', 'marque-points.html'), 'utf8');
   assert.equal(policyOf(served), contentPolicy(served), 'index.html carries the policy of its scripts — run `npm run bundle`');
   assert.equal(policyOf(single), contentPolicy(single, { self: false }));
-  assert.match(policyOf(served), /script-src 'self' 'sha256-[^']+' 'sha256-[^']+'; object-src 'none'; base-uri 'none'/,
-    'its files, the look set before the first paint, and the words fetched');
+  assert.match(policyOf(served), /script-src 'self' 'sha256-[^']+' 'sha256-[^']+' 'sha256-[^']+'; object-src 'none'; base-uri 'none'/,
+    'its files, the look set before the first paint, the words fetched, and the wait for the app');
   assert.equal((policyOf(single).match(/'sha256-/g) || []).length, 2, 'the look set before the first paint, and the app');
   for (const html of [served, single]) {
     assert.ok(html.indexOf('Content-Security-Policy') < html.indexOf('<script'), 'the policy only covers what comes after it');

@@ -1369,6 +1369,8 @@ loadLanguage(firstLanguage)
   .catch(() => 'fr')
   .then((lang) => {
     setLanguage(lang);
+    // Here at last: index.html stops waiting to say the app is slow to open.
+    globalThis.TOGETHER_STARTED = true;
     try {
       start();
     } catch (error) {
