@@ -17,9 +17,9 @@
  * checks that it matches the version the page shows.
  */
 
-const VERSION = 'v19';
+const VERSION = 'v20';
 /** Written by tools/bundle.js from the sources: it moves whenever they do. */
-const BUILD = '303e2531';
+const BUILD = '5d9e79a4';
 const CACHE = `marque-points-${VERSION}-${BUILD}`;
 
 const SHELL = [
