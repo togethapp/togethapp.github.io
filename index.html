@@ -5,11 +5,11 @@
     <!-- Only the app's own scripts run: its files, and the script below named
          by its hash. Written by tools/bundle.js; first, since it only covers
          what comes after it. -->
-    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-3qpoBIvPtul1hvfvmkPOa4YiPvkLlvZ/XBM0mbaof+o=' 'sha256-GbccGr8qkLkFTuo/bm9FHHkwgLQQ3z2B6Bd+Guk0y+8='; object-src 'none'; base-uri 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-3qpoBIvPtul1hvfvmkPOa4YiPvkLlvZ/XBM0mbaof+o=' 'sha256-GbccGr8qkLkFTuo/bm9FHHkwgLQQ3z2B6Bd+Guk0y+8=' 'sha256-IQiC2YTkkgyU2PnwUk2KBGlwW6NhAioQERdt30c7VBk='; object-src 'none'; base-uri 'none'" />
     <!-- Kept in step with sw.js by tools/bundle.js, and shown in the app so
          anyone can tell which copy of it they are looking at. -->
-    <meta name="app-version" content="v18" />
-    <meta name="app-build" content="ef61a758" />
+    <meta name="app-version" content="v19" />
+    <meta name="app-build" content="7ed1f4af" />
     <!-- viewport-fit=cover : sans lui, iOS ne remplit jamais env(safe-area-inset-*),
          et la barre du bas colle contre la zone de la barre d'accueil au lieu de
          s'arrêter au-dessus. -->
@@ -159,6 +159,21 @@
       </div>
     </main>
     <p id="announce" class="visually-hidden" role="status"></p>
+    <!-- Should the app never get to draw its first screen (its code too slow
+         to come, or not coming at all), say so and offer to try again, rather
+         than leave the page as it is. src/app.js sets TOGETHER_STARTED. -->
+    <script id="slow-start">
+      setTimeout(() => {
+        if (globalThis.TOGETHER_STARTED) return;
+        const view = document.getElementById('view');
+        if (!view) return;
+        const english = document.querySelector('script[data-lang="en"]');
+        view.innerHTML = english
+          ? '<section class="card"><h1>Together is slow to open</h1><p>The network may not have answered yet.</p><p><button type="button" class="button" id="slow-reload">Try again</button></p></section>'
+          : '<section class="card"><h1>Together met du temps à s’ouvrir</h1><p>Le réseau n’a peut-être pas encore répondu.</p><p><button type="button" class="button" id="slow-reload">Réessayer</button></p></section>';
+        document.getElementById('slow-reload').addEventListener('click', () => location.reload());
+      }, 12000);
+    </script>
 
     <!-- The app, every module in one file (tools/bundle.js): one request on a
          first visit, not one per module. Its 3D view and arcade games come
