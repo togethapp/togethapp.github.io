@@ -670,7 +670,7 @@ export async function bundle(target = 'page') {
     throw new Error('Cannot bundle: a source file contains a closing script or style tag.');
   }
 
-  const scriptTag = /^([ \t]*)<script src="dist\/app\.js"><\/script>$/m;
+  const scriptTag = /^([ \t]*)<script defer src="dist\/app\.js"><\/script>$/m;
   // The words fetched beside the app: here, they are inside it.
   const wordsScript = /^[ \t]*<!-- The words of the language in use[\s\S]*?<\/script>\n/m;
   // Nothing to wait for either: the code is in the page.
@@ -682,7 +682,10 @@ export async function bundle(target = 'page') {
   const strip = (html) =>
     substitute(substitute(html, wordsScript, '', 'script fetching the words'), slowScript, '', 'script waiting for the app')
       .replace(/^[ \t]*<link rel="manifest"[^>]*>\n/m, '')
-      .replace(/^[ \t]*<link rel="apple-touch-icon"[^>]*>\n/m, '');
+      .replace(/^[ \t]*<link rel="apple-touch-icon"[^>]*>\n/m, '')
+      .replace(/^[ \t]*<!-- What an iPhone shows while the app opens[\s\S]*?-->\n/m, '')
+      .replace(/^[ \t]*<meta name="apple-mobile-web-app-capable"[^>]*>\n/m, '')
+      .replace(/^[ \t]*<link rel="apple-touch-startup-image"[^>]*>\n/gm, '');
   const run = (preamble, indent) =>
     `${indent}<script>\n${preamble}(() => {\n${script}\n})();\n${indent}</script>`;
 

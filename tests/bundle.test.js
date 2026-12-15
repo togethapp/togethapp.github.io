@@ -81,7 +81,7 @@ test('bundling refuses to silently produce a broken page', async () => {
   // so a rename in index.html fails the build instead of shipping a blank page.
   const html = await readFile(join(root, 'index.html'), 'utf8');
   assert.match(html, /<link rel="stylesheet" href="styles\.css" \/>/);
-  assert.match(html, /<script src="dist\/app\.js"><\/script>/);
+  assert.match(html, /<script defer src="dist\/app\.js"><\/script>/);
   assert.match(html, /<script id="words">/);
   assert.match(html, /<title>[^<]+<\/title>/);
 });
