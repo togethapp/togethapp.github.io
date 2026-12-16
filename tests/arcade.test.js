@@ -135,7 +135,7 @@ test('a big pellet frightens the ghosts, and a frightened ghost is eaten', () =>
   const before = game.score;
   assert.ok(stepGlouton(game, 1 / 60).includes('ghost'));
   assert.equal(red.mode, 'eaten');
-  assert.equal(game.score - before >= 200, true);
+  assert.equal(game.score - before >= 150, true);
 });
 
 test('an eaten ghost finds its way home and comes out again', () => {
@@ -463,13 +463,13 @@ test('two fruits a level, worth more level after level, gone after a while', () 
   game.maze.cells[y][x - 1] = '.';
   for (let i = 0; i < 20 && !game.fruit; i += 1) stepGlouton(game, 1 / 60);
   assert.ok(game.fruit, 'a fruit');
-  assert.equal(game.fruit.points, 100);
+  assert.equal(game.fruit.points, 150);
   Object.assign(game.player, { x: game.fruit.x, y: game.fruit.y });
   const before = game.score;
   assert.ok(stepGlouton(game, 1 / 60).includes('fruit'));
-  assert.ok(game.score - before >= 100);
+  assert.ok(game.score - before >= 150);
   assert.equal(game.fruit, null);
-  assert.equal(game.popups.at(-1).points, 100);
+  assert.equal(game.popups.at(-1).points, 150);
   assert.ok(fruitOf(2).points > fruitOf(1).points);
   assert.equal(fruitOf(99), FRUITS.at(-1));
   // The second one leaves by itself.
@@ -489,7 +489,7 @@ test('eating a ghost shows its points and stops everything a moment', () => {
   Object.assign(red, { x: game.player.x, y: game.player.y, scared: true, mode: 'out' });
   game.fright = 5;
   stepGlouton(game, 1 / 60);
-  assert.equal(game.popups[0].points, 200);
+  assert.equal(game.popups[0].points, 150);
   const where = { ...game.player };
   stepGlouton(game, 0.1);
   assert.deepEqual({ x: game.player.x, y: game.player.y }, { x: where.x, y: where.y }, 'frozen');

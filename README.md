@@ -129,16 +129,19 @@ web, aucune dépendance, aucun build.
   et l'appli en tire le score de chacun — en montrant son calcul, pour qu'il soit
   vérifiable à la table.
 - **Jouer dans l'app** : en tête de l'onglet Jeux, « Jouer ici » ouvre des jeux
-  qui se jouent sur le téléphone même. Le **Glouton** est un labyrinthe à la
-  Pac-Man : manger toutes les pastilles, fuir les fantômes, les manger à leur
-  tour après une grosse pastille. Le **Snake** grandit à chaque pomme, sans
+  qui se jouent sur le téléphone même. Le **Glouton** est un jeu de labyrinthe
+  à notre façon : une petite bête ronde mange toutes les pastilles, fuit quatre
+  oursins à piquants (un seul gros œil), les mange à leur tour après une grosse
+  pastille. Personnage, oursins, bonus (étoile, cœur, gemme, lune, couronne,
+  coupe) et barème sont propres à l'app, pour ne rien emprunter à un jeu
+  d'arcade connu. Le **Snake** grandit à chaque pomme, sans
   toucher les bords ni sa queue ; une étoile passe de temps en temps, qui
   rapporte d'autant plus qu'on l'attrape vite. Trois difficultés (Facile,
   Normal, Difficile), chacune avec son record : au Glouton, des vies et la
-  vitesse des fantômes ; au Snake, la vitesse, et en Facile on traverse les
-  bords. Comme dans les vrais : un fruit deux fois par niveau, les points d'un
-  fantôme affichés là où il est mangé, une vie de plus à 10 000, les fantômes
-  ralentis dans le tunnel, le rouge qui accélère en fin de niveau, un virage
+  vitesse des oursins ; au Snake, la vitesse, et en Facile on traverse les
+  bords. Comme dans les vrais : un bonus deux fois par niveau, les points d'un
+  oursin affichés là où il est mangé, une vie de plus à 10 000, les oursins
+  ralentis dans le tunnel, le violet qui accélère en fin de niveau, un virage
   demandé un peu tard encore pris, et des petits sons (qu'on peut couper). Doigt glissé
   sur le jeu ou à côté des flèches, flèches à l'écran ou clavier ; la barre
   d'onglets s'efface pendant la partie. Chaque jeu garde sa partie, en pause

@@ -46,15 +46,14 @@ const EXTRA_LIFE = 10000;
 const FRUIT_AT = [0.3, 0.7];
 const FRUIT_TIME = 9.5;
 const FRUITS = [
-{ kind: 'cherry', points: 100 },
-{ kind: 'strawberry', points: 300 },
-{ kind: 'orange', points: 500 },
-{ kind: 'apple', points: 700 },
-{ kind: 'grapes', points: 1000 },
-{ kind: 'melon', points: 2000 },
-{ kind: 'bell', points: 3000 },
-{ kind: 'key', points: 5000 },
+{ kind: 'star', points: 150 },
+{ kind: 'heart', points: 400 },
+{ kind: 'gem', points: 600 },
+{ kind: 'moon', points: 900 },
+{ kind: 'crown', points: 1500 },
+{ kind: 'trophy', points: 2500 },
 ];
+const CHAIN_POINTS = 150;
 const CORNER = 0.35;
 const GLOUTON_MODES = {
 easy: { lives: 5, ghost: 0.82, release: 1.6, fright: 2.5, angry: false },
@@ -415,7 +414,7 @@ for (const ghost of game.ghosts) {
 if (ghost.mode !== 'out' || !touching(player, ghost, maze.width)) continue;
 if (ghost.scared) {
 game.chain += 1;
-const points = 100 * 2 ** game.chain;
+const points = CHAIN_POINTS * game.chain;
 addPoints(game, points);
 game.popups.push({ x: ghost.x, y: ghost.y, points, left: POPUP_TIME });
 game.freeze = GHOST_FREEZE;
@@ -611,7 +610,11 @@ texts: { ready: 'arcade.snake.ready', dying: 'arcade.snake.crash' },
 shake: 'crash',
 },
 };
-const GHOST_COLOURS = { red: '#ff4b5c', pink: '#ff8fd8', cyan: '#5ff3ff', orange: '#ffad4d' };
+const CHASER_COLOURS = { red: '#b46cff', pink: '#ff7a59', cyan: '#6fa8ff', orange: '#eef1ff' };
+const SCARED = '#55607f';
+const SCARED_ENDING = '#9aa3c4';
+const GLUTTON_MINT = '#46f0a0';
+const INK = '#04101a';
 const SNAKE_GREEN = '#46f0a0';
 const APPLE_RED = '#ff4b5c';
 const GOLD = '#ffd23f';
@@ -978,7 +981,7 @@ context.lineTo(centre(x), centre(y + 1));
 }
 }
 glowStroke(context, wall, size * 0.55, Math.max(1.5, size * 0.14));
-context.strokeStyle = GHOST_COLOURS.pink;
+context.strokeStyle = CHASER_COLOURS.red;
 context.lineWidth = Math.max(1.5, size * 0.14);
 context.beginPath();
 context.moveTo(maze.door.x * size, (maze.door.y + 0.5) * size);
@@ -996,32 +999,16 @@ context.fill();
 }
 }
 if (game.fruit && (game.fruit.left > 2 || Math.floor(now / 150) % 2 === 0)) {
-drawFruit(context, game.fruit.kind, (game.fruit.x + 0.5) * size, (game.fruit.y + 0.5) * size, size * 0.42);
+drawBonus(context, game.fruit.kind, (game.fruit.x + 0.5) * size, (game.fruit.y + 0.5) * size, size * 0.42);
 }
 const { player } = game;
-const angle = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }[player.dir] || 0;
-let mouth = player.moving && game.state === 'play' ? 0.05 + 0.3 * Math.abs(Math.sin(now / 70)) : 0.2;
-let radius = size * 0.45;
-if (game.state === 'dying') {
-const gone = 1 - Math.max(0, game.timer) / 1.6;
-mouth = 0.2 + gone * 0.8;
-radius *= 1 - gone * 0.3;
-}
 const at = (value) => (value + 0.5) * size;
-context.fillStyle = GOLD;
-context.shadowColor = GOLD;
-context.shadowBlur = size / 2;
 for (const offset of [0, -maze.width, maze.width]) {
-context.beginPath();
-context.moveTo(at(player.x + offset), at(player.y));
-context.arc(at(player.x + offset), at(player.y), radius, angle + mouth * Math.PI, angle - mouth * Math.PI + Math.PI * 2);
-context.closePath();
-context.fill();
+drawGlutton(context, game, at(player.x + offset), at(player.y), size, now);
 }
-context.shadowBlur = 0;
 if (game.state !== 'dying') {
 for (const ghost of game.ghosts) {
-if (!(game.freeze > 0 && ghost.mode === 'eaten')) drawGhost(context, ghost, game, size, now);
+if (!(game.freeze > 0 && ghost.mode === 'eaten')) drawChaser(context, ghost, game, size, now);
 }
 }
 context.font = `800 ${Math.round(size * 0.75)}px system-ui, sans-serif`;
@@ -1035,142 +1022,187 @@ const text = String(popup.points);
 const boxWidth = context.measureText(text).width + size * 0.3;
 context.fillRect(at(popup.x) - boxWidth / 2, at(popup.y) - rise - size * 0.45, boxWidth, size * 0.9);
 context.globalAlpha = 1;
-context.fillStyle = GHOST_COLOURS.cyan;
+context.fillStyle = GOLD;
 context.fillText(text, at(popup.x), at(popup.y) - rise);
 }
 drawBanner(context, bannerOf(game), width / 2, (maze.door.y + 3.5) * size, size, deep);
 }
-function drawGhost(context, ghost, game, size, now) {
+function roundedSquare(context, x, y, r, corner) {
+context.beginPath();
+context.moveTo(x - r + corner, y - r);
+context.arcTo(x + r, y - r, x + r, y + r, corner);
+context.arcTo(x + r, y + r, x - r, y + r, corner);
+context.arcTo(x - r, y + r, x - r, y - r, corner);
+context.arcTo(x - r, y - r, x + r, y - r, corner);
+context.closePath();
+}
+function drawGlutton(context, game, x, y, size, now) {
+const { player } = game;
+const ahead = ARCADE_DIRS[player.dir] || { x: 0, y: 0 };
+const moving = player.moving && game.state === 'play';
+let r = size * 0.4;
+let turn = 0;
+let alpha = 1;
+if (game.state === 'dying') {
+const gone = 1 - Math.max(0, game.timer) / 1.6;
+r *= 1 - gone * 0.8;
+turn = gone * Math.PI * 3;
+alpha = 1 - gone * 0.6;
+}
+const hop = moving ? Math.abs(Math.sin(now / 90)) * size * 0.06 : 0;
+context.save();
+context.globalAlpha = alpha;
+context.translate(x, y - hop);
+context.rotate(turn);
+context.fillStyle = GLUTTON_MINT;
+context.shadowColor = GLUTTON_MINT;
+context.shadowBlur = size / 2;
+roundedSquare(context, 0, 0, r, r * 0.45);
+context.fill();
+context.shadowBlur = 0;
+for (const side of [-1, 1]) {
+const ex = side * r * 0.4;
+const ey = -r * 0.3;
+context.fillStyle = '#ffffff';
+context.beginPath();
+context.arc(ex, ey, r * 0.26, 0, Math.PI * 2);
+context.fill();
+context.fillStyle = INK;
+context.beginPath();
+context.arc(ex + ahead.x * r * 0.1, ey + ahead.y * r * 0.1, r * 0.13, 0, Math.PI * 2);
+context.fill();
+}
+const open = moving ? 0.1 + 0.3 * Math.abs(Math.sin(now / 70)) : 0.12;
+context.fillStyle = INK;
+context.beginPath();
+context.ellipse(ahead.x * r * 0.15, r * 0.4, r * 0.5, r * open, 0, 0, Math.PI * 2);
+context.fill();
+context.restore();
+}
+function drawChaser(context, ghost, game, size, now) {
 const x = (ghost.x + 0.5) * size;
 const y = (ghost.y + 0.5) * size;
-const r = size * 0.45;
-if (ghost.mode !== 'eaten') {
-const ending = ghost.scared && game.fright < 2 && Math.floor(now / 200) % 2 === 0;
-context.fillStyle = ghost.scared ? (ending ? '#f2f2ff' : '#3a55ff') : GHOST_COLOURS[ghost.name];
+const r = size * 0.46;
+const colour = CHASER_COLOURS[ghost.name] || CHASER_COLOURS.red;
+if (ghost.mode === 'eaten') {
+context.strokeStyle = colour;
+context.globalAlpha = 0.6;
+context.lineWidth = Math.max(1, size * 0.08);
 context.beginPath();
-context.arc(x, y - r * 0.15, r, Math.PI, 0);
-const bottom = y + r * 0.85;
-context.lineTo(x + r, bottom);
-const waves = 3;
-const wiggle = Math.floor(now / 150) % 2 ? 0 : r / waves;
-for (let i = 0; i < waves * 2; i += 1) {
-const px = x + r - ((i + 1) * r) / waves;
-context.lineTo(px + (i % 2 ? 0 : wiggle * 0.3), bottom - (i % 2 ? 0 : r * 0.25));
+context.arc(x, y, r * 0.4, 0, Math.PI * 2);
+context.stroke();
+context.globalAlpha = 1;
+return;
+}
+const ending = ghost.scared && game.fright < 2 && Math.floor(now / 200) % 2 === 0;
+const body = ghost.scared ? (ending ? SCARED_ENDING : SCARED) : colour;
+const spikes = 9;
+const spin = now / 700 + Object.keys(CHASER_COLOURS).indexOf(ghost.name);
+context.fillStyle = body;
+context.beginPath();
+for (let i = 0; i < spikes * 2; i += 1) {
+const angle = spin + (i * Math.PI) / spikes;
+const reach = i % 2 ? r * 0.72 : r;
+context.lineTo(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach);
 }
 context.closePath();
 context.fill();
 if (ghost.scared) {
-context.fillStyle = ending ? '#ff4b5c' : '#ffe2c4';
+context.fillStyle = '#eef1ff';
 for (const side of [-1, 1]) {
 context.beginPath();
-context.arc(x + side * r * 0.35, y - r * 0.25, r * 0.12, 0, Math.PI * 2);
+context.arc(x + side * r * 0.25, y - r * 0.15, r * 0.1, 0, Math.PI * 2);
 context.fill();
 }
+context.strokeStyle = '#eef1ff';
+context.lineWidth = Math.max(1, r * 0.1);
+context.beginPath();
+context.moveTo(x - r * 0.35, y + r * 0.25);
+for (let i = 1; i <= 4; i += 1) context.lineTo(x - r * 0.35 + (i * r * 0.7) / 4, y + r * (i % 2 ? 0.15 : 0.25));
+context.stroke();
 return;
 }
-}
-const look = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[ghost.dir] || [0, 0];
-for (const side of [-1, 1]) {
-const ex = x + side * r * 0.38;
-const ey = y - r * 0.2;
+const look = ARCADE_DIRS[ghost.dir] || { x: 0, y: 0 };
 context.fillStyle = '#ffffff';
 context.beginPath();
-context.arc(ex, ey, r * 0.28, 0, Math.PI * 2);
+context.arc(x, y, r * 0.42, 0, Math.PI * 2);
 context.fill();
-context.fillStyle = '#1b2a8f';
+context.fillStyle = INK;
 context.beginPath();
-context.arc(ex + look[0] * r * 0.12, ey + look[1] * r * 0.12, r * 0.14, 0, Math.PI * 2);
+context.arc(x + look.x * r * 0.18, y + look.y * r * 0.18, r * 0.2, 0, Math.PI * 2);
 context.fill();
 }
-}
-function drawFruit(context, kind, x, y, r) {
-const disc = (cx, cy, radius, colour) => {
+function drawBonus(context, kind, x, y, r) {
+const glow = (colour) => {
 context.fillStyle = colour;
-context.beginPath();
-context.arc(cx, cy, radius, 0, Math.PI * 2);
-context.fill();
-};
-const stem = (points, colour = SNAKE_GREEN) => {
-context.strokeStyle = colour;
-context.lineWidth = Math.max(1, r * 0.16);
-context.lineCap = 'round';
-context.beginPath();
-context.moveTo(...points[0]);
-for (const point of points.slice(1)) context.lineTo(...point);
-context.stroke();
-};
+context.shadowColor = colour;
 context.shadowBlur = r * 0.8;
-if (kind === 'cherry') {
-context.shadowColor = APPLE_RED;
-stem([[x - r * 0.45, y + r * 0.3], [x + r * 0.35, y - r * 0.85], [x + r * 0.4, y + r * 0.4]]);
-disc(x - r * 0.45, y + r * 0.4, r * 0.45, APPLE_RED);
-disc(x + r * 0.4, y + r * 0.5, r * 0.45, APPLE_RED);
-} else if (kind === 'strawberry') {
-context.shadowColor = APPLE_RED;
-context.fillStyle = APPLE_RED;
+};
+if (kind === 'star') {
+drawStar(context, x, y, r, 0);
+} else if (kind === 'heart') {
+glow(APPLE_RED);
 context.beginPath();
-context.moveTo(x - r * 0.85, y - r * 0.35);
-context.quadraticCurveTo(x, y - r * 0.75, x + r * 0.85, y - r * 0.35);
-context.quadraticCurveTo(x + r * 0.6, y + r * 0.7, x, y + r);
-context.quadraticCurveTo(x - r * 0.6, y + r * 0.7, x - r * 0.85, y - r * 0.35);
+context.moveTo(x, y + r * 0.85);
+context.bezierCurveTo(x - r * 1.2, y, x - r * 0.6, y - r * 0.95, x, y - r * 0.35);
+context.bezierCurveTo(x + r * 0.6, y - r * 0.95, x + r * 1.2, y, x, y + r * 0.85);
 context.fill();
-context.shadowBlur = 0;
-for (const [dx, dy] of [[-0.35, 0], [0.35, 0], [0, 0.4], [0, -0.2]]) disc(x + dx * r, y + dy * r, r * 0.08, '#ffe2c4');
-stem([[x - r * 0.4, y - r * 0.6], [x, y - r * 0.45], [x + r * 0.4, y - r * 0.6]]);
-} else if (kind === 'orange') {
-context.shadowColor = '#ffad4d';
-disc(x, y + r * 0.1, r * 0.85, '#ffad4d');
-context.shadowBlur = 0;
-stem([[x, y - r * 0.7], [x + r * 0.45, y - r * 0.95]]);
-} else if (kind === 'apple') {
-context.shadowBlur = 0;
-drawApple(context, x, y + r * 0.1, r * 0.8);
-} else if (kind === 'grapes') {
-context.shadowColor = '#b46cff';
-for (const [dx, dy] of [[-0.45, -0.35], [0, -0.35], [0.45, -0.35], [-0.22, 0.1], [0.22, 0.1], [0, 0.55]]) {
-disc(x + dx * r, y + dy * r, r * 0.3, '#b46cff');
-}
-context.shadowBlur = 0;
-stem([[x, y - r * 0.65], [x + r * 0.2, y - r]]);
-} else if (kind === 'melon') {
-context.shadowColor = SNAKE_GREEN;
-context.fillStyle = SNAKE_GREEN;
+} else if (kind === 'gem') {
+glow('#6fa8ff');
 context.beginPath();
-context.ellipse(x, y + r * 0.1, r * 0.95, r * 0.75, 0, 0, Math.PI * 2);
-context.fill();
-context.shadowBlur = 0;
-context.strokeStyle = '#0b5d36';
-context.lineWidth = Math.max(1, r * 0.1);
-for (const dx of [-0.45, 0, 0.45]) {
-context.beginPath();
-context.moveTo(x + dx * r, y - r * 0.6);
-context.quadraticCurveTo(x + dx * r * 1.4, y + r * 0.1, x + dx * r, y + r * 0.8);
-context.stroke();
-}
-} else if (kind === 'bell') {
-context.shadowColor = GOLD;
-context.fillStyle = GOLD;
-context.beginPath();
-context.moveTo(x - r * 0.9, y + r * 0.6);
-context.quadraticCurveTo(x - r * 0.7, y - r * 0.95, x, y - r * 0.9);
-context.quadraticCurveTo(x + r * 0.7, y - r * 0.95, x + r * 0.9, y + r * 0.6);
+context.moveTo(x - r * 0.9, y - r * 0.3);
+context.lineTo(x - r * 0.45, y - r * 0.8);
+context.lineTo(x + r * 0.45, y - r * 0.8);
+context.lineTo(x + r * 0.9, y - r * 0.3);
+context.lineTo(x, y + r * 0.9);
 context.closePath();
 context.fill();
 context.shadowBlur = 0;
-disc(x, y + r * 0.75, r * 0.22, GOLD);
-} else {
-context.shadowColor = GHOST_COLOURS.cyan;
-context.strokeStyle = GHOST_COLOURS.cyan;
-context.lineWidth = Math.max(1.5, r * 0.25);
+context.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+context.lineWidth = Math.max(1, r * 0.08);
 context.beginPath();
-context.arc(x, y - r * 0.45, r * 0.4, 0, Math.PI * 2);
-context.moveTo(x, y - r * 0.05);
-context.lineTo(x, y + r);
-context.moveTo(x, y + r * 0.55);
-context.lineTo(x + r * 0.35, y + r * 0.55);
-context.moveTo(x, y + r * 0.9);
-context.lineTo(x + r * 0.3, y + r * 0.9);
+context.moveTo(x - r * 0.9, y - r * 0.3);
+context.lineTo(x + r * 0.9, y - r * 0.3);
+context.moveTo(x - r * 0.3, y - r * 0.3);
+context.lineTo(x, y + r * 0.9);
+context.lineTo(x + r * 0.3, y - r * 0.3);
 context.stroke();
+} else if (kind === 'moon') {
+glow('#f2e6b8');
+context.beginPath();
+context.arc(x, y, r * 0.85, Math.PI * 0.3, Math.PI * 1.7);
+context.arc(x + r * 0.35, y - r * 0.1, r * 0.65, Math.PI * 1.55, Math.PI * 0.45, true);
+context.closePath();
+context.fill();
+} else if (kind === 'crown') {
+glow(GOLD);
+context.beginPath();
+context.moveTo(x - r * 0.9, y + r * 0.6);
+context.lineTo(x - r * 0.9, y - r * 0.6);
+context.lineTo(x - r * 0.45, y - r * 0.05);
+context.lineTo(x, y - r * 0.8);
+context.lineTo(x + r * 0.45, y - r * 0.05);
+context.lineTo(x + r * 0.9, y - r * 0.6);
+context.lineTo(x + r * 0.9, y + r * 0.6);
+context.closePath();
+context.fill();
+} else {
+glow(GOLD);
+context.beginPath();
+context.moveTo(x - r * 0.6, y - r * 0.85);
+context.lineTo(x + r * 0.6, y - r * 0.85);
+context.quadraticCurveTo(x + r * 0.6, y + r * 0.15, x, y + r * 0.2);
+context.quadraticCurveTo(x - r * 0.6, y + r * 0.15, x - r * 0.6, y - r * 0.85);
+context.fill();
+context.fillRect(x - r * 0.1, y + r * 0.15, r * 0.2, r * 0.45);
+context.fillRect(x - r * 0.5, y + r * 0.6, r, r * 0.25);
+context.strokeStyle = GOLD;
+context.lineWidth = Math.max(1, r * 0.14);
+for (const side of [-1, 1]) {
+context.beginPath();
+context.arc(x + side * r * 0.62, y - r * 0.45, r * 0.25, side < 0 ? Math.PI / 2 : -Math.PI / 2, side < 0 ? Math.PI * 1.5 : Math.PI / 2);
+context.stroke();
+}
 }
 context.shadowBlur = 0;
 }

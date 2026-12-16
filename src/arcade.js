@@ -1,7 +1,8 @@
 /**
  * Games played in the app itself, not scored on paper: the Glouton, a maze
- * where one eats every pellet while four ghosts give chase, and the Snake,
- * which grows with every apple until it bites its tail.
+ * where one eats every pellet while four spiky chasers ("ghosts" in the
+ * code) give chase, and the Snake, which grows with every apple until it
+ * bites its tail.
  *
  * Pure logic, tested: the maze, the moves, the ghosts' minds, the score. The
  * screen (view-arcade-play.js) only draws what this says and passes the fingers on.
@@ -69,17 +70,21 @@ export const EXTRA_LIFE = 10000;
 /** A fruit comes out when this share of the pellets is eaten, and stays a while. */
 const FRUIT_AT = [0.3, 0.7];
 const FRUIT_TIME = 9.5;
-/** What the fruit is, and is worth, level after level; the last one stays. */
+/**
+ * The bonus that comes out twice a level ("fruit" in the code), and what it is
+ * worth, level after level; the last one stays. Shapes and values are the
+ * app's own, not those of any arcade game.
+ */
 export const FRUITS = [
-  { kind: 'cherry', points: 100 },
-  { kind: 'strawberry', points: 300 },
-  { kind: 'orange', points: 500 },
-  { kind: 'apple', points: 700 },
-  { kind: 'grapes', points: 1000 },
-  { kind: 'melon', points: 2000 },
-  { kind: 'bell', points: 3000 },
-  { kind: 'key', points: 5000 },
+  { kind: 'star', points: 150 },
+  { kind: 'heart', points: 400 },
+  { kind: 'gem', points: 600 },
+  { kind: 'moon', points: 900 },
+  { kind: 'crown', points: 1500 },
+  { kind: 'trophy', points: 2500 },
 ];
+/** What the n-th chaser eaten in a row is worth. */
+const CHAIN_POINTS = 150;
 /** How far past a crossing a turn still takes it, in tiles: late fingers forgiven. */
 const CORNER = 0.35;
 /** The modes: lives, the ghosts' pace and wait at home, how much longer fright lasts. */
@@ -515,7 +520,7 @@ export function stepGlouton(game, dt, random = Math.random) {
     if (ghost.mode !== 'out' || !touching(player, ghost, maze.width)) continue;
     if (ghost.scared) {
       game.chain += 1;
-      const points = 100 * 2 ** game.chain;
+      const points = CHAIN_POINTS * game.chain;
       addPoints(game, points);
       game.popups.push({ x: ghost.x, y: ghost.y, points, left: POPUP_TIME });
       game.freeze = GHOST_FREEZE;
