@@ -5,16 +5,14 @@
  * ceux qui viennent à l'événement entrent dans ses listes ; l'Accueil dit ce
  * qui est débloqué. Et l'appui long, partout où un élément s'ouvre.
  */
-import { chromium } from 'playwright';
 import { createEvent, createPoll, addOptions, setVote, setClosed } from '../../src/polls.js';
 import { createList, addItems } from '../../src/lists.js';
 import { createSpend } from '../../src/spends.js';
 import { createBoard, addCard, editCardText } from '../../src/ideas.js';
 import { linkTo, attach } from '../../src/dashboard.js';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const B = 'http://localhost:8099/dist/marque-points.html';
+const B = APP;
 const g = { groupId: 'grp_famille', shared: true };
 const day = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10);
 
@@ -39,7 +37,7 @@ const seed = {
   'marque-points:boards:v1': [menu], 'marque-points:spends:v1': [compte, cagnotte],
 };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const context = await browser.newContext({ viewport: { width: 430, height: 950 }, locale: 'fr-FR', hasTouch: true });
 const page = await context.newPage();
 const errors = [];
@@ -154,6 +152,4 @@ check('un appui court ouvre toujours la page', true);
 
 check('aucune erreur', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log('ÉCHEC:', r.n, r.d);
-console.log(`${results.length} vérifications | ${results.length - bad.length} ok | ${bad.length} échecs`);
+report();

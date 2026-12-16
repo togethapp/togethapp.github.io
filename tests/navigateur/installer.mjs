@@ -6,17 +6,15 @@
  * navigateur d'un téléphone, sans compte. Et l'app demande au navigateur de
  * garder ses données dès qu'il y a quelque chose à garder.
  */
-import { chromium } from 'playwright';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const B = 'http://localhost:8099/dist/marque-points.html';
+const B = APP;
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Mobile Safari/537.36';
 const remote = { url: 'http://127.0.0.1:8123', key: 'test-anon-key' };
 const famille = [{ id: 'grp_famille', name: 'Mifa', key: 'la-cle-famille', admits: true }];
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 async function device(label, { ua, prefs = { me: 'Gui' }, standalone = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-FR', ...(ua ? { userAgent: ua } : {}), hasTouch: Boolean(ua) });
@@ -107,6 +105,4 @@ check('sans groupe, rien à garder : on ne demande rien au navigateur', (await s
 
 check('aucune erreur', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log('ÉCHEC:', r.n, r.d);
-console.log(`${results.length} vérifications | ${results.length - bad.length} ok | ${bad.length} échecs`);
+report();

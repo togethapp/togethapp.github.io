@@ -4,14 +4,12 @@
  * l'événement, on rassemble ce qui existe déjà. Et, au-delà de la chaîne,
  * des liens : ce qui va avec, ce qui attend quoi.
  */
-import { chromium } from 'playwright';
 import { createEvent, createPoll, addOptions } from '../../src/polls.js';
 import { createList, addItems } from '../../src/lists.js';
 import { createBoard } from '../../src/ideas.js';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const B = 'http://localhost:8099/dist/marque-points.html';
+const B = APP;
 const g = { groupId: 'grp_famille', shared: true };
 const day = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10);
 const raclette = { ...createEvent({ name: 'Raclette', names: ['Gui', 'Alice'], date: day }), ...g };
@@ -28,7 +26,7 @@ const seed = {
   'marque-points:polls:v1': [raclette, vin], 'marque-points:lists:v1': [courses], 'marque-points:boards:v1': [ailleurs],
 };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const page = await (await browser.newContext({ viewport: { width: 430, height: 950 }, locale: 'fr-FR' })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.message)));
@@ -142,6 +140,4 @@ check('défait depuis l’autre côté, le lien part de la liste', (await stored
 
 check('aucune erreur', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log('ÉCHEC:', r.n, r.d);
-console.log(`${results.length} vérifications | ${results.length - bad.length} ok | ${bad.length} échecs`);
+report();

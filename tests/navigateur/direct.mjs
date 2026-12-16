@@ -2,13 +2,11 @@
  * Ce que les autres changent arrive aussitôt : la base l'annonce (Realtime),
  * l'app n'attend plus sa relève de 5 ou 20 secondes.
  */
-import { chromium } from 'playwright';
+import { APP, check, launch, report } from './commun.mjs';
 const BASE = 'http://127.0.0.1:8123';
 const CONFIG = JSON.stringify({ url: BASE, key: 'test-anon-key' });
 const MIFA = { id: 'grp_famille', name: 'Mifa', key: 'la-cle-famille', admits: true };
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
+const browser = await launch();
 const errors = [];
 async function device(label, prefs, hash = '') {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 1000 }, locale: 'fr-FR' })).newPage();
@@ -17,7 +15,7 @@ async function device(label, prefs, hash = '') {
     localStorage.setItem('marque-points:remote:v1', c);
     if (p && !localStorage.getItem('marque-points:prefs:v1')) localStorage.setItem('marque-points:prefs:v1', JSON.stringify(p));
   }, [CONFIG, prefs]);
-  await page.goto(`http://localhost:8099/dist/marque-points.html${hash}`);
+  await page.goto(`${APP}${hash}`);
   await page.waitForSelector('.app-bar');
   return page;
 }
@@ -53,7 +51,7 @@ let took = await delay(me, () => (JSON.parse(localStorage.getItem('marque-points
 check('une liste partagée par un autre arrive en moins de 3 s', took !== null && took < 3000, `${took} ms`);
 
 // 2. La liste ouverte : une ligne ajoutée ailleurs s'affiche, bien avant les 5 s.
-await me.goto('http://localhost:8099/dist/marque-points.html#/list/l_direct_1');
+await me.goto(`${APP}#/list/l_direct_1`);
 await me.waitForSelector('text=Pain');
 await me.waitForTimeout(1500);
 const later = Date.now();
@@ -88,7 +86,7 @@ took = await delay(guest, () => [...document.querySelectorAll('.votes thead th')
 check('le visiteur voit arriver la réponse de Karim en moins de 2 s', took !== null && took < 2000, `${took} ms`);
 
 // 4. Quelqu'un qui frappe : le portier le voit aussitôt.
-await me.goto('http://localhost:8099/dist/marque-points.html#/groups');
+await me.goto(`${APP}#/groups`);
 await me.waitForTimeout(1500);
 const code = (await rpc('marque_points_invite', { p_key: 'la-cle-famille', p_minutes: 60, p_uses: 1 }))?.code;
 await rpc('marque_points_ask', { p_name: 'Mifa', p_code: code, p_who: 'Zoé', p_label: 'téléphone' });
@@ -97,7 +95,4 @@ check('qui frappe apparaît en moins de 3 s', took !== null && took < 3000, `${t
 
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

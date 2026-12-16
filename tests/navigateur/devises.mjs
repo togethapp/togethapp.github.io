@@ -4,12 +4,10 @@
  * taux revient pour la suivante. Le compte, ses parts et qui rembourse qui
  * restent en euros.
  */
-import { chromium } from 'playwright';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const PAGE = 'http://localhost:8099/dist/marque-points.html';
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const PAGE = APP;
+const browser = await launch();
 const errors = [];
 
 const context = await browser.newContext({ viewport: { width: 430, height: 950 }, locale: 'fr-FR' });
@@ -121,7 +119,4 @@ check('le yen se lit comme le français l’écrit', /^(JPY|¥)$/.test(await for
 
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

@@ -2,13 +2,10 @@
  * Les défauts que la relecture indépendante a trouvés côté app, chacun rejoué.
  * Rien de tout cela n'était couvert : c'est la suite qui manquait.
  */
-import { chromium } from 'playwright';
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
+const browser = await launch();
 const errors = [];
-const PAGE = 'http://localhost:8099/dist/marque-points.html';
+const PAGE = APP;
 const call = (fn, body) => fetch(`http://127.0.0.1:8123/rest/v1/rpc/${fn}`, {
   method: 'POST',
   headers: { 'content-type': 'application/json', apikey: 'test-anon-key' },
@@ -178,8 +175,6 @@ check('un autre onglet qui écrit un réglage n’emporte ni les clés ni la dem
   (kept.groups || []).length === 1 && (kept.pendings || []).length === 1,
   JSON.stringify({ groups: (kept.groups || []).length, pendings: (kept.pendings || []).length }));
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors.filter((e) => !/404|TUNNEL|aborted|Failed to fetch/i.test(e)));
 await browser.close();

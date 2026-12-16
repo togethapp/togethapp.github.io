@@ -2,15 +2,12 @@
  * Les dépenses : noter, partager, savoir qui rembourse qui — et ce que le
  * compte refuse de faire parce qu'il ne tomberait plus juste.
  */
-import { chromium } from 'playwright';
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
-const PAGE = 'http://localhost:8099/dist/marque-points.html';
+const PAGE = APP;
 const MARKS = { lists: '#/lists/new', polls: '#/polls/new', games: '#/new', spends: '#/spends/new' };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 
 async function device(label, { key = null, me = null } = {}) {
@@ -265,7 +262,4 @@ check('un remboursement se retire', (await page.locator('.line--repay').count())
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

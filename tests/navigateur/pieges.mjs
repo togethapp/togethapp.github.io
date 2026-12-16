@@ -4,16 +4,14 @@
  * jamais les exécuter. C'est par là qu'une faille entrerait : un membre du
  * groupe, ou un visiteur d'un lien, qui écrit ce qu'il veut.
  */
-import { chromium } from 'playwright';
 import { createList, addItems } from '../../src/lists.js';
 import { createPoll, addOptions, setVote, createEvent } from '../../src/polls.js';
 import { createSpend, addSpend } from '../../src/spends.js';
 import { createGame } from '../../src/model.js';
 import { createBoard, addCard, editCardText } from '../../src/ideas.js';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const B = 'http://localhost:8099/dist/marque-points.html';
+const B = APP;
 
 // Trois façons d'essayer : une balise, une sortie d'attribut, une fin de champ.
 const TAG = '<img src=x onerror="window.__pieges=(window.__pieges||0)+1">';
@@ -68,7 +66,7 @@ const routesOf = (docs) => [
 ];
 const enc = encodeURIComponent;
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 
 async function tour(label, seed, docs) {
@@ -149,7 +147,4 @@ await tour('dans un groupe', {
 
 check('aucune erreur de page', errors.length === 0, errors.join(' | ').slice(0, 300));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

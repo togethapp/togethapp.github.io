@@ -1,8 +1,5 @@
-import { chromium } from 'playwright';
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
+const browser = await launch();
 const errors = [];
 
 async function device(label) {
@@ -11,7 +8,7 @@ async function device(label) {
   page.on('pageerror', (e) => errors.push(`${label}: ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && errors.push(`${label}: ${m.text()}`));
   await page.addInitScript((c) => { try { localStorage.setItem('marque-points:remote:v1', c); if (!localStorage.getItem('marque-points:prefs:v1')) localStorage.setItem('marque-points:prefs:v1', JSON.stringify({ groups: [{ id: 'grp_famille', name: 'Mifa', key: 'la-cle-famille' }] })); } catch {} }, CONFIG);
-  await page.goto('http://localhost:8099/dist/marque-points.html'); 
+  await page.goto(APP); 
   await page.waitForSelector('.app-bar');
   return page;
 }
@@ -118,7 +115,7 @@ check('le message commence par le titre de la liste', link.startsWith('Courses d
 await page.click('#export-close');
 
 const other = await device('autre');
-await other.goto(`http://localhost:8099/dist/marque-points.html${link.slice(link.indexOf('#'))}`);
+await other.goto(`${APP}${link.slice(link.indexOf('#'))}`);
 await other.waitForSelector('.lines', { timeout: 15000 });
 check('la liste s’ouvre chez quelqu’un d’autre',
   (await other.locator('h1').textContent()).includes('Courses de samedi'));
@@ -157,8 +154,6 @@ await page.waitForSelector('[data-goto="#/new"]');
 check('l’onglet Jeux fonctionne toujours',
   (await page.locator('.segmented--kinds [aria-current="true"]').textContent()).trim() === 'Jeux');
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors.filter((e) => !/404|TUNNEL/.test(e)));
 await browser.close();

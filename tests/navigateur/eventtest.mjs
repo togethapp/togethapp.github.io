@@ -3,11 +3,9 @@
  * apporte et le compte des dépenses s'y rattachent, entre les personnes dispo,
  * et chacun ramène à l'autre.
  */
-import { chromium } from 'playwright';
 import { createPoll, addOptions, setVote, setPollDate } from '../../src/polls.js';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
 
 let poll = addOptions(createPoll({ question: 'Quel week-end ?', names: ['Gui', 'Alice', 'Bob'] }), 'Le 12\nLe 19');
 const [gui, alice, bob] = poll.people;
@@ -25,7 +23,7 @@ const seed = {
   'marque-points:spends:v1': [],
 };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const context = await browser.newContext({ viewport: { width: 430, height: 950 }, locale: 'fr-FR' });
 const page = await context.newPage();
 const errors = [];
@@ -35,20 +33,20 @@ await page.addInitScript((data) => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(value));
   }
 }, seed);
-await page.goto('http://localhost:8099/dist/marque-points.html');
+await page.goto(APP);
 await page.waitForSelector('.app-bar');
 
 const text = async (selector) => (await page.locator(selector).first().textContent() || '').replace(/\s+/g, ' ').trim();
 
 /* ---- 1. sans date, pas d'événement ---------------------------------------- */
 
-await page.goto(`http://localhost:8099/dist/marque-points.html#/poll/${undated.id}`);
+await page.goto(`${APP}#/poll/${undated.id}`);
 await page.waitForSelector('#poll-day', { state: 'attached' });
 check('un sondage sans date ne propose rien', (await page.locator('#event-list, #event-spend').count()) === 0);
 
 /* ---- 2. la date retenue : on prépare ------------------------------------- */
 
-await page.goto(`http://localhost:8099/dist/marque-points.html#/poll/${poll.id}`);
+await page.goto(`${APP}#/poll/${poll.id}`);
 await page.waitForSelector('#event-list');
 check('l’événement propose une liste et un compte', (await page.locator('#event-list, #event-spend').count()) === 2);
 check('et dit qui y sera', /dispo pour le 12 oct/.test(await page.locator('body').textContent()));
@@ -90,7 +88,7 @@ const dayIn = (days) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
-await page.goto('http://localhost:8099/dist/marque-points.html#/agenda/new');
+await page.goto(`${APP}#/agenda/new`);
 await page.waitForSelector('#new-event');
 await page.fill('#event-name', 'Vacances');
 await page.fill('#event-day', dayIn(-2));
@@ -125,7 +123,4 @@ check('sans dernier jour, un seul jour', !/ au /.test(await text('.card .pill'))
 
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

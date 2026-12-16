@@ -5,13 +5,10 @@
  * tout seul revient à sa place habituelle. Et un compte se crée comme le reste :
  * le groupe se choisit sur le formulaire.
  */
-import { chromium } from 'playwright';
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
-const B = 'http://localhost:8099/dist/marque-points.html';
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const B = APP;
+const browser = await launch();
 const errors = [];
 const ctx = await browser.newContext({ viewport: { width: 430, height: 950 }, locale: 'fr-FR' });
 const page = await ctx.newPage();
@@ -110,6 +107,4 @@ check('la carte du groupe dit ce qu’il contient en une ligne, sans cases',
 
 check('aucune erreur', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log('ÉCHEC:', r.n, r.d);
-console.log(`${results.length} vérifications | ${bad.length} échecs`);
+report();

@@ -1,9 +1,6 @@
-import { chromium } from 'playwright';
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
 const OWNER = 'la-cle-famille';
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 
 async function device(label, { key = null } = {}) {
@@ -16,7 +13,7 @@ async function device(label, { key = null } = {}) {
       if (k) localStorage.setItem('marque-points:prefs:v1', JSON.stringify({ groups: [{ id: 'grp_famille', name: 'Mifa', key: k }] }));
     } catch {}
   }, [CONFIG, key]);
-  await page.goto('http://localhost:8099/dist/marque-points.html'); 
+  await page.goto(APP); 
   await page.waitForSelector('.app-bar');
   return page;
 }
@@ -97,7 +94,7 @@ check('la lecture ordinaire ne voit pas le lot', peek.trim() === 'null', peek.sl
 /* ------------------------------------------- la personne qui reçoit le lien --- */
 
 const other = await device('autre appareil');
-await other.goto(`http://localhost:8099/dist/marque-points.html#/set/${setId}`);
+await other.goto(`${APP}#/set/${setId}`);
 await other.waitForSelector('#lot-code', { timeout: 15000 });
 check('un code est demandé avant tout', true);
 
@@ -157,7 +154,7 @@ check('un lot collé s’ouvre, code lu à voix haute compris',
 /* --------------------------------------------------------- dix essais, stop --- */
 
 const burner = await device('cambrioleur');
-await burner.goto(`http://localhost:8099/dist/marque-points.html#/set/${someLink.split('#/set/')[1]}`);
+await burner.goto(`${APP}#/set/${someLink.split('#/set/')[1]}`);
 await burner.waitForSelector('#lot-code', { timeout: 15000 });
 for (let i = 0; i < 10; i += 1) {
   await burner.fill('#lot-code', String(100000 + i));
@@ -173,7 +170,7 @@ check('après dix essais le lien se bloque', /dix|ten/.test(locked), locked);
 check('et il ne reste rien chez lui', (await burner.locator('.game-card').count()) === 0);
 
 // … et même le bon code ne passe plus
-await burner.goto(`http://localhost:8099/dist/marque-points.html#/set/${someLink.split('#/set/')[1]}`);
+await burner.goto(`${APP}#/set/${someLink.split('#/set/')[1]}`);
 await burner.waitForSelector('#lot-code', { timeout: 15000 });
 await burner.fill('#lot-code', someCode);
 await burner.click('#lot-open');
@@ -205,7 +202,7 @@ check('un partage se révoque', (await mine.locator('.lot').count()) === 1,
 await mine.click('#lots-close');
 
 const late = await device('arrivé trop tard');
-await late.goto(`http://localhost:8099/dist/marque-points.html#/set/${setId}`);
+await late.goto(`${APP}#/set/${setId}`);
 await late.waitForSelector('#lot-code', { timeout: 15000 });
 await late.fill('#lot-code', code);
 await late.click('#lot-open');
@@ -214,8 +211,6 @@ check('le lien révoqué ne donne plus rien, code juste ou non',
   (await late.locator('.game-card').count()) === 0 && (await late.locator('#view .banner').count()) === 1,
   `cartes ${await late.locator('.game-card').count()} / dialogues ${await late.locator('dialog').count()} / bannière ${JSON.stringify(await late.locator('#view .banner').allTextContents())}`);
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors.filter((e) => !/404|TUNNEL/.test(e)));
 await browser.close();

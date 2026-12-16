@@ -8,14 +8,12 @@
  *
  * SHOTS=<dossier> : y laisse des captures, pour regarder.
  */
-import { chromium } from 'playwright';
 import { createList, addItems } from '../../src/lists.js';
 import { skySeason } from '../../src/sky.js';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
 const SHOTS = process.env.SHOTS || '';
-const B = 'http://localhost:8099/dist/marque-points.html';
+const B = APP;
 
 const liste = addItems(createList({ name: 'Courses', names: ['Gui'] }), 'Pain\nLait');
 const seed = {
@@ -26,7 +24,7 @@ const seed = {
 // Un jour où chacun choisit son style : Noël est imposé du 1er décembre 2026
 // au 3 janvier 2027 inclus (vérifié à la fin, à ces dates-là).
 const DAY = new Date(2027, 1, 10, 12);
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
 await context.clock.setFixedTime(DAY);
@@ -301,6 +299,4 @@ for (const [when, imposed] of [[new Date(2026, 10, 30, 23, 59), false], [new Dat
 check('aucune erreur de script', errors.length === 0, errors.join(' | '));
 await browser.close();
 
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log('ÉCHEC:', r.n, r.d);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
+report();

@@ -3,12 +3,9 @@
  * l'ordre à suivre, sur la page d'invitation, et l'avertissement avant de
  * l'installer quand on est déjà dans un groupe.
  */
-import { chromium } from 'playwright';
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 
 // Ce qui suit ne vaut que sur iPhone : Safari et l'app posée y gardent chacun leurs données.
@@ -34,7 +31,7 @@ async function device(label, { key = null, standalone = false } = {}) {
       window.matchMedia = (q) => (q === '(display-mode: standalone)' ? { matches: true, addEventListener() {}, removeEventListener() {} } : real(q));
     }
   }, [CONFIG, key, standalone]);
-  await page.goto('http://localhost:8099/dist/marque-points.html#/groups');
+  await page.goto(`${APP}#/groups`);
   await page.waitForSelector('.app-bar');
   return page;
 }
@@ -95,7 +92,4 @@ check('une app posée et vide dit quoi faire', /à part de Safari/.test(emptyTex
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

@@ -1,10 +1,7 @@
 /** Les votes des autres arrivent chez l'organisateur, et aucun ne se perd en route. */
-import { chromium } from 'playwright';
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
 const MIFA = { id: 'grp_famille', name: 'Mifa', key: 'la-cle-famille', admits: true };
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
+const browser = await launch();
 const errors = [];
 async function device(label, prefs) {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 1000 }, locale: 'fr-FR' })).newPage();
@@ -13,7 +10,7 @@ async function device(label, prefs) {
     localStorage.setItem('marque-points:remote:v1', c);
     if (p && !localStorage.getItem('marque-points:prefs:v1')) localStorage.setItem('marque-points:prefs:v1', JSON.stringify(p));
   }, [CONFIG, prefs]);
-  await page.goto('http://localhost:8099/dist/marque-points.html');
+  await page.goto(APP);
   await page.waitForSelector('.app-bar');
   return page;
 }
@@ -44,7 +41,7 @@ await me.click('[data-tab="home"]'); await me.click('.segmented--kinds [data-got
 // Paul et Léa, par le lien.
 for (const [name, row] of [['Paul', 1], ['Léa', 0]]) {
   const guest = await device(name, null);
-  await guest.goto(`http://localhost:8099/dist/marque-points.html${link.slice(link.indexOf('#'))}`);
+  await guest.goto(`${APP}${link.slice(link.indexOf('#'))}`);
   await guest.waitForSelector('#solo-me');
   await guest.fill('#solo-me', name); await guest.click('#solo-me-form button[type=submit]'); await guest.waitForTimeout(600);
   await guest.locator('.votes tbody tr').nth(row).locator('td.votes__mine .vote').click();
@@ -65,7 +62,7 @@ check('avec leurs colonnes', heads.includes('Paul') && heads.includes('Léa'), h
 // Un « lien seulement » se rattrape aussi hors de sa page.
 await me.click('[data-tab="home"]'); await me.click('.segmented--kinds [data-goto="#/polls"]');
 const late = await device('Karim', null);
-await late.goto(`http://localhost:8099/dist/marque-points.html${link.slice(link.indexOf('#'))}`);
+await late.goto(`${APP}${link.slice(link.indexOf('#'))}`);
 await late.waitForSelector('#solo-me');
 await late.fill('#solo-me', 'Karim'); await late.click('#solo-me-form button[type=submit]'); await late.waitForTimeout(600);
 await late.locator('.votes tbody tr').nth(1).locator('td.votes__mine .vote').click();
@@ -79,7 +76,4 @@ check('le vote de Karim arrive, liste des sondages restée ouverte', arrived);
 
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

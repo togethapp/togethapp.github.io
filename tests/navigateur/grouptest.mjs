@@ -1,8 +1,5 @@
-import { chromium } from 'playwright';
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
+const browser = await launch();
 const errors = [];
 
 async function device(label, { key = null } = {}) {
@@ -18,7 +15,7 @@ async function device(label, { key = null } = {}) {
       }));
     } catch {}
   }, [CONFIG, key]);
-  await page.goto('http://localhost:8099/dist/marque-points.html');
+  await page.goto(APP);
   await page.waitForSelector('.app-bar');
   return page;
 }
@@ -121,7 +118,7 @@ check('rattraper deux fois ne ramène rien de neuf',
 /* --- contribuer sans clé -------------------------------------------------- */
 
 const guest = await device('invité'); // aucun groupe
-await guest.goto(`http://localhost:8099/dist/marque-points.html${link.slice(link.indexOf('#'))}`);
+await guest.goto(`${APP}${link.slice(link.indexOf('#'))}`);
 await guest.waitForSelector('.lines', { timeout: 15000 });
 check('qui reçoit le lien ouvre la liste sans clé', (await guest.locator('.line').count()) === 2);
 await guest.locator('[data-tick]').first().click();
@@ -134,8 +131,6 @@ check('et peut cocher : sa coche remonte', seen);
 check("mais il ne peut toujours pas partager les siennes",
   (await guest.evaluate(() => JSON.parse(localStorage.getItem('marque-points:prefs:v1') || '{}').groups?.length)) === undefined);
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors.filter((e) => !/404|TUNNEL/.test(e)));
 await browser.close();

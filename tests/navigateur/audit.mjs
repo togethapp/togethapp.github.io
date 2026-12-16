@@ -16,16 +16,14 @@
  * bas comprises), le bouton amené au milieu de l'écran.
  */
 import { readFileSync } from 'node:fs';
-import { chromium } from 'playwright';
 import { createList, addItems } from '../../src/lists.js';
 import { createPoll, addOptions, setVote, createEvent } from '../../src/polls.js';
 import { createSpend, addSpend } from '../../src/spends.js';
 import { createGame } from '../../src/model.js';
 import { createBoard, addCard, editCardText, addStrokes } from '../../src/ideas.js';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const B = 'http://localhost:8099/dist/marque-points.html';
+const B = APP;
 
 const pad = (n) => String(n).padStart(2, '0');
 const dayIn = (days) => {
@@ -88,7 +86,7 @@ const routesOf = (docs) => [
 const KEYS = [...new Set([...readFileSync(new URL('../../src/i18n.js', import.meta.url), 'utf8')
   .matchAll(/^\s+'([a-z][a-zA-Z]*\.[a-zA-Z0-9.]+)':/gm)].map((m) => m[1]))];
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 
 async function open(seed, { width = 390, lang = 'fr' } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 800 }, locale: lang === 'fr' ? 'fr-FR' : 'en-GB' });
@@ -347,6 +345,4 @@ for (const [rule, places] of findings) {
   check(rule, false, [...places].slice(0, 12).join('\n      ') + (places.size > 12 ? `\n      … et ${places.size - 12} autres` : ''));
 }
 check('le tour est fait', true);
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n}\n      ${r.d}`);
-console.log(`${results.length} vérifications | ${results.length - bad.length} ok | ${bad.length} échecs`);
+report();

@@ -4,12 +4,10 @@
  * sondage quand le jour est connu. Et la pastille « Autres » montre ce qui
  * n'est dans aucun groupe.
  */
-import { chromium } from 'playwright';
 import { createPoll, addOptions, setPollDate } from '../../src/polls.js';
 import { createSpend } from '../../src/spends.js';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
 
 const pad = (n) => String(n).padStart(2, '0');
 const dayIn = (days) => {
@@ -32,7 +30,7 @@ const seed = {
   'marque-points:remote:v1': { url: 'http://127.0.0.1:8123', key: 'test-anon-key' },
 };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const context = await browser.newContext({ viewport: { width: 430, height: 950 }, locale: 'fr-FR' });
 const page = await context.newPage();
 const errors = [];
@@ -42,7 +40,7 @@ await page.addInitScript((data) => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(value));
   }
 }, seed);
-await page.goto('http://localhost:8099/dist/marque-points.html');
+await page.goto(APP);
 await page.waitForSelector('.app-bar');
 const text = async (selector) => ((await page.locator(selector).first().textContent()) || '').replace(/\s+/g, ' ').trim();
 
@@ -111,7 +109,4 @@ check('Mifa : l’inverse', /Raclette/.test(await text('#view')) && !/Quel film/
 
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

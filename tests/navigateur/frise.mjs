@@ -3,11 +3,9 @@
  * l'an prochain, l'année écrite dans la date, et la frise qui s'ouvre par-dessus
  * la page, aujourd'hui marqué, chaque événement menant à sa page.
  */
-import { chromium } from 'playwright';
 import { createEvent } from '../../src/polls.js';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
 
 const now = new Date();
 const year = now.getFullYear();
@@ -27,7 +25,7 @@ const seed = {
   'marque-points:games:v1': [],
 };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const context = await browser.newContext({ viewport: { width: 430, height: 900 }, locale: 'fr-FR' });
 const page = await context.newPage();
 const errors = [];
@@ -37,7 +35,7 @@ await page.addInitScript((data) => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(value));
   }
 }, seed);
-await page.goto('http://localhost:8099/dist/marque-points.html#/agenda');
+await page.goto(`${APP}#/agenda`);
 await page.waitForSelector('#open-timeline');
 
 const marks = await page.locator('.year-mark').allTextContents();
@@ -63,7 +61,4 @@ check('un événement mène à sa page', (await page.locator('dialog[open]').cou
 
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

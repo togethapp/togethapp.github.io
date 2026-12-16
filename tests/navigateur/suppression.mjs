@@ -4,15 +4,13 @@
  * n'organise pas —, rien n'est retiré de l'appareil, et on dit pourquoi ; le
  * menu d'un sondage que l'on n'organise pas ne propose pas de le supprimer.
  */
-import { chromium } from 'playwright';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const B = 'http://localhost:8099/dist/marque-points.html';
+const B = APP;
 const prefs = (me) => ({ me, groups: [{ id: 'grp_famille', name: 'Mifa', key: 'la-cle-famille', admits: true }] });
 const remote = { url: 'http://127.0.0.1:8123', key: 'test-anon-key' };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 async function device(me) {
   const page = await (await browser.newContext({ viewport: { width: 1100, height: 900 }, locale: 'fr-FR' })).newPage();
@@ -89,6 +87,4 @@ check('et l’app le dit', /Pas supprimé/.test(await gui.locator('#view').textC
 
 check('aucune erreur', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log('ÉCHEC:', r.n, r.d);
-console.log(`${results.length} vérifications | ${results.length - bad.length} ok | ${bad.length} échecs`);
+report();

@@ -7,12 +7,9 @@
  */
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
-import { chromium } from 'playwright';
 import { createPoll, addOptions } from '../../src/polls.js';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const APP = 'http://localhost:8099/dist/marque-points.html';
 const OLD = 'http://localhost:8097';
 
 // L'ancienne adresse : sa page « introuvable » pour tout chemin, comme GitHub,
@@ -31,7 +28,7 @@ const kept = {
   'marque-points:account:v1': JSON.stringify({ refresh: 'session' }),
 };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 
 async function phone(seed) {
@@ -92,6 +89,4 @@ check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 await browser.close();
 server.close();
 
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log('ÉCHEC:', r.n, r.d);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
+report();

@@ -2,14 +2,11 @@
  * Les idées : un tableau, des notes, des croquis dessinés au doigt — et deux
  * appareils qui dessinent sur le même croquis sans s'écraser.
  */
-import { chromium } from 'playwright';
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
-const PAGE = 'http://localhost:8099/dist/marque-points.html';
+const PAGE = APP;
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 
 async function device(label, { key = null, me = null, dark = false } = {}) {
@@ -283,7 +280,4 @@ check('pas de défilement horizontal', overflow <= 0, String(overflow));
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

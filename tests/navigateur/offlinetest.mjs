@@ -1,7 +1,5 @@
-import { chromium } from 'playwright';
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+import { check, launch, report } from './commun.mjs';
+const browser = await launch();
 const ctx = await browser.newContext({ viewport: { width: 430, height: 900 } });
 const page = await ctx.newPage();
 const errors = [];
@@ -82,8 +80,6 @@ const manifest = await page.evaluate(async () => {
 });
 check('le manifeste est servi', manifest === 'Together', String(manifest));
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors);
 await browser.close();

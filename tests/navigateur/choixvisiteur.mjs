@@ -1,10 +1,7 @@
 /** Qui répond par un lien peut ajouter un choix ; l'organisateur le reçoit et garde la main dessus. */
-import { chromium } from 'playwright';
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
 const MIFA = { id: 'grp_famille', name: 'Mifa', key: 'la-cle-famille', admits: true };
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
+const browser = await launch();
 const errors = [];
 async function device(label, prefs) {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 1000 }, locale: 'fr-FR' })).newPage();
@@ -15,7 +12,7 @@ async function device(label, prefs) {
       if (p && !localStorage.getItem('marque-points:prefs:v1')) localStorage.setItem('marque-points:prefs:v1', JSON.stringify(p));
     } catch {}
   }, [CONFIG, prefs]);
-  await page.goto('http://localhost:8099/dist/marque-points.html');
+  await page.goto(APP);
   await page.waitForSelector('.app-bar');
   return page;
 }
@@ -43,7 +40,7 @@ await gui.click('#export-close');
 
 // Mme Durand ouvre le lien, s'ajoute, et propose un autre soir.
 const her = await device('Mme Durand', null);
-await her.goto(`http://localhost:8099/dist/marque-points.html${link.slice(link.indexOf('#'))}`);
+await her.goto(`${APP}${link.slice(link.indexOf('#'))}`);
 await her.waitForSelector('.votes', { timeout: 15000 });
 check('le visiteur a de quoi ajouter un choix', (await her.locator('#add-choice').count()) === 1);
 check('mais pas de quoi renommer ou retirer ceux qui y sont', (await her.locator('[data-option]').count()) === 0);
@@ -122,7 +119,4 @@ check('une fois la date retenue, le visiteur n’ajoute plus de choix', (await h
 
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

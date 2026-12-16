@@ -3,19 +3,16 @@
  * un compte tenu dans une autre monnaie que l'euro, dont le formulaire se
  * replie une fois la première dépense notée.
  */
-import { chromium } from 'playwright';
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => errors.push(e.message));
 await page.addInitScript((c) => { try { if (!sessionStorage.getItem('vu')) { localStorage.setItem('marque-points:remote:v1', c); sessionStorage.setItem('vu', '1'); } } catch {} }, CONFIG);
-await page.goto('http://localhost:8099/dist/marque-points.html#/');
+await page.goto(`${APP}#/`);
 await page.waitForSelector('.welcome');
 
 /* --- 1. la bienvenue --------------------------------------------------- */
@@ -53,16 +50,14 @@ await page.waitForSelector('#spend-text');
 check('« Noter une dépense » le rouvre', (await page.locator('#add-spend').count()) === 1);
 
 // Le prénom, pas demandé à la bienvenue, se donne dans Réglages.
-await page.goto('http://localhost:8099/dist/marque-points.html#/settings/profile');
+await page.goto(`${APP}#/settings/profile`);
 await page.fill('#me-name', 'Gui');
 await page.click('#me-save');
 await page.waitForTimeout(300);
-await page.goto('http://localhost:8099/dist/marque-points.html#/');
+await page.goto(`${APP}#/`);
 await page.waitForSelector('.game-card');
 check('l’accueil dit ce qu’on vous doit, en livres', /21,15\s?£/.test(await page.locator('#view').textContent()));
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors);
 await browser.close();

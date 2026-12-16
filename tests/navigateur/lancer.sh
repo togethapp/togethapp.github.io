@@ -32,7 +32,7 @@ SERVEUR=$!
 sleep 0.6
 
 if [ $# -gt 0 ]; then SUITES=("$@"); else
-  SUITES=(); for f in "$ICI"/*.mjs; do n="$(basename "$f" .mjs)"; [ "$n" = fausse-base ] || SUITES+=("$n"); done
+  SUITES=(); for f in "$ICI"/*.mjs; do n="$(basename "$f" .mjs)"; case "$n" in fausse-base|commun) ;; *) SUITES+=("$n") ;; esac; done
 fi
 
 ECHECS=0

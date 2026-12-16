@@ -3,15 +3,13 @@
  * sur un événement — d'un téléphone à l'autre, sans s'écraser, et sur un
  * événement organisé par un autre, qui est clos d'office.
  */
-import { chromium } from 'playwright';
 import { createBoard, addCard, editCardText } from '../../src/ideas.js';
 import { createPoll, addOptions, createEvent } from '../../src/polls.js';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
 const BASE = 'http://127.0.0.1:8123';
 const CONFIG = JSON.stringify({ url: BASE, key: 'test-anon-key' });
-const B = 'http://localhost:8099/dist/marque-points.html';
+const B = APP;
 const MIFA = { id: 'grp_famille', name: 'Mifa', key: 'la-cle-famille', admits: true };
 const OWNER = 'secret-de-gui-0123456789abcdef';
 
@@ -39,7 +37,7 @@ await rpc('marque_points_put', { p_id: board.id, p_data: board, p_key: MIFA.key 
 await rpc('marque_points_put', { p_id: poll.id, p_data: poll, p_key: MIFA.key, p_owner: OWNER });
 await rpc('marque_points_put', { p_id: event.id, p_data: event, p_key: MIFA.key, p_owner: OWNER });
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 async function device(label, prefs) {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 1000 }, locale: 'fr-FR' })).newPage();
@@ -164,7 +162,4 @@ check('puis la réaction compte, à son nom', (await zoe.locator('.talk [data-ta
 
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

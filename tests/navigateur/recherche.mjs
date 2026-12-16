@@ -4,15 +4,13 @@
  * résultats suivent la frappe sans que le champ perde la main, et « Retour »
  * depuis un résultat retrouve les mots.
  */
-import { chromium } from 'playwright';
 import { createList, addItems } from '../../src/lists.js';
 import { createPoll, addOptions } from '../../src/polls.js';
 import { createSpend, addSpend } from '../../src/spends.js';
 import { createBoard, addCard, editCardText } from '../../src/ideas.js';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const B = 'http://localhost:8099/dist/marque-points.html';
+const B = APP;
 
 const MIFA = { id: 'grp_famille', name: 'Mifa', key: 'la-cle-famille', admits: true };
 const VOISINS = { id: 'grp_voisins', name: 'Voisins', key: 'la-cle-voisins', admits: true };
@@ -23,7 +21,7 @@ const board = { ...editCardText(made.board, made.cardId, 'Plateau de fromages'),
 let spend = createSpend({ name: 'Week-end', names: ['Gui', 'Alice'] });
 spend = addSpend(spend, { text: 'Fromagerie', amount: 1800, by: spend.people[0].id });
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 const context = await browser.newContext({ viewport: { width: 390, height: 900 }, locale: 'fr-FR' });
 const page = await context.newPage();
@@ -114,7 +112,4 @@ check('une adresse de recherche s’ouvre avec ses résultats',
 
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

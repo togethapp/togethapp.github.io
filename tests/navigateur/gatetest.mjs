@@ -3,13 +3,10 @@
  * Vérifie aussi ce qu'une clé ordinaire ne peut pas faire, la coupure d'un
  * appareil, et ce que voit celui qui attend pendant qu'il attend.
  */
-import { chromium } from 'playwright';
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
+const browser = await launch();
 const errors = [];
-const PAGE = 'http://localhost:8099/dist/marque-points.html';
+const PAGE = APP;
 
 async function device(label, { key = null, hash = '#/groups', me = null, admits = true } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 430, height: 950 }, locale: 'fr-FR' });
@@ -307,8 +304,6 @@ check('et ce lien ne la fait plus revenir seule',
   /ne sert plus/.test(await later.locator('#back-state').textContent()),
   await later.locator('#back-state').textContent());
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors.filter((e) => !/404|TUNNEL/.test(e)));
 await browser.close();

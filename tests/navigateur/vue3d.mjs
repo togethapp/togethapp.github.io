@@ -9,16 +9,14 @@
  *
  * SHOTS=<dossier> : y laisse des captures, pour regarder.
  */
-import { chromium } from 'playwright';
 import { createPoll, addOptions, createEvent } from '../../src/polls.js';
 import { createList, addItems } from '../../src/lists.js';
 import { createSpend } from '../../src/spends.js';
 import { createGame } from '../../src/model.js';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
 const SHOTS = process.env.SHOTS || '';
-const B = 'http://localhost:8099/dist/marque-points.html';
+const B = APP;
 
 const mifa = { groupId: 'grp_famille', shared: true };
 const copains = { groupId: 'grp_copains', shared: true };
@@ -44,7 +42,7 @@ const seed = {
   'marque-points:games:v1': [partie],
 };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 
 async function open(width, height, data, { scheme = 'light', motion = 'no-preference', lang = 'fr' } = {}) {
@@ -258,6 +256,4 @@ check('que des choses rangées : pas de vue', (await archived.locator('#holo').c
 check('aucune erreur de script', errors.length === 0, errors.join(' | '));
 await browser.close();
 
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log('ÉCHEC:', r.n, r.d);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
+report();

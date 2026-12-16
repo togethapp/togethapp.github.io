@@ -3,13 +3,10 @@
  * le navigateur de Messenger — celui qui garde ses fichiers pour lui. L'app doit
  * le dire avant qu'on y entre, et proposer de quoi passer dans Safari.
  */
-import { chromium } from 'playwright';
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
+const browser = await launch();
 const errors = [];
-const PAGE = 'http://localhost:8099/dist/marque-points.html';
+const PAGE = APP;
 const MESSENGER = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) [FBAN/MessengerForiOS;FBAV/450.0.0.44.109;]';
 const SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 
@@ -86,8 +83,6 @@ await withGroup.waitForSelector('[data-catch-up]');
 check('mais pas quand l’appareil est déjà dans un groupe : c’est trop tard pour ce conseil',
   (await withGroup.locator('.banner--warn').count()) === 0);
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors.filter((e) => !/404|TUNNEL/.test(e)));
 await browser.close();

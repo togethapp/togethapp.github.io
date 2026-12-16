@@ -2,12 +2,10 @@
  * Un compte proposé à l'entrée : qui vient d'être accepté dans un groupe voit,
  * là où il arrive, de quoi se connecter tout de suite — ou « Plus tard ».
  */
-import { chromium } from 'playwright';
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
+import { APP, check, launch, report } from './commun.mjs';
 const BASE = 'http://127.0.0.1:8123';
 const CONFIG = JSON.stringify({ url: BASE, key: 'test-anon-key' });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 
 async function device(label, prefs) {
@@ -18,7 +16,7 @@ async function device(label, prefs) {
     localStorage.setItem('marque-points:remote:v1', c);
     if (p) localStorage.setItem('marque-points:prefs:v1', JSON.stringify(p));
   }, [CONFIG, prefs]);
-  await page.goto('http://localhost:8099/dist/marque-points.html#/groups');
+  await page.goto(`${APP}#/groups`);
   await page.waitForSelector('.app-bar');
   return page;
 }
@@ -94,7 +92,4 @@ check('un appareil déjà dans le groupe, sans invitation, ne voit rien', (await
 
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();
