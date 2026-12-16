@@ -7,11 +7,9 @@
  * Les autres suites voient les écrans sans glissement (navigator.webdriver) :
  * celle-ci le remet, pour le vérifier.
  */
-import { chromium } from 'playwright';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const PAGE = 'http://localhost:8099/dist/marque-points.html';
+const PAGE = APP;
 
 const seed = {
   'marque-points:prefs:v1': {
@@ -21,7 +19,7 @@ const seed = {
   'marque-points:remote:v1': { url: 'http://127.0.0.1:8123', key: 'test-anon-key' },
 };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 
 async function open({ reducedMotion = 'no-preference', installed = false } = {}) {
@@ -113,8 +111,6 @@ check('dans un onglet du navigateur, le navigateur garde son geste', (await pull
 await tab.waitForTimeout(300);
 check('et l’app ne va rien chercher', (await tab.evaluate(() => window.__syncs)) === 0);
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors);
 await browser.close();

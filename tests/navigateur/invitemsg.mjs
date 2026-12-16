@@ -2,12 +2,9 @@
  * L'invitation : un message court qui porte tout, et un collage qui remplit
  * les deux cases d'un coup.
  */
-import { chromium } from 'playwright';
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 
 async function device(label, { key = null } = {}) {
@@ -25,7 +22,7 @@ async function device(label, { key = null } = {}) {
       }));
     } catch {}
   }, [CONFIG, key]);
-  await page.goto('http://localhost:8099/dist/marque-points.html#/groups');
+  await page.goto(`${APP}#/groups`);
   await page.waitForSelector('.app-bar');
   return page;
 }
@@ -96,7 +93,4 @@ check('la demande part', /en attente|attend|demande/i.test(state), state.slice(0
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

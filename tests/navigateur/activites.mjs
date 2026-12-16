@@ -4,14 +4,12 @@
  * des jours de l'événement), des idées et d'un sondage clos, des activités ;
  * un événement qui devient l'activité d'un autre.
  */
-import { chromium } from 'playwright';
 import { createEvent, createPoll, addOptions, addDays, setVote, setClosed, setPollDate } from '../../src/polls.js';
 import { createBoard, addCard, editCardText } from '../../src/ideas.js';
 import { attach } from '../../src/dashboard.js';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const B = 'http://localhost:8099/dist/marque-points.html';
+const B = APP;
 const g = { groupId: 'grp_famille', shared: true };
 const pad = (n) => String(n).padStart(2, '0');
 const dayIn = (days) => { const d = new Date(Date.now() + days * 864e5); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
@@ -44,7 +42,7 @@ const seed = {
   'marque-points:boards:v1': [idees],
 };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const page = await (await browser.newContext({ viewport: { width: 390, height: 900 }, locale: 'fr-FR' })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.message)));
@@ -326,6 +324,4 @@ check('le sondage retenu est clos, sans jour', karaokeApres.date === null && Boo
 
 check('aucune erreur', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log('ÉCHEC:', r.n, r.d);
-console.log(`${results.length} vérifications | ${results.length - bad.length} ok | ${bad.length} échecs`);
+report();

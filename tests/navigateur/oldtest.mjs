@@ -1,8 +1,6 @@
-import { chromium } from 'playwright';
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
+import { APP, check, launch, report } from './commun.mjs';
 const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8124', key: 'test-anon-key' });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 const page = await browser.newPage({ viewport: { width: 430, height: 950 } });
 page.on('pageerror', (e) => errors.push(e.message));
@@ -12,7 +10,7 @@ await page.addInitScript((c) => {
     if (!localStorage.getItem('marque-points:prefs:v1')) localStorage.setItem('marque-points:prefs:v1', JSON.stringify({ groups: [{ id: 'grp_famille', name: 'Mifa', key: 'la-cle-famille', admits: true }], me: 'Gui' }));
   } catch {}
 }, CONFIG);
-await page.goto('http://localhost:8099/dist/marque-points.html'); 
+await page.goto(APP); 
 await page.waitForSelector('.app-bar');
 
 // une partie, puis on tente un lot sur une base pas encore mise à jour
@@ -69,7 +67,7 @@ check('frapper non plus ne laisse pas croire que c’est entré',
   !/Demande envoyée|Request sent/.test(knocking), knocking);
 
 // et ouvrir un lot sur une base pas à jour
-await page.goto('http://localhost:8099/dist/marque-points.html#/set/lot_quelconque_ici');
+await page.goto(`${APP}#/set/lot_quelconque_ici`);
 await page.waitForSelector('#lot-code', { timeout: 15000 });
 await page.fill('#lot-code', '123456');
 await page.click('#lot-open');
@@ -88,7 +86,7 @@ await member.addInitScript((c) => {
     groups: [{ id: 'grp_famille', name: 'Mifa', key: 'la-cle-famille', admits: false }],
   }));
 }, CONFIG);
-await member.goto('http://localhost:8099/dist/marque-points.html');
+await member.goto(APP);
 await member.waitForSelector('.app-bar');
 // Un lot ne se propose que s'il y a quelque chose à mettre dedans.
 await member.evaluate(() => { location.hash = '#/new'; });
@@ -108,8 +106,6 @@ const seen = await member.locator('#share-error').textContent();
 check('un membre est renvoyé vers la mise à jour, pas vers l’éditeur SQL',
   /mise à jour/.test(seen) && !/étape 2 bis/.test(seen), seen);
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors);
 await browser.close();

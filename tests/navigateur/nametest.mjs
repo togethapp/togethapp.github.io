@@ -3,14 +3,12 @@
  * geste. Une partie garde ses joueurs ; les statistiques, elles, regroupent par
  * prénom — donc « Alex » revenu en « Alexandre » se répare d'une touche.
  */
-import { chromium } from 'playwright';
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+import { APP, check, launch, report } from './commun.mjs';
+const browser = await launch();
 const errors = [];
 const page = await (await browser.newContext({ viewport: { width: 430, height: 950 }, locale: 'fr-FR' })).newPage();
 page.on('pageerror', (e) => errors.push(String(e.message)));
-await page.goto('http://localhost:8099/dist/marque-points.html');
+await page.goto(APP);
 await page.waitForSelector('.app-bar');
 
 const play = async (names) => {
@@ -81,8 +79,6 @@ await page.waitForSelector('table.scores');
 check('et la partie elle-même porte le nouveau prénom',
   (await page.locator('table.scores').textContent()).includes('Alexandre'));
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors.filter((e) => !/404|TUNNEL/.test(e)));
 await browser.close();

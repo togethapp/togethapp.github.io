@@ -6,16 +6,14 @@
  * (une personne qui compte pour deux), un montant à part, ceux d'une activité
  * d'une touche, comment rembourser chacun et le message à lui envoyer.
  */
-import { chromium } from 'playwright';
 import { createEvent } from '../../src/polls.js';
 import { createList, addItems, assignItem, toggleItem } from '../../src/lists.js';
 import { createSpend, addSpend } from '../../src/spends.js';
 import { attach } from '../../src/dashboard.js';
 import { activityFor } from '../../src/flows.js';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const B = 'http://localhost:8099/dist/marque-points.html';
+const B = APP;
 const pad = (n) => String(n).padStart(2, '0');
 const dayIn = (days) => { const d = new Date(Date.now() + days * 864e5); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 
@@ -43,7 +41,7 @@ const seed = {
   'marque-points:spends:v1': [compte],
 };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const page = await (await browser.newContext({ viewport: { width: 390, height: 900 }, locale: 'fr-FR' })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.message)));
@@ -251,7 +249,4 @@ check('elle ne doit rien, et Gui toujours 382,59 €',
 
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n}\n      ${r.d}`);
-console.log(`${results.length} vérifications | ${results.length - bad.length} ok | ${bad.length} échecs`);
-process.exit(bad.length ? 1 : 0);
+report();

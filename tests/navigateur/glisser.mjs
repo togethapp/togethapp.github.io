@@ -2,13 +2,11 @@
  * Glisser pour supprimer, partout comme dans les idées : les lignes d'une
  * liste, les dépenses d'un compte, et les documents dans leur onglet.
  */
-import { chromium } from 'playwright';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const PAGE = 'http://localhost:8099/dist/marque-points.html';
+const PAGE = APP;
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
 const page = await ctx.newPage();
@@ -152,7 +150,4 @@ check('et toucher la carte l’ouvre toujours', true);
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

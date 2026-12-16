@@ -1,10 +1,7 @@
 /** « Lien seulement » : les voisins le voient, la famille non. */
-import { chromium } from 'playwright';
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
 const MIFA = { id: 'grp_famille', name: 'Mifa', key: 'la-cle-famille', admits: true };
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
+const browser = await launch();
 const errors = [];
 
 async function device(label, prefs) {
@@ -16,7 +13,7 @@ async function device(label, prefs) {
       if (!localStorage.getItem('marque-points:prefs:v1')) localStorage.setItem('marque-points:prefs:v1', JSON.stringify(p));
     } catch {}
   }, [CONFIG, prefs]);
-  await page.goto('http://localhost:8099/dist/marque-points.html');
+  await page.goto(APP);
   await page.waitForSelector('.app-bar');
   return page;
 }
@@ -69,7 +66,7 @@ check('ni dans les événements de l’Accueil', /Raclette/.test(coming) && !/vo
 
 // --- Paul, voisin, dans aucun groupe, qui reçoit le lien
 const paul = await device('Paul', { me: 'Paul' });
-await paul.goto(`http://localhost:8099/dist/marque-points.html${link.slice(link.indexOf('#'))}`);
+await paul.goto(`${APP}${link.slice(link.indexOf('#'))}`);
 await paul.waitForSelector('.votes', { timeout: 15000 });
 check('Paul l’ouvre par le lien', /voisins/.test(await text(paul, 'h1')));
 await paul.locator('[data-me]').first().click();
@@ -87,7 +84,4 @@ check('sous « Tous », je vois mes deux sondages', mine === 2, String(mine));
 
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

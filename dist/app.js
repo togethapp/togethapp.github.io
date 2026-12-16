@@ -5437,7 +5437,6 @@ dialog.showModal();
 dialog.querySelector('[data-answer="no"]').focus();
 });
 }
-const EXPORT_MODE = globalThis.MARQUE_POINTS_EXPORT_MODE === 'copy' ? 'copy' : 'download';
 function exportGames() {
 const json = JSON.stringify(
 {
@@ -5452,19 +5451,12 @@ organiser: heldOrganiserSecrets(),
 null,
 2,
 );
-if (EXPORT_MODE === 'copy') {
-showExportDialog(json);
-return;
-}
 const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
 const link = document.createElement('a');
 link.href = url;
 link.download = `marque-points-${new Date().toISOString().slice(0, 10)}.json`;
 link.click();
 URL.revokeObjectURL(url);
-}
-function showExportDialog(json) {
-showCopyDialog({ title: t('export.title'), hint: t('export.hint'), text: json });
 }
 function qrFor(text) {
 const modules = qrMatrix(text);
@@ -16212,7 +16204,7 @@ stopWatching();
 view.innerHTML = statsView();
 } else if (current.name === 'new') {
 stopWatching();
-const games = partHere(current, 'games', () => togetherPart('games', () => ({ EXPORT_MODE, PRESETS, PRESET_GROUPS, actionsHtml, addRound, archiveGame, ask, attachedHtml, backButtonHtml, cardCount, chainButtonsHtml, completingScore, createGame, dealerFor, destinationForNew, download, emptyHelperEntry, escapeHtml, eventLinkHtml, flash, flashHtml, forget, formatDate, gameStatus, gameTitle, getPreset, helperTotal, inGroupHtml, isEmptyEntry, landing, makeDialog, myName, myNameIn, navigate, parseIntOrNull, parseScore, persist, presetConfig, presetLabel, recentNames, removeRound, renamePlayer, render, replaceGame, replayGame, resetGroupChoice, rosterForNew, rosterName, roundScore, setFinished, shareBarHtml, shareLink, showCopyDialog, standings, startSharing, state, t, tapCard, toggleSwitch, totals, undoCard, updateRound, validateRound, view, willBeInHtml, withMeFirst, withoutMe })), '#/games');
+const games = partHere(current, 'games', () => togetherPart('games', () => ({ PRESETS, PRESET_GROUPS, actionsHtml, addRound, archiveGame, ask, attachedHtml, backButtonHtml, cardCount, chainButtonsHtml, completingScore, createGame, dealerFor, destinationForNew, download, emptyHelperEntry, escapeHtml, eventLinkHtml, flash, flashHtml, forget, formatDate, gameStatus, gameTitle, getPreset, helperTotal, inGroupHtml, isEmptyEntry, landing, makeDialog, myName, myNameIn, navigate, parseIntOrNull, parseScore, persist, presetConfig, presetLabel, recentNames, removeRound, renamePlayer, render, replaceGame, replayGame, resetGroupChoice, rosterForNew, rosterName, roundScore, setFinished, shareBarHtml, shareLink, showCopyDialog, standings, startSharing, state, t, tapCard, toggleSwitch, totals, undoCard, updateRound, validateRound, view, willBeInHtml, withMeFirst, withoutMe })), '#/games');
 if (games) {
 view.innerHTML = games.newGameView();
 games.bindNewGame();
@@ -16248,7 +16240,7 @@ watchGame(game.id);
 if (state.editingRoundId && !game.rounds.some((round) => round.id === state.editingRoundId)) {
 state.editingRoundId = null;
 }
-const games = partHere(current, 'games', () => togetherPart('games', () => ({ EXPORT_MODE, PRESETS, PRESET_GROUPS, actionsHtml, addRound, archiveGame, ask, attachedHtml, backButtonHtml, cardCount, chainButtonsHtml, completingScore, createGame, dealerFor, destinationForNew, download, emptyHelperEntry, escapeHtml, eventLinkHtml, flash, flashHtml, forget, formatDate, gameStatus, gameTitle, getPreset, helperTotal, inGroupHtml, isEmptyEntry, landing, makeDialog, myName, myNameIn, navigate, parseIntOrNull, parseScore, persist, presetConfig, presetLabel, recentNames, removeRound, renamePlayer, render, replaceGame, replayGame, resetGroupChoice, rosterForNew, rosterName, roundScore, setFinished, shareBarHtml, shareLink, showCopyDialog, standings, startSharing, state, t, tapCard, toggleSwitch, totals, undoCard, updateRound, validateRound, view, willBeInHtml, withMeFirst, withoutMe })), '#/games');
+const games = partHere(current, 'games', () => togetherPart('games', () => ({ PRESETS, PRESET_GROUPS, actionsHtml, addRound, archiveGame, ask, attachedHtml, backButtonHtml, cardCount, chainButtonsHtml, completingScore, createGame, dealerFor, destinationForNew, download, emptyHelperEntry, escapeHtml, eventLinkHtml, flash, flashHtml, forget, formatDate, gameStatus, gameTitle, getPreset, helperTotal, inGroupHtml, isEmptyEntry, landing, makeDialog, myName, myNameIn, navigate, parseIntOrNull, parseScore, persist, presetConfig, presetLabel, recentNames, removeRound, renamePlayer, render, replaceGame, replayGame, resetGroupChoice, rosterForNew, rosterName, roundScore, setFinished, shareBarHtml, shareLink, showCopyDialog, standings, startSharing, state, t, tapCard, toggleSwitch, totals, undoCard, updateRound, validateRound, view, willBeInHtml, withMeFirst, withoutMe })), '#/games');
 if (games) {
 view.innerHTML = games.gameView(game);
 games.bindGame(game);

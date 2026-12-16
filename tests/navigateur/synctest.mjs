@@ -4,13 +4,10 @@
  * plan — sur les trois onglets, pas seulement sur la partie ouverte. Sans
  * Realtime : c'est le chemin de repli (suite `direct` pour le temps réel).
  */
-import { chromium } from 'playwright';
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
+const browser = await launch();
 const errors = [];
-const PAGE = 'http://localhost:8099/dist/marque-points.html';
+const PAGE = APP;
 
 async function device(label, { key = 'la-cle-famille', me = 'Gui', admits = true } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 430, height: 950 }, locale: 'fr-FR' });
@@ -121,8 +118,6 @@ await home.waitForFunction(
 check('revenir dans l’app récupère ce qui a été poussé, sans rien toucher',
   (await home.locator('body').textContent()).includes('chez Safari'));
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors.filter((e) => !/404|TUNNEL/.test(e)));
 await browser.close();

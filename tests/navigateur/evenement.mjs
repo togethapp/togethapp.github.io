@@ -4,13 +4,11 @@
  * y range une chose de plus — dans son groupe, avec ceux qui viennent — et
  * chaque formulaire peut dire pour quel événement il crée.
  */
-import { chromium } from 'playwright';
 import { createEvent } from '../../src/polls.js';
 import { createList, addItems } from '../../src/lists.js';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const B = 'http://localhost:8099/dist/marque-points.html';
+const B = APP;
 
 const dayIn = (days) => new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
 const inMifa = { groupId: 'grp_famille', shared: true };
@@ -25,7 +23,7 @@ const seed = {
   'marque-points:lists:v1': [apporter],
 };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const page = await (await browser.newContext({ viewport: { width: 430, height: 950 }, locale: 'fr-FR' })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.message)));
@@ -123,6 +121,4 @@ check('un événement ne se fait pas pour un autre événement', (await page.loc
 
 check('aucune erreur', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log('ÉCHEC:', r.n, r.d);
-console.log(`${results.length} vérifications | ${results.length - bad.length} ok | ${bad.length} échecs`);
+report();

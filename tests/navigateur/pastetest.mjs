@@ -1,7 +1,5 @@
-import { chromium } from 'playwright';
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+import { check, launch, report } from './commun.mjs';
+const browser = await launch();
 const errors = [];
 
 // Navigateur A : celui qui a les parties
@@ -82,8 +80,6 @@ check('un texte invalide est refusé sans rien casser', await b.locator('#paste-
 await b.click('#paste-cancel');
 check('les parties sont intactes après un refus', (await gamesOfB()) === 1);
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((x) => console.log('   ÉCHEC:', x.n, '→', x.d));
+report();
 console.log('erreurs :', errors);
 await browser.close();

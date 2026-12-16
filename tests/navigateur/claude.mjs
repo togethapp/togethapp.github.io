@@ -2,12 +2,10 @@
  * Remplir avec Claude : une adresse qui ouvre un formulaire déjà rempli, collée
  * ou touchée, et le texte à donner à Claude pour qu'il sache les écrire.
  */
-import { chromium } from 'playwright';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const PAGE = 'http://localhost:8099/dist/marque-points.html';
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const PAGE = APP;
+const browser = await launch();
 const errors = [];
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
 const page = await ctx.newPage();
@@ -68,7 +66,4 @@ check('un lien collé ouvre le formulaire rempli, ici',
 check('aucune erreur', errors.length === 0, errors.join(' | '));
 await browser.close();
 
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(`${results.length} vérifications | ${results.length - bad.length} ok | ${bad.length} échecs`);
-process.exit(bad.length ? 1 : 0);
+report();

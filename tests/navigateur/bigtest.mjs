@@ -1,18 +1,16 @@
-import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
+import { APP, check, launch, report } from './commun.mjs';
 // Un vrai lecteur de QR, installé hors projet par lancer.sh.
 const jsqr = readFileSync(new URL('../../node_modules/jsqr/dist/jsQR.js', import.meta.url), 'utf8');
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const ctx = await browser.newContext({ viewport: { width: 440, height: 1000 }, acceptDownloads: true });
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error' && !/TUNNEL|ERR_|404/.test(m.text())) errors.push(m.text()); });
-await page.goto('http://localhost:8099/dist/marque-points.html');
+await page.goto(APP);
 await page.evaluate(() => localStorage.clear());
-await page.goto('http://localhost:8099/dist/marque-points.html#/settings/lang');
+await page.goto(`${APP}#/settings/lang`);
 // L'autre langue, choisie dans les réglages.
 await page.click('[data-pick-lang]:not([aria-pressed="true"])');
 
@@ -123,8 +121,6 @@ const decoded = await page.evaluate(async () => {
 });
 check('le QR affiché se scanne et donne le bon lien', decoded === link, `${decoded} vs ${link}`);
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors);
 await browser.close();

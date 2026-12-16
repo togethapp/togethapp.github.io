@@ -2,11 +2,9 @@
  * Rattacher un document à un groupe : la chose qu'on ne savait pas faire.
  * Avec deux groupes, rien n'était rattaché tout seul, et rien ne le disait.
  */
-import { chromium } from 'playwright';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 
 const seed = {
@@ -28,7 +26,7 @@ page.on('pageerror', (e) => errors.push(String(e.message)));
 await page.addInitScript((d) => {
   for (const [k, v] of Object.entries(d)) if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(v));
 }, seed);
-await page.goto('http://localhost:8099/dist/marque-points.html');
+await page.goto(APP);
 await page.waitForSelector('.app-bar');
 
 const newPoll = async (question) => {
@@ -102,7 +100,4 @@ check('une liste suit la pastille elle aussi',
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

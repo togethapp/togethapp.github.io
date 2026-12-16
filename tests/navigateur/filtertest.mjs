@@ -3,12 +3,10 @@
  * dans aucun groupe n'appartient à aucun groupe : n'importe quel filtre le
  * cache, et l'onglet disait « aucun sondage » alors qu'il y en avait.
  */
-import { chromium } from 'playwright';
 import { createPoll, addOptions } from '../../src/polls.js';
 import { createList, addItems, setItemDue } from '../../src/lists.js';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
 
 const today = new Date();
 const day = (o) => { const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + o); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
@@ -35,14 +33,14 @@ const seed = {
   'marque-points:remote:v1': { url: 'http://127.0.0.1:8123', key: 'test-anon-key' },
 };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const page = await (await browser.newContext({ viewport: { width: 430, height: 1000 }, locale: 'fr-FR' })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.message)));
 await page.addInitScript((data) => {
   for (const [k, v] of Object.entries(data)) if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(v));
 }, seed);
-await page.goto('http://localhost:8099/dist/marque-points.html');
+await page.goto(APP);
 await page.waitForSelector('.app-bar');
 
 /* --- l'onglet Sondages ---------------------------------------------------- */
@@ -82,7 +80,4 @@ check('et le bouton ramène les deux', /Raclette/.test(back) && /Réserver le ca
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

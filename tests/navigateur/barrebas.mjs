@@ -3,12 +3,10 @@
  * Réglages —, la rangée des sortes en haut de l'Accueil, « Pour vous », et la
  * page d'un groupe : tout ce qui est en cours dans ce groupe, sur une seule page.
  */
-import { chromium } from 'playwright';
 import { createPoll, addOptions, setVote } from '../../src/polls.js';
 import { createList, addItems, assignItem } from '../../src/lists.js';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
 
 // Une liste et un sondage de Mifa, une liste des Copains : la page de Mifa
 // montre les deux premiers, pas la troisième. Le sondage cherche un soir : il
@@ -39,7 +37,7 @@ const seed = {
   'marque-points:remote:v1': { url: 'http://127.0.0.1:8123', key: 'test-anon-key' },
 };
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 
 async function open(width, height) {
@@ -48,7 +46,7 @@ async function open(width, height) {
   await page.addInitScript((data) => {
     for (const [k, v] of Object.entries(data)) if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(v));
   }, seed);
-  await page.goto('http://localhost:8099/dist/marque-points.html');
+  await page.goto(APP);
   await page.waitForSelector('.app-bar');
   return page;
 }
@@ -203,7 +201,7 @@ await page.waitForSelector('#new-list');
 const onForm = (await page.locator('[data-new-group].chip--on').allTextContents()).map((x) => x.trim());
 check('le formulaire reprend le groupe choisi dans le menu', onForm.length === 1 && onForm[0].startsWith('Copains'), onForm.join(' | '));
 await page.goBack();
-await page.goto(`http://localhost:8099/dist/marque-points.html#/group/grp_famille`);
+await page.goto(`${APP}#/group/grp_famille`);
 await page.waitForSelector('.details summary');
 
 // « Tout voir » ouvre l'onglet, réglé sur ce groupe.
@@ -215,7 +213,7 @@ check('« Tout voir » ouvre l’onglet sur ce groupe',
 check('la pastille du groupe y est choisie',
   (await page.locator('.chip--on').textContent()).trim() === 'Mifa');
 
-await page.goto('http://localhost:8099/dist/marque-points.html#/group/grp_inconnu');
+await page.goto(`${APP}#/group/grp_inconnu`);
 await page.waitForTimeout(400);
 check('un groupe inconnu ramène aux groupes', page.url().endsWith('#/groups'), page.url());
 
@@ -234,12 +232,10 @@ check('les six sortes tiennent sur 360 px', row);
 
 /* --- un lien de sondage : pas de barre ------------------------------------ */
 
-await small.goto(`http://localhost:8099/dist/marque-points.html#/poll/${mifaPoll.id}/solo`);
+await small.goto(`${APP}#/poll/${mifaPoll.id}/solo`);
 await small.waitForTimeout(500);
 check('la vue d’un invité n’a ni barre ni « + »', !(await small.locator('#tabs').isVisible()));
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors);
 await browser.close();

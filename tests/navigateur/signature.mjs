@@ -1,10 +1,7 @@
 /** « Proposé par … » : un surnom par liste ou sondage, retenu pour les suivants, modifiable à tout moment. */
-import { chromium } from 'playwright';
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
 const MIFA = { id: 'grp_famille', name: 'Mifa', key: 'la-cle-famille', admits: true };
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
+const browser = await launch();
 const errors = [];
 async function device(label, prefs) {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 1000 }, locale: 'fr-FR' })).newPage();
@@ -13,7 +10,7 @@ async function device(label, prefs) {
     localStorage.setItem('marque-points:remote:v1', c);
     if (p && !localStorage.getItem('marque-points:prefs:v1')) localStorage.setItem('marque-points:prefs:v1', JSON.stringify(p));
   }, [CONFIG, prefs]);
-  await page.goto('http://localhost:8099/dist/marque-points.html');
+  await page.goto(APP);
   await page.waitForSelector('.app-bar');
   return page;
 }
@@ -63,7 +60,7 @@ check('vider le champ enlève la signature', (await signedText(me)) === '');
 
 // 6. le visiteur la voit
 const guest = await device('Paul', null);
-await guest.goto(`http://localhost:8099/dist/marque-points.html${pollLinkText.slice(pollLinkText.indexOf('#'))}`);
+await guest.goto(`${APP}${pollLinkText.slice(pollLinkText.indexOf('#'))}`);
 await guest.waitForSelector('.votes', { timeout: 15000 });
 check('le visiteur voit qui propose le sondage', (await signedText(guest)) === 'Proposé par Guigui', await signedText(guest));
 check('sans pouvoir la changer', (await guest.locator('#poll-sign').count()) === 0);
@@ -90,14 +87,11 @@ check('la base garde la signature de l’organisateur', stored === 'Guigui', Str
 
 // Un événement garde trace de qui l'a créé, même sans surnom : son prénom.
 const lou = await device('Lou', { me: 'Lou', groups: [MIFA] });
-await lou.goto('http://localhost:8099/dist/marque-points.html#/agenda/new'); await lou.waitForSelector('#new-event');
+await lou.goto(`${APP}#/agenda/new`); await lou.waitForSelector('#new-event');
 await lou.fill('#event-name', 'Pique-nique'); await lou.fill('#event-day', '2027-06-12');
 await lou.click('#new-event button[type=submit]'); await lou.waitForSelector('#poll-sign', { state: 'attached' });
 check('un événement créé sans surnom porte le prénom de qui l’a créé', (await signedText(lou)) === 'Proposé par Lou', await signedText(lou));
 
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

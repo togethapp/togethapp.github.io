@@ -1023,7 +1023,7 @@ annonces, Uno et le Rami dépendent des cartes restées dans la main des autres.
 
 ### Le plus simple : un seul fichier
 
-[`dist/marque-points.html`](dist/marque-points.html) contient l'appli entière —
+[`dist/marque-points.html`](https://togethapp.github.io/dist/marque-points.html) contient l'appli entière —
 HTML, CSS et JavaScript réunis. Téléchargez-le, ouvrez-le par double-clic : pas
 de serveur, pas d'installation, et ça marche hors ligne. C'est aussi le format à
 envoyer aux autres joueurs, ou à garder sur le téléphone.
@@ -1034,7 +1034,8 @@ Il est reconstruit avec :
 npm run bundle   # → dist/marque-points.html
 ```
 
-Un test vérifie que le fichier livré correspond bien aux sources.
+Il n'est pas gardé dans le dépôt : la publication le reconstruit à chaque fois,
+et les tests dans le navigateur l'ouvrent après l'avoir bâti.
 
 ### Pour développer : le dossier servi en HTTP
 
@@ -1294,7 +1295,7 @@ clés de groupe, elles, n'y sont jamais.
 **In English** — a dependency-free score keeper for Papayoo and other card
 games. Enter each round, it keeps totals, standings and end-of-game detection,
 and it knows each game's scoring rules (including that a Papayoo deal hands out
-exactly 250 penalty points). Open `dist/marque-points.html` — one self-contained
+exactly 250 penalty points). Open https://togethapp.github.io/dist/marque-points.html — one self-contained
 file, no server, works offline — or run `npm start` to serve the sources.
 `npm test` runs the tests. The interface switches between French and English
 from the top-right button.

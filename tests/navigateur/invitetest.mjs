@@ -1,8 +1,5 @@
-import { chromium } from 'playwright';
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
+const browser = await launch();
 const errors = [];
 
 async function device(label, { key = null, me = null } = {}) {
@@ -19,7 +16,7 @@ async function device(label, { key = null, me = null } = {}) {
       if (Object.keys(prefs).length) localStorage.setItem('marque-points:prefs:v1', JSON.stringify(prefs));
     } catch {}
   }, [CONFIG, key, me]);
-  await page.goto('http://localhost:8099/dist/marque-points.html#/groups');
+  await page.goto(`${APP}#/groups`);
   await page.waitForSelector('.app-bar');
   return page;
 }
@@ -137,8 +134,6 @@ await first.click('#group-paste');
 await first.waitForSelector('.banner', { timeout: 15000 });
 check('une clé collée fait toujours entrer', (await first.locator('[data-catch-up]').count()) === 1);
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors.filter((e) => !/404|TUNNEL/.test(e)));
 await browser.close();

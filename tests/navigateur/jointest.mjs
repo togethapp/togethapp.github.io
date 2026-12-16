@@ -3,13 +3,10 @@
  * Vérifie aussi ce que le prénom apporte ensuite (étiquette de la clé,
  * personne proposée d'office) et ce qui se passe quand le lien est abîmé.
  */
-import { chromium } from 'playwright';
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
+const browser = await launch();
 const errors = [];
-const PAGE = 'http://localhost:8099/dist/marque-points.html';
+const PAGE = APP;
 
 async function device(label, { key = null, hash = '#/groups', me = null } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 430, height: 950 }, locale: 'fr-FR' });
@@ -280,8 +277,6 @@ check('un lien suivi d’un point mène au bon groupe',
   (await dotted.inputValue('#join-group')) === 'Mifa',
   await dotted.inputValue('#join-group'));
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors.filter((e) => !/404|TUNNEL/.test(e)));
 await browser.close();

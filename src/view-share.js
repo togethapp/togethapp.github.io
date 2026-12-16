@@ -82,14 +82,6 @@ export function ask(message, { confirmLabel, danger = false } = {}) {
   });
 }
 
-/**
- * Some hosts (a sandboxed page, for instance) silently ignore a download a
- * page starts by itself. Where that is the case the build sets
- * MARQUE_POINTS_EXPORT_MODE = 'copy' and the data is shown to be copied
- * instead, so the button never looks like it did nothing.
- */
-export const EXPORT_MODE = globalThis.MARQUE_POINTS_EXPORT_MODE === 'copy' ? 'copy' : 'download';
-
 export function exportGames() {
   const json = JSON.stringify(
     {
@@ -108,20 +100,12 @@ export function exportGames() {
     null,
     2,
   );
-  if (EXPORT_MODE === 'copy') {
-    showExportDialog(json);
-    return;
-  }
   const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = `marque-points-${new Date().toISOString().slice(0, 10)}.json`;
   link.click();
   URL.revokeObjectURL(url);
-}
-
-function showExportDialog(json) {
-  showCopyDialog({ title: t('export.title'), hint: t('export.hint'), text: json });
 }
 
 /**

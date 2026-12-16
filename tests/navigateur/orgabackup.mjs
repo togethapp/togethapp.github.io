@@ -1,12 +1,9 @@
 /** Le droit d'organisateur voyage dans l'export, et revient par l'import. */
-import { chromium } from 'playwright';
 import { readFile } from 'node:fs/promises';
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
 const MIFA = { id: 'grp_famille', name: 'Mifa', key: 'la-cle-famille', admits: true };
-const PAGE = 'http://localhost:8099/dist/marque-points.html';
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
+const PAGE = APP;
+const browser = await launch();
 const errors = [];
 async function device(label, prefs) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 1100 }, locale: 'fr-FR', acceptDownloads: true });
@@ -80,8 +77,6 @@ const after = await neuf.evaluate(() => JSON.parse(localStorage.getItem('marque-
 check('un secret déjà là n’est pas remplacé', after[pollId] === secret);
 check('et un secret mal formé est ignoré', !('autre' in after));
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors.filter((e) => !/404|TUNNEL/.test(e)));
 await browser.close();

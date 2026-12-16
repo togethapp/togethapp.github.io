@@ -4,11 +4,9 @@
  * version publiée pendant que l'app tourne est prise, et l'app se recharge
  * alors toute seule — une fois.
  */
-import { chromium } from 'playwright';
 import { readFile, writeFile } from 'node:fs/promises';
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+import { check, launch, report } from './commun.mjs';
+const browser = await launch();
 const errors = [];
 const SW = new URL('../../sw.js', import.meta.url).pathname;
 const HTML = new URL('../../index.html', import.meta.url).pathname;
@@ -145,8 +143,6 @@ const others = await fetch('http://127.0.0.1:8123/rest/v1/rpc/marque_points_grou
 check('et les clés des autres appareils n’ont pas bougé', others && others.name === 'Copains du mardi',
   JSON.stringify(others));
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors.filter((e) => !/404|TUNNEL/.test(e)));
 await browser.close();

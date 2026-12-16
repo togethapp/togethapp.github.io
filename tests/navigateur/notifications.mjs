@@ -4,14 +4,12 @@
  * « notifier ». Le navigateur de test n'a pas de service d'envoi : l'abonnement
  * est imité, le reste est le vrai chemin.
  */
-import { chromium } from 'playwright';
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
+import { check, launch, report } from './commun.mjs';
 const BASE = 'http://127.0.0.1:8123';
 const CONFIG = JSON.stringify({ url: BASE, key: 'test-anon-key' });
 const MIFA = { id: 'grp_famille', name: 'Mifa', key: 'la-cle-famille', admits: true };
 const APP = 'http://localhost:8099/';
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 
 async function device(label, prefs, { where = `${APP}#/settings/notify`, allow = true } = {}) {
@@ -197,7 +195,4 @@ await cut.context().setOffline(false);
 
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

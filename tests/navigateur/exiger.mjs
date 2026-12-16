@@ -4,11 +4,9 @@
  * condition d'être connectée elle-même. Paul, sans compte, ne voit plus ce
  * que le groupe partage et est prié de se connecter ; connecté, tout revient.
  */
-import { chromium } from 'playwright';
+import { APP, check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const B = 'http://localhost:8099/dist/marque-points.html';
+const B = APP;
 const BASE = 'http://127.0.0.1:8123';
 const remote = { url: BASE, key: 'test-anon-key' };
 const rpc = (fn, body) => fetch(`${BASE}/rest/v1/rpc/${fn}`, {
@@ -22,7 +20,7 @@ const { ticket } = await rpc('marque_points_ask', { p_name: 'Mifa', p_code: code
 const [request] = await rpc('marque_points_requests', { p_key: 'la-cle-famille' });
 await rpc('marque_points_answer', { p_key: 'la-cle-famille', p_id: request.id, p_accept: true });
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 async function device(label, prefs) {
   const page = await (await browser.newContext({ viewport: { width: 1000, height: 900 }, locale: 'fr-FR' })).newPage();
@@ -109,6 +107,4 @@ check('et on peut ne plus l’exiger', true);
 
 check('aucune erreur', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log('ÉCHEC:', r.n, r.d);
-console.log(`${results.length} vérifications | ${results.length - bad.length} ok | ${bad.length} échecs`);
+report();

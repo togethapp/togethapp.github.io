@@ -1,9 +1,7 @@
+import { APP, check, launch, report } from './commun.mjs';
 // « Quoi de neuf » : sur la page d'un groupe et sur celle d'un événement, ce
 // qui a changé depuis le dernier passage ; sur l'onglet Groupes, combien.
-import { chromium } from 'playwright';
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 
 const now = Date.now();
@@ -45,7 +43,7 @@ await page.addInitScript(([l, v, seenAt]) => {
     seen: { 'group:grp_famille': seenAt },
   }));
 }, [list, event, yesterday]);
-await page.goto('http://localhost:8099/dist/marque-points.html#/groups');
+await page.goto(`${APP}#/groups`);
 await page.waitForSelector('.app-bar');
 await page.waitForSelector('[data-goto="#/group/grp_famille"]');
 
@@ -72,13 +70,11 @@ await page.waitForSelector('#news');
 check('et la page dit qu’il n’y a rien de neuf', /Rien de neuf/.test(await page.locator('#news').textContent()));
 
 // L'événement : jamais ouvert, il regarde la dernière semaine.
-await page.goto('http://localhost:8099/dist/marque-points.html#/poll/v_raclette');
+await page.goto(`${APP}#/poll/v_raclette`);
 await page.waitForSelector('#news');
 const eventNews = (await page.locator('#news').textContent()).replace(/\s+/g, ' ');
 check('la page de l’événement a aussi son « Quoi de neuf »', /Ces 7 derniers jours/.test(eventNews) && /Courses/.test(eventNews), eventNews);
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors.filter((e) => !/404|TUNNEL/.test(e)));
 await browser.close();

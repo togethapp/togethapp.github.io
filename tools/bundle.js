@@ -1,13 +1,12 @@
 /**
- * Build the self-contained versions of the app.
+ * Build the self-contained version of the app.
  *
  *   dist/marque-points.html           a whole page, opened straight from disk
- *   dist/marque-points.artifact.html  a fragment, for a host that supplies its
- *                                     own <head>/<body> skeleton
  *
- * The app is normally served over http:// as ES modules. Those files instead
- * carry the stylesheet and every module inline, so the app opens from a file
- * or from a host that only takes one page, and keeps working offline.
+ * The app is normally served over http:// as ES modules. That file instead
+ * carries the stylesheet and every module inline, so the app opens from a
+ * file and keeps working offline. It is not committed (.gitignore): the
+ * browser tests open it, and the published site builds its own.
  *
  * And the files of the published app, which index.html loads (served over
  * https, on GitHub Pages):
@@ -450,12 +449,6 @@ function substitute(source, pattern, replacement, what) {
   return result;
 }
 
-function extract(source, pattern, what) {
-  const match = source.match(pattern);
-  if (!match) throw new Error(`Cannot bundle: index.html has no ${what} any more.`);
-  return match[1];
-}
-
 /** One module as it goes into a bundle: imports and `export` words gone, checked. */
 async function readModule(name) {
   const source = await readFile(join(root, 'src', name), 'utf8');
@@ -649,12 +642,8 @@ export async function servedFiles() {
   return files;
 }
 
-/**
- * `target` is 'page' for a standalone document, or 'artifact' for a fragment
- * whose host wraps it in its own skeleton — there, a download the page starts
- * by itself is ignored, so the export falls back to copyable text.
- */
-export async function bundle(target = 'page') {
+/** The standalone document: one page, with nothing of its own to load. */
+export async function bundle() {
   await checkOfflineShell(root);
   // Stamped before anything is read, so the page carries the stamp of what it
   // was built from.
@@ -689,16 +678,6 @@ export async function bundle(target = 'page') {
   const run = (preamble, indent) =>
     `${indent}<script>\n${preamble}(() => {\n${script}\n})();\n${indent}</script>`;
 
-  if (target === 'artifact') {
-    // The host supplies <head> and <body>, so hand it the title, the styles
-    // and the page content — and nothing else.
-    const title = extract(html, /<title>([^<]*)<\/title>/, 'title');
-    const body = extract(strip(html), /<body>\n([\s\S]*?)\n[ \t]*<\/body>/, 'body');
-    const content = substitute(body, scriptTag, (_, indent) =>
-      run("window.MARQUE_POINTS_EXPORT_MODE = 'copy';\n", indent), 'app script tag');
-    return `<title>${title}</title>\n<style>\n${css.trimEnd()}\n</style>\n${GENERATED}\n${content}\n`;
-  }
-
   let output = substitute(strip(html), styleLink, (_, indent) =>
     `${indent}<style>\n${css.trimEnd()}\n${indent}</style>`, 'stylesheet link');
   output = substitute(output, scriptTag, (_, indent) => run('', indent), 'app script tag');
@@ -711,11 +690,9 @@ export async function bundle(target = 'page') {
 // Only write the files when run as a command, not when imported by a test.
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
   await mkdir(join(root, 'dist'), { recursive: true });
-  for (const [target, name] of [['page', 'marque-points.html'], ['artifact', 'marque-points.artifact.html']]) {
-    const output = await bundle(target);
-    await writeFile(join(root, 'dist', name), output);
-    console.log(`dist/${name} — ${(output.length / 1024).toFixed(0)} KB`);
-  }
+  const single = await bundle();
+  await writeFile(join(root, 'dist', 'marque-points.html'), single);
+  console.log(`dist/marque-points.html — ${(single.length / 1024).toFixed(0)} KB`);
   for (const [name, output] of Object.entries(await servedFiles())) {
     await writeFile(join(root, 'dist', name), output);
     console.log(`dist/${name} — ${(output.length / 1024).toFixed(0)} KB`);

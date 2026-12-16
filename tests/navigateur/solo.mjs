@@ -1,10 +1,7 @@
 /** Le lien partagé ouvre le sondage seul : rien d'autre de l'app n'est atteignable. */
-import { chromium } from 'playwright';
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
 const MIFA = { id: 'grp_famille', name: 'Mifa', key: 'la-cle-famille', admits: true };
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
+const browser = await launch();
 const errors = [];
 async function device(label, prefs) {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 900 }, locale: 'fr-FR' })).newPage();
@@ -15,7 +12,7 @@ async function device(label, prefs) {
       if (!localStorage.getItem('marque-points:prefs:v1')) localStorage.setItem('marque-points:prefs:v1', JSON.stringify(p));
     } catch {}
   }, [CONFIG, prefs]);
-  await page.goto('http://localhost:8099/dist/marque-points.html');
+  await page.goto(APP);
   await page.waitForSelector('.app-bar');
   return page;
 }
@@ -42,7 +39,7 @@ check('le lien envoyé ouvre le sondage seul', /#\/poll\/v_[^/]+\/solo$/.test(li
 
 // Mme Durand, voisine, dans aucun groupe, pas dans la liste des personnes.
 const her = await device('Mme Durand', null);
-await her.goto(`http://localhost:8099/dist/marque-points.html${link.slice(link.indexOf('#'))}`);
+await her.goto(`${APP}${link.slice(link.indexOf('#'))}`);
 await her.waitForSelector('.votes', { timeout: 15000 });
 
 const visible = async (sel) => her.locator(sel).first().isVisible().catch(() => false);
@@ -92,7 +89,4 @@ check('chez moi, l’app reste entière', await me.locator('#tabs').isVisible())
 
 check('aucune erreur de page', errors.length === 0, errors.join(' | '));
 await browser.close();
-const bad = results.filter((r) => !r.ok);
-for (const r of bad) console.log(`ÉCHEC: ${r.n} → ${r.d}`);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-process.exit(bad.length ? 1 : 0);
+report();

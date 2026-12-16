@@ -6,13 +6,11 @@
  * Sans service worker : il irait chercher tout le reste en arrière-plan pour
  * le hors-ligne, et l'on ne verrait plus ce que l'écran a demandé lui-même.
  */
-import { chromium } from 'playwright';
 import { createList, addItems } from '../../src/lists.js';
+import { check, launch, report } from './commun.mjs';
 
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
 const B = 'http://localhost:8099/';
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await launch();
 const errors = [];
 
 async function open({ locale = 'fr-FR', seed = {}, route } = {}) {
@@ -104,7 +102,4 @@ const seed = { 'marque-points:prefs:v1': { me: 'Gui' }, 'marque-points:lists:v1'
 check('aucune erreur dans la page', errors.length === 0, errors.join(' | '));
 await browser.close();
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
-process.exit(bad.length ? 1 : 0);
+report();

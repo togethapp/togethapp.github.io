@@ -1,8 +1,5 @@
-import { chromium } from 'playwright';
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
+const browser = await launch();
 const errors = [];
 
 async function device(label) {
@@ -10,7 +7,7 @@ async function device(label) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${label}: ${e.message}`));
   await page.addInitScript((c) => { try { localStorage.setItem('marque-points:remote:v1', c); if (!localStorage.getItem('marque-points:prefs:v1')) localStorage.setItem('marque-points:prefs:v1', JSON.stringify({ groups: [{ id: 'grp_famille', name: 'Mifa', key: 'la-cle-famille' }] })); } catch {} }, CONFIG);
-  await page.goto('http://localhost:8099/dist/marque-points.html'); 
+  await page.goto(APP); 
   await page.waitForSelector('.app-bar');
   return page;
 }
@@ -85,8 +82,6 @@ await app.waitForTimeout(600);
 check('un identifiant inconnu est refusé', await app.locator('#link-error').isVisible());
 await app.click('#link-cancel');
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors.filter((e) => !/404|TUNNEL/.test(e)));
 await browser.close();

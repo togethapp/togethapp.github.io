@@ -1,12 +1,9 @@
 /** Audit : ce qui est supprimé ne revient pas ; hors réseau n'est pas « supprimé » ; l'invitation ne double pas son lien. */
-import { chromium } from 'playwright';
-const CONFIG = JSON.stringify({ url: 'http://127.0.0.1:8123', key: 'test-anon-key' });
+import { APP, CONFIG, check, launch, report } from './commun.mjs';
 const MIFA = { id: 'grp_famille', name: 'Mifa', key: 'la-cle-famille', admits: true };
 const COPAINS = { id: 'grp_copains', name: 'Copains du mardi', key: 'la-cle-copains', admits: true };
-const PAGE = 'http://localhost:8099/dist/marque-points.html';
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
-const results = [];
-const check = (n, ok, d = '') => results.push({ n, ok, d });
+const PAGE = APP;
+const browser = await launch();
 const errors = [];
 async function device(label, prefs, { shares = null, asleep = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 1100 }, locale: 'fr-FR' });
@@ -112,8 +109,6 @@ const linkCount = (JSON.stringify(data).match(/#\/join\//g) || []).length;
 check('l’invitation part avec son lien une seule fois', linkCount === 1, JSON.stringify(data).slice(0, 200));
 check('et le message entier', /Nom : Mifa/.test(data.text || '') && /Code : \d{6}/.test(data.text || ''));
 
-const bad = results.filter((r) => !r.ok);
-console.log(results.length, 'vérifications |', results.length - bad.length, 'ok |', bad.length, 'échecs');
-bad.forEach((b) => console.log('   ÉCHEC:', b.n, '→', b.d));
+report();
 console.log('erreurs :', errors.filter((e) => !/404|TUNNEL|Failed to fetch|ERR_INTERNET/.test(e)));
 await browser.close();
