@@ -117,7 +117,7 @@ for (let i = 0; i < 120 && !over; i += 1) {
   await page.waitForTimeout(500);
   over = /terminée/.test(await page.locator('#arcade-status').innerText());
 }
-check('les fantômes finissent par gagner', over);
+check('les oursins finissent par gagner', over);
 await shot('arcade-fin');
 const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('marque-points:prefs:v1')).arcade?.glouton);
 check('le record est gardé', kept > 0, String(kept));

@@ -381,6 +381,7 @@ export function privacyView() {
     ${block('privacy.noneTitle', 'privacy.none')}
     ${block('privacy.keepTitle', 'privacy.keep')}
     ${block('privacy.whoTitle', 'privacy.processors')}
+    ${block('privacy.marksTitle', 'privacy.marks')}
     <section class="section">
       <div class="section__head"><h2>${escapeHtml(t('privacy.rightsTitle'))}</h2></div>
       <p class="small">${escapeHtml(t('privacy.rights'))}</p>
