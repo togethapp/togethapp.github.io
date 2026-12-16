@@ -3900,7 +3900,9 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
  * the layer one steers with, not for what one reads. Only for the default
  * style (no data-look).
  */
-:root:not([data-look]) {
+/* The glass's light, for every style: the floating bar below wears it in
+   all of them (see "the bar below"), the rest only here. */
+:root {
   --lg-tint: rgb(255 255 255 / 7%);
   --lg-tint-low: rgb(255 255 255 / 2%);
   --lg-edge: rgb(255 255 255 / 14%);
@@ -3910,7 +3912,7 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   --lg-drop: 0 18px 40px -14px rgb(0 0 0 / 60%);
   --lg-blur: blur(26px) saturate(1.9);
 }
-:root[data-theme='light']:not([data-look]) {
+:root[data-theme='light'] {
   --lg-tint: rgb(255 255 255 / 55%);
   --lg-tint-low: rgb(255 255 255 / 30%);
   --lg-edge: rgb(255 255 255 / 80%);
@@ -3932,7 +3934,7 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 :root:not([data-look]) .app-bar__logo { filter: none; }
 
 /* The glass itself. */
-:root:not([data-look]) :is(.app-bar, .tabs, .icon-button, .segmented) {
+:root:not([data-look]) :is(.app-bar, .icon-button, .segmented) {
   background-color: color-mix(in srgb, var(--surface) 45%, transparent);
   background-image: linear-gradient(180deg, var(--lg-tint), var(--lg-tint-low));
   -webkit-backdrop-filter: var(--lg-blur);
@@ -3987,21 +3989,47 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   border-color: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
-/* The bar floats: a dock above the bottom edge, as wide as a phone even on
-   a large screen, the current tab under its lens. */
-:root:not([data-look]) .tabs {
+/* ------------------------------------------------------- the bar below --- */
+/*
+ * In every style, the bar floats: a pill of glass 10px above the bottom edge
+ * (above the iPhone's home bar, env(safe-area-inset-bottom)), as wide as a
+ * phone even on a large screen. Thick glass, nearly opaque so the words stay
+ * readable over anything, its edge lit on top; the current tab sits in a
+ * pill of its own, the bar's full height, like a lens laid on it. Each style
+ * keeps its colours (--surface, --accent); the glass's light is --lg-*.
+ */
+:root .tabs {
   left: 12px;
   right: 12px;
   bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
   max-width: 520px;
   margin: 0 auto;
-  padding: 4px 0;
-  border-radius: 30px;
+  padding: 5px 0;
+  border: 1px solid var(--lg-edge);
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--surface) 78%, transparent);
+  background-image: linear-gradient(180deg, var(--lg-tint), var(--lg-tint-low));
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow: inset 0 1px 0 var(--lg-spec), inset 0 -1px 0 var(--lg-spec-low), var(--lg-drop);
 }
-:root:not([data-look]) .tab { border-top: none; margin: 0 3px; padding: 6px 0 5px; border-radius: 24px; }
-:root:not([data-look]) .tab[aria-current="page"] { background: var(--lg-lens); box-shadow: inset 0 1px 0 var(--lg-spec); }
-:root:not([data-look]) .tab[aria-current="page"] .tab__icon { background: none; filter: none; }
-:root:not([data-look]) .tabs__new { border-color: transparent; margin-top: -24px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Over a moving background, blur would be redone at every frame: the glass
+   goes thicker instead, and keeps its light. */
+:root[data-decor] .tabs {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: color-mix(in srgb, var(--surface) 94%, transparent);
+}
+:root .tab { border-top: none; margin: 0 5px; padding: 7px 0 6px; border-radius: 999px; }
+:root .tab[aria-current="page"] {
+  background: color-mix(in srgb, var(--text) 11%, transparent);
+  box-shadow: inset 0 1px 0 var(--lg-spec-low);
+}
+:root .tab[aria-current="page"] .tab__icon { background: none; filter: none; }
+:root .tab:active { background: color-mix(in srgb, var(--text) 8%, transparent); }
+:root .tabs__new { margin-top: -24px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Noël: the glass edged with gold, like a ribbon. */
+:root[data-look='noel'] .tabs { border-color: color-mix(in srgb, var(--accent) 40%, var(--lg-edge)); }
 
 /* -------------------------------------------------------------- profile --- */
 /*
@@ -4396,9 +4424,6 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 
 /* Page titles in the card's serif too. */
 :root[data-look='noel'] h1 { font-family: var(--serif); font-weight: 650; letter-spacing: 0; }
-
-/* The bar below edged with gold, like a ribbon. */
-:root[data-look='noel'] .tabs { border-top-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
 
 @media (prefers-reduced-motion: reduce) {
   :root[data-look='noel'] .app-bar::before,
