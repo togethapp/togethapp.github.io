@@ -6,40 +6,22 @@ import { join, resolve } from 'node:path';
 import { bundle, contentPolicy, edgeFunction, servedFiles, servedNames } from '../tools/bundle.js';
 
 const root = resolve(import.meta.dirname, '..');
-const BUILDS = [
-  ['page', 'marque-points.html'],
-  ['artifact', 'marque-points.artifact.html'],
-];
-
-for (const [target, name] of BUILDS) {
-  test(`the committed ${target} build is up to date`, async () => {
-    const [built, committed] = await Promise.all([
-      bundle(target),
-      readFile(join(root, 'dist', name), 'utf8'),
-    ]);
-    assert.equal(
-      built,
-      committed,
-      `dist/${name} is stale — run \`npm run bundle\` and commit the result.`,
-    );
-  });
-
-  test(`the ${target} build needs nothing from the network or the disk`, async () => {
-    const output = await bundle(target);
-    assert.equal(/<link[^>]+href="(?!data:)/.test(output), false, 'no external stylesheet');
-    assert.equal(/<script[^>]+src=/.test(output), false, 'no external script');
-    assert.equal(output.includes('type="module"'), false, 'modules do not load over file://');
-    assert.match(output, /<style>/, 'the stylesheet is inlined');
-    assert.match(output, /PRESETS/, 'the game presets are inlined');
-  });
-}
+// The single-file page is built, not committed: the browser tests open it.
+test('the single-file build needs nothing from the network or the disk', async () => {
+  const output = await bundle();
+  assert.equal(/<link[^>]+href="(?!data:)/.test(output), false, 'no external stylesheet');
+  assert.equal(/<script[^>]+src=/.test(output), false, 'no external script');
+  assert.equal(output.includes('type="module"'), false, 'modules do not load over file://');
+  assert.match(output, /<style>/, 'the stylesheet is inlined');
+  assert.match(output, /PRESETS/, 'the game presets are inlined');
+});
 
 test('each page lets its own scripts run, and nothing slipped in', async () => {
   // The policy names every inline script by its hash: one edited without
   // building again would be blocked, and the page would lose it in silence.
   const policyOf = (html) => /<meta http-equiv="Content-Security-Policy" content="([^"]*)" \/>/.exec(html)?.[1];
   const served = await readFile(join(root, 'index.html'), 'utf8');
-  const single = await readFile(join(root, 'dist', 'marque-points.html'), 'utf8');
+  const single = await bundle();
   assert.equal(policyOf(served), contentPolicy(served), 'index.html carries the policy of its scripts — run `npm run bundle`');
   assert.equal(policyOf(single), contentPolicy(single, { self: false }));
   assert.match(policyOf(served), /script-src 'self' 'sha256-[^']+' 'sha256-[^']+' 'sha256-[^']+'; object-src 'none'; base-uri 'none'/,
@@ -57,23 +39,10 @@ test('each page lets its own scripts run, and nothing slipped in', async () => {
   }
 });
 
-test('the page build is a whole document, the artifact build is a fragment', async () => {
-  const page = await bundle('page');
+test('the single-file build is a whole document', async () => {
+  const page = await bundle();
   assert.match(page, /^<!DOCTYPE html>/, 'the standalone file carries its own skeleton');
   assert.match(page, /<body>/);
-
-  const artifact = await bundle('artifact');
-  assert.equal(/<!DOCTYPE|<html|<head>|<body>/i.test(artifact), false, 'the host supplies those');
-  assert.match(artifact, /^<title>[^<]+<\/title>/, 'the title still comes first');
-  assert.match(artifact, /class="app-bar"/, 'the page content is there');
-});
-
-test('the artifact build exports by copy, since a sandbox ignores a download', async () => {
-  const artifact = await bundle('artifact');
-  assert.match(artifact, /window\.MARQUE_POINTS_EXPORT_MODE = 'copy';/);
-
-  const page = await bundle('page');
-  assert.equal(page.includes("MARQUE_POINTS_EXPORT_MODE = 'copy';"), false, 'a real file downloads');
 });
 
 test('bundling refuses to silently produce a broken page', async () => {
@@ -99,24 +68,22 @@ test('the app never reaches for a browser modal', async () => {
   }
 });
 
-for (const [target, name] of BUILDS) {
-  test(`the ${target} build parses as a plain script`, async () => {
-    // A module statement surviving into the bundle makes the browser refuse
-    // the whole file — a blank page, and one line in a console nobody reads.
-    const output = await bundle(target);
-    const script = output.slice(output.indexOf('<script>'), output.lastIndexOf('</script>'));
-    assert.equal(/^\s*import\s/m.test(script), false, 'an import survived');
-    assert.equal(/^\s*export\s/m.test(script), false, 'an export survived');
+test('the single-file build parses as a plain script', async () => {
+  // A module statement surviving into the bundle makes the browser refuse
+  // the whole file — a blank page, and one line in a console nobody reads.
+  const output = await bundle();
+  const script = output.slice(output.indexOf('<script>'), output.lastIndexOf('</script>'));
+  assert.equal(/^\s*import\s/m.test(script), false, 'an import survived');
+  assert.equal(/^\s*export\s/m.test(script), false, 'an export survived');
 
-    // And it really is parseable, not merely free of those two words.
-    const body = script.replace(/^[\s\S]*?<script>/, '').replace(/<\/script>[\s\S]*$/, '');
-    assert.doesNotThrow(() => new Function(body), 'the bundled script does not parse');
-  });
-}
+  // And it really is parseable, not merely free of those two words.
+  const body = script.replace(/^[\s\S]*?<script>/, '').replace(/<\/script>[\s\S]*$/, '');
+  assert.doesNotThrow(() => new Function(body), 'the bundled script does not parse');
+});
 
 test('an import spread over several lines is stripped like any other', async () => {
   const { bundle } = await import('../tools/bundle.js');
-  const page = await bundle('page');
+  const page = await bundle();
   // The app's own script, not the few lines in <head> that set the look first.
   const start = page.indexOf('<script>') + 8;
   const body = page.slice(start, page.indexOf('</script>', start));
@@ -148,7 +115,7 @@ test('the build stamps itself, and the same sources give the same stamp', async 
   // Building again must not move it: the stamp is computed from the sources,
   // with the stamped lines taken out, or every build would differ from the last.
   const { bundle } = await import('../tools/bundle.js');
-  await bundle('page');
+  await bundle();
   assert.deepEqual(await stampOf(), before, 'the same sources stamp the same');
 });
 

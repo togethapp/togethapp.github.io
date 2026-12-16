@@ -28,7 +28,7 @@ import { buildPdf } from './export-pdf.js';
 import { withMeFirst, withoutMe } from './people.js';
 import { shareLink } from './remote.js';
 import { t } from './i18n.js';
-import { makeDialog, ask, EXPORT_MODE, showCopyDialog, download } from './view-share.js';
+import { makeDialog, ask, showCopyDialog, download } from './view-share.js';
 
 /* -------------------------------------------------------- new game view --- */
 
@@ -382,12 +382,8 @@ export function gameView(game) {
         </button>
         ${status.finished ? '' : `<button type="button" class="button button--small" id="replay">${escapeHtml(t('action.replay'))}</button>`}
         <button type="button" class="button button--small" id="recap">${escapeHtml(t('action.recap'))}</button>
-        ${
-          EXPORT_MODE === 'download'
-            ? `<button type="button" class="button button--small" id="export-docx">${escapeHtml(t('action.exportDocx'))}</button>
-               <button type="button" class="button button--small" id="export-pdf">${escapeHtml(t('action.exportPdf'))}</button>`
-            : ''
-        }`, `
+        <button type="button" class="button button--small" id="export-docx">${escapeHtml(t('action.exportDocx'))}</button>
+        <button type="button" class="button button--small" id="export-pdf">${escapeHtml(t('action.exportPdf'))}</button>`, `
         <button type="button" class="button button--small button--ghost" id="rename">${escapeHtml(t('action.rename'))}</button>
         ${chainButtonsHtml(game)}
         <button type="button" class="button button--small button--ghost" id="game-archive">

@@ -1,5 +1,5 @@
 // Généré par tools/bundle.js — modifiez les sources, pas ce fichier.
-(globalThis.TOGETHER_PARTS ||= {}).games = ({ EXPORT_MODE, PRESETS, PRESET_GROUPS, actionsHtml, addRound, archiveGame, ask, attachedHtml, backButtonHtml, cardCount, chainButtonsHtml, completingScore, createGame, dealerFor, destinationForNew, download, emptyHelperEntry, escapeHtml, eventLinkHtml, flash, flashHtml, forget, formatDate, gameStatus, gameTitle, getPreset, helperTotal, inGroupHtml, isEmptyEntry, landing, makeDialog, myName, myNameIn, navigate, parseIntOrNull, parseScore, persist, presetConfig, presetLabel, recentNames, removeRound, renamePlayer, render, replaceGame, replayGame, resetGroupChoice, rosterForNew, rosterName, roundScore, setFinished, shareBarHtml, shareLink, showCopyDialog, standings, startSharing, state, t, tapCard, toggleSwitch, totals, undoCard, updateRound, validateRound, view, willBeInHtml, withMeFirst, withoutMe }) => {
+(globalThis.TOGETHER_PARTS ||= {}).games = ({ PRESETS, PRESET_GROUPS, actionsHtml, addRound, archiveGame, ask, attachedHtml, backButtonHtml, cardCount, chainButtonsHtml, completingScore, createGame, dealerFor, destinationForNew, download, emptyHelperEntry, escapeHtml, eventLinkHtml, flash, flashHtml, forget, formatDate, gameStatus, gameTitle, getPreset, helperTotal, inGroupHtml, isEmptyEntry, landing, makeDialog, myName, myNameIn, navigate, parseIntOrNull, parseScore, persist, presetConfig, presetLabel, recentNames, removeRound, renamePlayer, render, replaceGame, replayGame, resetGroupChoice, rosterForNew, rosterName, roundScore, setFinished, shareBarHtml, shareLink, showCopyDialog, standings, startSharing, state, t, tapCard, toggleSwitch, totals, undoCard, updateRound, validateRound, view, willBeInHtml, withMeFirst, withoutMe }) => {
 // ---- src/tarot.js ----------------------------------------------------
 const THRESHOLDS = { 0: 56, 1: 51, 2: 41, 3: 36 };
 const TOTAL_POINTS = 91;
@@ -646,12 +646,8 @@ status.finished && !state.editingRoundId
         </button>
         ${status.finished ? '' : `<button type="button" class="button button--small" id="replay">${escapeHtml(t('action.replay'))}</button>`}
         <button type="button" class="button button--small" id="recap">${escapeHtml(t('action.recap'))}</button>
-        ${
-EXPORT_MODE === 'download'
-? `<button type="button" class="button button--small" id="export-docx">${escapeHtml(t('action.exportDocx'))}</button>
-               <button type="button" class="button button--small" id="export-pdf">${escapeHtml(t('action.exportPdf'))}</button>`
-: ''
-}`, `
+        <button type="button" class="button button--small" id="export-docx">${escapeHtml(t('action.exportDocx'))}</button>
+        <button type="button" class="button button--small" id="export-pdf">${escapeHtml(t('action.exportPdf'))}</button>`, `
         <button type="button" class="button button--small button--ghost" id="rename">${escapeHtml(t('action.rename'))}</button>
         ${chainButtonsHtml(game)}
         <button type="button" class="button button--small button--ghost" id="game-archive">

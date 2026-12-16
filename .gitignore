@@ -1,3 +1,5 @@
 node_modules/
 .DS_Store
 *.log
+# Built by tools/bundle.js for the browser tests; the site builds its own.
+dist/marque-points.html
