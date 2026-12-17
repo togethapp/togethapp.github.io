@@ -1,0 +1,42 @@
+# Le site répond-il ? Une fois l'heure, ouvre https://togethapp.github.io/ et
+# les fichiers sans lesquels l'app ne démarre pas. Si l'un ne répond pas (trois
+# essais à une minute d'écart, pour ne pas crier au loup), la course passe au
+# rouge : l'agent du matin le lit et le signale.
+name: Site en ligne
+
+on:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Open the site and its essential files
+        run: |
+          base=https://togethapp.github.io
+          check() {
+            for try in 1 2 3; do
+              code=$(curl -sS -L -o body -w '%{http_code}' --max-time 30 "$base/$1?t=$(date +%s)" || echo 000)
+              if [ "$code" = 200 ] && [ -s body ] && { [ -z "$2" ] || grep -q "$2" body; }; then
+                echo "ok   /$1"
+                return 0
+              fi
+              echo "try $try: /$1 answered $code"
+              sleep 60
+            done
+            echo "::error::/$1 does not answer (last status $code)"
+            return 1
+          }
+          failed=0
+          check '' 'dist/app.js' || failed=1
+          check 'dist/app.js' || failed=1
+          check 'dist/lang-fr.js' || failed=1
+          check 'styles.css' || failed=1
+          check 'sw.js' || failed=1
+          exit $failed
