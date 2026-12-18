@@ -50,13 +50,10 @@ await page.click('.group-link');
 await page.waitForFunction(() => location.hash.startsWith('#/group/'));
 // The screen slides in after the address changes: wait for the group's own page.
 await page.waitForFunction(() => ![...document.querySelectorAll('#view .section h2')].some((h) => /Mes groupes/.test(h.textContent)), null, { timeout: 5000 }).catch(() => {});
-await page.waitForSelector('.section h2');
-check('la page du groupe nomme ses sections par type',
-  (await page.locator('.section h2', { hasText: 'Listes' }).count()) === 1
-  && (await page.locator('.section h2', { hasText: 'Sondages' }).count()) === 1
-  && (await page.locator('.section h2', { hasText: 'En cours' }).count()) === 0,
-  (await page.locator('.section h2').allTextContents()).join(' | '));
-await page.locator('.section', { hasText: 'Listes' }).locator('.game-card').first().click();
+await page.waitForSelector('.fil-page');
+check('la page du groupe montre ses trois chiffres',
+  (await page.locator('.fil-count').count()) === 3, await page.locator('.fil-counts').textContent());
+await page.locator(`.fil__item[data-goto="${listHash}"]`).first().click();
 await page.waitForSelector('.lines');
 check('la liste s’ouvre', (await hash()) === listHash);
 check('l’onglet Groupes reste allumé', (await lit()) === 'groups', await lit());

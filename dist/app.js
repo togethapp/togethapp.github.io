@@ -3489,6 +3489,79 @@ return descendantsOf(event, all).filter(
 );
 }
 
+// ---- src/fil.js ------------------------------------------------------
+const FIL_STAGES = ['decide', 'prepare', 'settle'];
+const FIL_PAST_DAYS = 30;
+function filStage(document_, all, today = dayNow()) {
+if (!isLive(document_) || isOver(document_, all, today)) return null;
+const kind = kindOf(document_);
+if (kind === 'poll') return !isEventDoc(document_) && !document_.closedAt ? 'decide' : null;
+if (kind === 'list') return progress(document_).left > 0 ? 'prepare' : null;
+if (kind === 'spend') return balances(document_).some((row) => row.balance !== 0) ? 'settle' : null;
+return null;
+}
+function filDaysBefore(day, days) {
+const [year, month, date] = day.split('-').map(Number);
+return dayNow(new Date(year, month - 1, date - days).getTime());
+}
+function filMine(documents, me, today) {
+const ids = new Map();
+if (!String(me || '').trim()) return ids;
+const of = (kind) => documents.filter((one) => kindOf(one) === kind);
+const file = personFile({ lists: of('list'), polls: of('poll'), spends: of('spend') }, me, today);
+for (const row of file.votes) if (!row.closed && !row.answered) ids.set(row.poll.id, 0);
+for (const row of file.lines) if (row.left > 0) ids.set(row.list.id, 0);
+for (const row of file.accounts || []) if (row.balance < 0) ids.set(row.spend.id, -row.balance);
+return ids;
+}
+function groupFil(state, groupId, { me = '', today = dayNow(), pastDays = FIL_PAST_DAYS } = {}) {
+const all = allDocuments(state);
+const ours = all.filter((one) => isLive(one) && inGroup(one, groupId));
+const mine = filMine(ours, me, today);
+const item = (document_) => ({
+document: document_,
+stage: filStage(document_, all, today),
+mine: mine.has(document_.id),
+owes: mine.get(document_.id) || 0,
+waits: waitingOn(document_, all, today),
+done: isDone(document_, today),
+});
+const rank = (one) => (one.stage ? FIL_STAGES.indexOf(one.stage) : one.done ? 4 : 3);
+const byRank = (a, b) => rank(a) - rank(b) || (b.document.updatedAt || 0) - (a.document.updatedAt || 0);
+const items = ours.filter((one) => !isEventDoc(one)).map(item);
+const counts = Object.fromEntries(FIL_STAGES.map((stage) => [stage, items.filter((one) => one.stage === stage).length]));
+const since = filDaysBefore(today, pastDays);
+const events = ours.filter((one) => isEventDoc(one) && one.date && !isActivity(one, all) && lastDay(one) >= since);
+const byId = new Map(items.map((one) => [one.document.id, one]));
+const rows = timelineRows(events, today).map((row) => {
+if (row.type !== 'event') return row;
+const below = descendantsOf(row.poll, all).filter((one) => byId.has(one.id)).map((one) => byId.get(one.id));
+return { ...row, items: below.sort(byRank), activities: programmeOf(row.poll, all).length };
+});
+const going = (one) => one.stage || kindOf(one.document) === 'board'
+|| (kindOf(one.document) === 'game' && !gameStatus(one.document).finished);
+const undated = items
+.filter((one) => !topEventOf(one.document, all)?.date && going(one))
+.sort(byRank);
+return { counts, rows, undated };
+}
+function filOnly(fil, stage) {
+if (!FIL_STAGES.includes(stage)) return fil;
+const keep = (list) => list.filter((one) => one.stage === stage);
+const rows = fil.rows
+.map((row) => (row.type === 'event' ? { ...row, items: keep(row.items) } : row))
+.filter((row) => row.type !== 'event' || row.items.length);
+const shown = rows.filter((row, index) => {
+if (row.type !== 'month' && row.type !== 'year') return true;
+for (const next of rows.slice(index + 1)) {
+if (next.type === 'year' || (row.type === 'month' && next.type === 'month')) return false;
+if (next.type === 'event' || next.type === 'today') return true;
+}
+return false;
+});
+return { ...fil, rows: shown, undated: keep(fil.undated) };
+}
+
 // ---- src/news.js -----------------------------------------------------
 const NEWS_NAMED = 3;
 function factsOf(document_, since, me = '') {
@@ -12026,6 +12099,131 @@ on('data-menu-cancel', () => {});
 dialog.showModal();
 }
 
+// ---- src/view-fil.js -------------------------------------------------
+const filShown = new Map();
+const FIL_MARK = { list: 'lists', poll: 'polls', spend: 'spends', game: 'games', board: 'ideas' };
+function filMonth(year, month) {
+try {
+return new Date(year, month - 1, 1).toLocaleDateString(getLanguage(), { month: 'long', year: 'numeric' });
+} catch {
+return `${month}/${year}`;
+}
+}
+function filMeta(item) {
+const one = item.document;
+const kind = kindOf(one);
+const parts = [t(`chain.kind.${kind || 'game'}`)];
+if (kind === 'poll') {
+parts.push(item.stage
+? t('fil.answered', { count: tally(one).answered, total: (one.people || []).length })
+: t('fil.decided'));
+} else if (kind === 'list') {
+const { done, total } = progress(one);
+parts.push(t('fil.ticked', { done, total }));
+} else if (kind === 'spend') {
+const owed = balances(one).reduce((sum, row) => sum + (row.balance > 0 ? row.balance : 0), 0);
+if (item.owes) parts.push(t('spends.iOwe', { amount: money(item.owes, one) }));
+else if (owed) parts.push(t('fil.toSettle', { amount: money(owed, one) }));
+else parts.push(t('fil.settled'));
+} else if (kind === 'board') {
+parts.push(t('fil.ideas', { count: (one.cards || []).length }));
+} else {
+parts.push(t(gameStatus(one).finished ? 'fil.gameOver' : 'fil.gameOn'));
+}
+return parts.join(' · ');
+}
+function filItemHtml(item) {
+const one = item.document;
+const pill = item.mine
+? `<span class="pill pill--mine">${escapeHtml(t('fil.mine'))}</span>`
+: item.waits.length
+? `<span class="pill pill--waits">${escapeHtml(t('fil.waits', { name: item.waits.map(chainLabel).join(', ') }))}</span>`
+: item.done && kindOf(one) !== 'poll'
+? `<span class="pill pill--done">${escapeHtml(t('relate.isDone'))}</span>`
+: '';
+const bar = kindOf(one) === 'list' && progress(one).total
+? `<span class="fil__bar" aria-hidden="true"><span style="width:${Math.round((100 * progress(one).done) / progress(one).total)}%"></span></span>`
+: '';
+return `
+    <button type="button" class="fil__item${item.done ? ' fil__item--done' : ''}" data-goto="${escapeHtml(documentHref(one))}">
+      ${kindIconHtml(FIL_MARK[kindOf(one)] || 'games')}
+      <span class="fil__text">
+        <span class="fil__name">${escapeHtml(documentTitle(one))}</span>
+        <span class="fil__meta">${escapeHtml(filMeta(item))}</span>
+        ${bar}
+      </span>
+      ${pill}
+    </button>`;
+}
+function filRowHtml(row) {
+if (row.type === 'year') return '';
+if (row.type === 'month') return `<li class="fil__month">${escapeHtml(filMonth(row.year, row.month))}</li>`;
+if (row.type === 'today') {
+return `<li class="fil__today">${escapeHtml(t('timeline.today', { day: formatDayLong(row.day) }))}</li>`;
+}
+const { poll, when, items, activities } = row;
+const meta = [whenText(poll, { long: true }), when === 'now' ? t('timeline.now') : '',
+activities ? t('count.activities', { count: activities }) : ''].filter(Boolean).join(' · ');
+return `
+    <li class="fil__event fil__event--${when}">
+      <div class="fil__card">
+        <button type="button" class="fil__head" data-goto="${escapeHtml(documentHref(poll))}">
+          <span class="fil__title">${escapeHtml(eventName(poll) || documentTitle(poll))}</span>
+          <span class="fil__when">${escapeHtml(meta)}</span>
+        </button>
+        ${items.map((item) => filItemHtml(item)).join('')}
+      </div>
+    </li>`;
+}
+function filHtml(group) {
+const me = myNameIn(group.id) || '';
+const whole = groupFil(state, group.id, { me, today: dayNow() });
+const stage = FIL_STAGES.includes(filShown.get(group.id)) ? filShown.get(group.id) : '';
+const fil = filOnly(whole, stage);
+const anything = whole.rows.some((row) => row.type === 'event') || whole.undated.length;
+const counts = FIL_STAGES.map((one) => `
+    <button type="button" class="fil-count fil-count--${one}" data-fil-stage="${one}"
+            aria-pressed="${stage === one}">
+      <span class="fil-count__n">${whole.counts[one]}</span>
+      <span class="fil-count__label">${escapeHtml(t(`fil.stage.${one}`, { count: whole.counts[one] }))}</span>
+    </button>`).join('');
+const rows = fil.rows.map((row) => filRowHtml(row)).join('');
+const undated = fil.undated.length
+? `<div class="fil__card fil__card--undated">
+         <h3 class="fil__title">${escapeHtml(t('fil.undated'))}</h3>
+         ${fil.undated.map((item) => filItemHtml(item)).join('')}
+       </div>`
+: '';
+const empty = stage && !fil.rows.some((row) => row.type === 'event') && !fil.undated.length
+? `<p class="muted small">${escapeHtml(t('fil.noneAt'))}</p>`
+: '';
+const tabs = [['#/agenda', 'tab.agenda'], ['#/lists', 'tab.lists'], ['#/polls', 'tab.polls'],
+['#/spends', 'tab.spends'], ['#/games', 'tab.games'], ['#/ideas', 'tab.ideas']]
+.map(([goto, label]) => `<button type="button" class="chip" data-group-tile="${escapeHtml(group.id)}" data-tile-goto="${goto}">${escapeHtml(t(label))}</button>`)
+.join('');
+return `
+    <section class="section fil-page" aria-label="${escapeHtml(t('fil.title'))}">
+      ${anything ? `<div class="fil-counts" role="group" aria-label="${escapeHtml(t('fil.filter'))}">${counts}</div>` : ''}
+      ${rows ? `<ol class="fil">${rows}</ol>` : ''}
+      ${undated}
+      ${empty}
+      ${anything ? '' : `<p class="muted small">${escapeHtml(t('group.nothing'))}</p>`}
+      <div class="fil-tabs">
+        <span class="muted small">${escapeHtml(t('group.seeAll'))}</span>
+        ${tabs}
+      </div>
+    </section>`;
+}
+function bindFil(group) {
+view.querySelectorAll('[data-fil-stage]').forEach((button) => {
+button.addEventListener('click', () => {
+const next = button.dataset.filStage;
+filShown.set(group.id, filShown.get(group.id) === next ? '' : next);
+render();
+});
+});
+}
+
 // ---- src/view-news.js ------------------------------------------------
 const NEWS_SHOWN = 5;
 let newsVisit = null;
@@ -13331,6 +13529,7 @@ dialog.showModal();
 }
 const rosterAskedAt = new Map();
 function bindGroup(group) {
+bindFil(group);
 view.querySelectorAll('[data-roster-me]').forEach((chip) => {
 chip.addEventListener('click', () => {
 setMyNameIn(group.id, chip.dataset.rosterMe);
@@ -13359,45 +13558,7 @@ if (rosterOf(group.id).join('\n') !== before && !isBusy() && here.name === 'grou
 }
 }
 function groupView(group) {
-const ours = (documents) => documents.filter((document_) => isLive(document_) && inGroup(document_, group.id));
-const today = dayNow();
-const byDay = (a, b) => a.date.localeCompare(b.date) || String(a.at || '').localeCompare(String(b.at || ''));
-const recent = (a, b) => b.updatedAt - a.updatedAt;
-const activities = ours(state.polls).filter((poll) => isActivity(poll, state.polls));
-const events = ours(state.polls)
-.filter((poll) => poll.date && lastDay(poll) >= today && !activities.includes(poll))
-.sort(byDay);
-const polls = ours(state.polls)
-.filter((poll) => !isEvent(poll) && !poll.closedAt && !events.includes(poll) && !activities.includes(poll))
-.sort(recent);
-const lists = ours(state.lists).filter((list) => progress(list).left > 0).sort(recent);
-const games = ours(state.games).filter((game) => !gameStatus(game).finished).sort(recent);
-const spends = ours(state.spends)
-.filter((spend) => balances(spend).some((row) => row.balance !== 0))
-.sort(recent);
-const boards = ours(state.boards).sort(recent);
 const counts = groupCounts(state, group.id);
-const section = (title, documents, cardHtml, tab) =>
-documents.length
-? `<section class="section">
-           <div class="section__head">
-             <h2>${escapeHtml(title)}</h2>
-             <button type="button" class="button button--small button--ghost"
-                     data-group-tile="${escapeHtml(group.id)}" data-tile-goto="${tab}">
-               ${escapeHtml(t('group.seeAll'))}
-             </button>
-           </div>
-           <div class="game-list">${documents.map(cardHtml).join('')}</div>
-         </section>`
-: '';
-const sections = [
-section(t('events.coming'), events, eventCardHtml, '#/agenda'),
-section(t('tab.lists'), lists, listCardHtml, '#/lists'),
-section(t('tab.polls'), polls, pollCardHtml, '#/polls'),
-section(t('tab.games'), games, gameCardHtml, '#/games'),
-section(t('tab.spends'), spends, spendCardHtml, '#/spends'),
-section(t('tab.ideas'), boards, boardCardHtml, '#/ideas'),
-].join('');
 const roster = groupRosterHtml(group);
 const fixed = rosterOf(group.id);
 const rosterFirst = Boolean(roster) && (!fixed.length || !myNameIn(group.id)
@@ -13412,8 +13573,8 @@ return `
       ${escapeHtml(t('dash.peopleCount', { count: counts.people }))} · ${escapeHtml(countsText(counts))}
     </p>
     ${rosterFirst ? roster : ''}
+    ${filHtml(group)}
     ${groupNewsHtml(group)}
-    ${sections || `<p class="muted small">${escapeHtml(t('group.nothing'))}</p>`}
     ${rosterFirst ? '' : roster}
     ${groupPeopleHtml(group)}`;
 }

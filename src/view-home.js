@@ -8,16 +8,16 @@
 import { appVersion, flash, render, state, view } from './app.js';
 import { isBusy } from './watch.js';
 import {
-  countsText, flashHtml, forEventText, gameCardHtml, groupChipsHtml, kindsHtml, backButtonHtml, faceHtml, kindMarkHtml, kindIconHtml,
+  countsText, flashHtml, forEventText, groupChipsHtml, kindsHtml, backButtonHtml, faceHtml, kindMarkHtml, kindIconHtml,
 } from './view-bits.js';
 import { escapeHtml, everything, formatDate, gameTitle, whenText } from './format.js';
 import { navigate, route } from './routes.js';
-import { dayNow, groupCounts, inGroup, isActivity, isLive, isOver, peopleIn, personFile, topEventOf, upcomingEvents } from './dashboard.js';
+import { dayNow, groupCounts, inGroup, isLive, isOver, peopleIn, personFile, topEventOf, upcomingEvents } from './dashboard.js';
 import { getLanguage, t } from './i18n.js';
 import { agendaFor, eventName } from './ics.js';
 import { progress } from './lists.js';
 import { readCode, readInvite } from './lock.js';
-import { goers, isEvent, lastDay, seeksDay, tally } from './polls.js';
+import { goers, isEvent, seeksDay, tally } from './polls.js';
 import { backTokenFrom, joinLink } from './remote.js';
 import { gameStatus } from './scoring.js';
 import { balances, showAmount, spendCurrency, spendTotal } from './spends.js';
@@ -26,6 +26,7 @@ import {
   account, accountHtml, accountNeededHtml, accountOfferHtml, accountToken, leaveWithAccount, syncAccount,
 } from './view-account.js';
 import { openActivityDialog, openActivityPicker, unblockedHtml } from './view-flows.js';
+import { bindFil, filHtml } from './view-fil.js';
 import { groupNewsCount, groupNewsHtml } from './view-news.js';
 import { purchasesToWrite } from './flows.js';
 import { distinctNames } from './people.js';
@@ -39,14 +40,13 @@ import {
   catchUpWith, checkPending, forgetGate, forgetPending, gate, loadGate, pendings, refreshGroup, rememberPending,
 } from './view-knock.js';
 import { laterPart } from './later.js';
-import { boardCardHtml } from './view-ideas.js';
 import { installReminderHtml, phoneToInstall } from './view-install.js';
 import { askInvitationShape, groupNamed, showCalendar, showMyLink, showsGate } from './view-join.js';
 import { notifyHtml, notifySummary } from './view-notify.js';
-import { listCardHtml, listTitle } from './view-lists.js';
+import { listTitle } from './view-lists.js';
 import { languageHtml, languageSummary, lookHtml, lookSummary } from './view-look.js';
-import { getPoll, heldCounts, pollCardHtml, pollTitle } from './view-polls.js';
-import { eventCardHtml, money, myBalance, spendCardHtml, spendTitle } from './view-spends.js';
+import { getPoll, heldCounts, pollTitle } from './view-polls.js';
+import { eventCardHtml, money, myBalance, spendTitle } from './view-spends.js';
 
 /* --------------------------------------------------------------- overview --- */
 
@@ -770,6 +770,7 @@ function openMergeDialog(group, stray) {
 const rosterAskedAt = new Map();
 
 export function bindGroup(group) {
+  bindFil(group);
   view.querySelectorAll('[data-roster-me]').forEach((chip) => {
     chip.addEventListener('click', () => {
       setMyNameIn(group.id, chip.dataset.rosterMe);
@@ -806,52 +807,12 @@ export function bindGroup(group) {
  *
  * The tabs sort by kind — lists here, polls there — but the question people
  * come with is about a group: "what is on with the Thursday lot?". So the
- * answer is on one page: what is coming, what is left to tick, to vote, to
- * play, to pay back. Only what is in progress; "see all" opens the tab,
- * already set on this group, for the rest.
+ * answer is on one page: how much is left to decide, to prepare, to settle,
+ * and the group's thread through time (view-fil.js). The tabs, already set on
+ * this group, are a touch away at the bottom.
  */
 export function groupView(group) {
-  const ours = (documents) => documents.filter((document_) => isLive(document_) && inGroup(document_, group.id));
-  const today = dayNow();
-  const byDay = (a, b) => a.date.localeCompare(b.date) || String(a.at || '').localeCompare(String(b.at || ''));
-  const recent = (a, b) => b.updatedAt - a.updatedAt;
-  const activities = ours(state.polls).filter((poll) => isActivity(poll, state.polls));
-  const events = ours(state.polls)
-    .filter((poll) => poll.date && lastDay(poll) >= today && !activities.includes(poll))
-    .sort(byDay);
-  const polls = ours(state.polls)
-    .filter((poll) => !isEvent(poll) && !poll.closedAt && !events.includes(poll) && !activities.includes(poll))
-    .sort(recent);
-  const lists = ours(state.lists).filter((list) => progress(list).left > 0).sort(recent);
-  const games = ours(state.games).filter((game) => !gameStatus(game).finished).sort(recent);
-  const spends = ours(state.spends)
-    .filter((spend) => balances(spend).some((row) => row.balance !== 0))
-    .sort(recent);
-  const boards = ours(state.boards).sort(recent);
   const counts = groupCounts(state, group.id);
-
-  const section = (title, documents, cardHtml, tab) =>
-    documents.length
-      ? `<section class="section">
-           <div class="section__head">
-             <h2>${escapeHtml(title)}</h2>
-             <button type="button" class="button button--small button--ghost"
-                     data-group-tile="${escapeHtml(group.id)}" data-tile-goto="${tab}">
-               ${escapeHtml(t('group.seeAll'))}
-             </button>
-           </div>
-           <div class="game-list">${documents.map(cardHtml).join('')}</div>
-         </section>`
-      : '';
-
-  const sections = [
-    section(t('events.coming'), events, eventCardHtml, '#/agenda'),
-    section(t('tab.lists'), lists, listCardHtml, '#/lists'),
-    section(t('tab.polls'), polls, pollCardHtml, '#/polls'),
-    section(t('tab.games'), games, gameCardHtml, '#/games'),
-    section(t('tab.spends'), spends, spendCardHtml, '#/spends'),
-    section(t('tab.ideas'), boards, boardCardHtml, '#/ideas'),
-  ].join('');
 
   // The first names come first while there is something to do with them —
   // fix them, say which one is mine, merge a name written otherwise — and
@@ -871,8 +832,8 @@ export function groupView(group) {
       ${escapeHtml(t('dash.peopleCount', { count: counts.people }))} · ${escapeHtml(countsText(counts))}
     </p>
     ${rosterFirst ? roster : ''}
+    ${filHtml(group)}
     ${groupNewsHtml(group)}
-    ${sections || `<p class="muted small">${escapeHtml(t('group.nothing'))}</p>`}
     ${rosterFirst ? '' : roster}
     ${groupPeopleHtml(group)}`;
 }

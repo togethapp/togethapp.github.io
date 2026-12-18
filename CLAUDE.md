@@ -43,7 +43,7 @@ RPC `security definer` ; la table n'est jamais exposée.
   `app.js` depuis leurs fonctions seulement ; textes dans `src/lang-fr.js` et
   `src/lang-en.js` (ajouter les deux ; pluriel : `{count|ligne|lignes}`),
   `t()` dans `src/i18n.js` ; `src/remote.js` : appels à la base ; `polls.js`,
-  `lists.js`, `spends.js`, `ideas.js`, `search.js`, `reacts.js`, `news.js` (« Quoi de neuf »), `model.js` (parties), `arcade.js` (jeux joués dans l'app, `#/arcade/<id>`) : la logique pure, testée.
+  `lists.js`, `spends.js`, `ideas.js`, `search.js`, `reacts.js`, `news.js` (« Quoi de neuf »), `fil.js` (page d'un groupe : trois chiffres et fil, dessiné par `view-fil.js`), `model.js` (parties), `arcade.js` (jeux joués dans l'app, `#/arcade/<id>`) : la logique pure, testée.
 - `tools/bundle.js` construit `dist/marque-points.html` (fichier unique, non versionné, pour les tests navigateur), l'app en ligne
   (`dist/app.js`, une langue par fichier `dist/lang-*.js`, et `dist/holo.js`,
   `dist/arcade.js`, `dist/games.js` (feuilles de score) chargés à l'ouverture

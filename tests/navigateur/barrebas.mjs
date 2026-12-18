@@ -205,7 +205,7 @@ await page.goto(`${APP}#/group/grp_famille`);
 await page.waitForSelector('.details summary');
 
 // « Tout voir » ouvre l'onglet, réglé sur ce groupe.
-await page.locator('.section', { hasText: 'Courses Mifa' }).locator('[data-tile-goto]').click();
+await page.locator('[data-group-tile][data-tile-goto="#/lists"]').click();
 await page.waitForSelector('.segmented--kinds [data-goto="#/lists"][aria-current="true"]');
 const lists = await page.locator('#view').textContent();
 check('« Tout voir » ouvre l’onglet sur ce groupe',
