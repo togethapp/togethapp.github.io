@@ -114,10 +114,10 @@ check('l’autre se dit simplement membre',
 /* ---- 3. depuis le groupe, « Tout voir » ouvre l'onglet, déjà filtré ------ */
 
 await mifaBoard.locator('.group-link').click();
-await page.waitForSelector('.section h2');
+await page.waitForSelector('.fil-page');
 check('la page du groupe n’a plus son propre « Créer » : le « + » du bas suffit',
   (await page.locator('#view [data-create-menu]').count()) === 0);
-await page.locator('.section', { hasText: 'Listes' }).locator('[data-group-tile]').click();
+await page.locator('[data-group-tile][data-tile-goto="#/lists"]').click();
 await page.waitForSelector('.chip');
 check('on est bien dans Listes', (await page.evaluate(() => location.hash)) === '#/lists',
   await page.evaluate(() => location.hash));

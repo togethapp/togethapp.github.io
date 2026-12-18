@@ -175,8 +175,8 @@ for (const [where, hash] of [['l’agenda', '#/agenda'], ['la page du groupe', '
   await page.goto(`${B}${hash}`);
   await page.waitForSelector('#view h2');
   check(`${where} montre l’événement, pas ses activités à côté`,
-    (await page.locator(`#view [data-goto="#/poll/${annecy.id}"].game-card`).count()) === 1
-      && (await page.locator(`#view [data-goto="#/poll/${resto.id}"].game-card`).count()) === 0, await text('#view'));
+    (await page.locator(`#view [data-goto="#/poll/${annecy.id}"]:is(.game-card, .fil__head)`).count()) === 1
+      && (await page.locator(`#view [data-goto="#/poll/${resto.id}"]:is(.game-card, .fil__head, .fil__item)`).count()) === 0, await text('#view'));
 }
 
 /* --- 7. l'étiquette 🎯 : un sondage qui choisit une activité ------------- */
