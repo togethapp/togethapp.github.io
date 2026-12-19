@@ -36,7 +36,7 @@ import { bindFlows } from './view-flows.js';
 import { endNewsVisit } from './view-news.js';
 import { bindAccount, privacyView, syncAccount } from './view-account.js';
 import { bindInstall, startInstall } from './view-install.js';
-import { applyLook, bindLook, refreshSky } from './view-look.js';
+import { applyLook, applyRaclette, bindLook, refreshSky } from './view-look.js';
 import { bindPullToRefresh, commitPendingDelete, swipeable } from './swipe.js';
 import { prefillOf, withoutPrefill } from './prefill.js';
 import { bindNotify, syncPush } from './view-notify.js';
@@ -479,6 +479,8 @@ function takePrefill(current) {
 
 export function render() {
   draw();
+  // A group joined or left: raclette night comes or goes with it.
+  applyRaclette();
   namePage();
   paintProfile();
 }
