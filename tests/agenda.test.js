@@ -55,6 +55,8 @@ test('the calendar function answers a subscription with a calendar', async () =>
   const body = await response.text();
   assert.ok(body.startsWith('BEGIN:VCALENDAR\r\n'));
   assert.ok(body.includes('X-WR-CALNAME:Mifa'));
+  assert.ok(body.includes('METHOD:PUBLISH\r\nREFRESH-INTERVAL;VALUE=DURATION:PT1H\r\nX-PUBLISHED-TTL:PT1H\r\n'),
+    'and tells subscribed calendars to read it again within the hour');
   assert.ok(body.includes('SUMMARY:Raclette\r\n'), 'the settled poll, named as an event rather than asked as a question');
   assert.ok(body.includes('DTSTART:20260924T200000'));
   assert.ok(body.includes('SUMMARY:Pain'), 'and the dated line');

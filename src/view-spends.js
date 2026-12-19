@@ -45,6 +45,7 @@ import { t, getLanguage } from './i18n.js';
 import { talkSumHtml } from './view-reacts.js';
 import { timelineRows, yearBreaks } from './timeline.js';
 import { agendaMode, agendaModesHtml, bindCalendar, calendarHtml } from './view-calendar.js';
+import { subscribeFromAgenda } from './view-join.js';
 
 /* --------------------------------------------------------------- dépenses --- */
 
@@ -118,7 +119,8 @@ export function agendaView() {
       ${groupChipsHtml()}
       ${agendaModesHtml()}
       ${calendarHtml()}
-      ${decidingHtml}`;
+      ${decidingHtml}
+      ${subscribeHtml()}`;
   }
 
   return `
@@ -152,7 +154,21 @@ export function agendaView() {
         : ''
     }
 
-    ${archivedHtml(archivedEvents, swipeable(eventCardHtml, isOrganiser))}`;
+    ${archivedHtml(archivedEvents, swipeable(eventCardHtml, isOrganiser))}
+    ${subscribeHtml()}`;
+}
+
+/**
+ * The way into a phone's own calendar, which then follows the group by
+ * itself. Only for a group: the address is the group's, kept by the database.
+ */
+function subscribeHtml() {
+  if (!groups().length || !state.remote) return '';
+  return `
+    <section class="section agenda-subscribe">
+      <button type="button" class="button button--small button--ghost" id="agenda-subscribe">${escapeHtml(t('agenda.subscribe'))}</button>
+      <p class="muted small">${escapeHtml(t('agenda.subscribeHint'))}</p>
+    </section>`;
 }
 
 /**
@@ -172,6 +188,7 @@ function withYears(polls, cardHtml) {
  */
 export function bindAgenda() {
   document.getElementById('open-timeline')?.addEventListener('click', openTimeline);
+  document.getElementById('agenda-subscribe')?.addEventListener('click', (event) => subscribeFromAgenda(event.currentTarget));
   bindCalendar();
 }
 
