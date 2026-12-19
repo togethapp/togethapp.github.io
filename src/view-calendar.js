@@ -6,16 +6,17 @@
  * inside functions.
  */
 
-import { render, state, view } from './app.js';
+import { flash, render, state, view } from './app.js';
 import { escapeHtml, whenText } from './format.js';
-import { pollTitle } from './view-polls.js';
-import { shownDocs } from './view-groups.js';
+import { pollTitle, replacePoll } from './view-polls.js';
+import { shownDocs, isOrganiser } from './view-groups.js';
+import { EVENT_CATEGORIES, eventCategory, setPollDate } from './polls.js';
 import { isLive, dayNow, isActivity } from './dashboard.js';
 import { eventName } from './ics.js';
 import { savePrefs } from './storage.js';
 import { t, getLanguage } from './i18n.js';
 import {
-  CALENDAR_MODES, calPeriod, calStep, calOn, calHourOn, calHours, calMonthWeeks, calWeekStart,
+  CALENDAR_MODES, calPeriod, calStep, calOn, calHourOn, calHours, calMonthWeeks, calWeekStart, calClock, calMoved,
 } from './calendar.js';
 
 /** How the agenda is shown: one of CALENDAR_MODES, the list unless chosen. */
@@ -65,6 +66,35 @@ function calName(poll) {
   return eventName(poll) || pollTitle(poll);
 }
 
+/** ` data-cat="sport"`: what colours an event in the agenda, or nothing. */
+export function catAttr(poll) {
+  const kind = eventCategory(poll);
+  return kind ? ` data-cat="${kind}"` : '';
+}
+
+/** An event's category as a small coloured label, for its card in the list. */
+export function catTagHtml(poll) {
+  const kind = eventCategory(poll);
+  return kind ? `<span class="cat-tag" data-cat="${kind}">${escapeHtml(t(`events.cat.${kind}`))}</span>` : '';
+}
+
+/**
+ * The categories to pick from, a tap each, the one held pressed — a second
+ * tap on it takes it away. `attr` names the data attribute the screen binds.
+ */
+export function catPickHtml(current, attr) {
+  return `
+    <div class="stack stack--tight">
+      <span>${escapeHtml(t('events.category'))}</span>
+      <div class="row row--chips cat-pick" role="group" aria-label="${escapeHtml(t('events.category'))}">
+        ${EVENT_CATEGORIES.map((kind) => `
+          <button type="button" class="chip${kind === current ? ' chip--on' : ''}" ${attr}="${kind}" aria-pressed="${kind === current}">
+            <span class="cat-dot" data-cat="${kind}" aria-hidden="true"></span>${escapeHtml(t(`events.cat.${kind}`))}
+          </button>`).join('')}
+      </div>
+    </div>`;
+}
+
 /** What the period being looked at is called: « décembre 2026 », « 14 – 20 déc. ». */
 function calTitle(mode, days) {
   if (mode === 'month') {
@@ -111,7 +141,7 @@ function calMonthHtml(events, anchor) {
   const heads = weeks[0].map((cell) => `<span class="cal-month__head">${escapeHtml(calFormat(cell.day, { weekday: 'narrow' }))}</span>`).join('');
   const cells = weeks.flat().map(({ day, inMonth }) => {
     const on = calOn(main, day);
-    const chips = on.slice(0, 2).map((poll) => `<span class="cal-chip">${escapeHtml(calName(poll))}</span>`).join('');
+    const chips = on.slice(0, 2).map((poll) => `<span class="cal-chip"${catAttr(poll)}>${escapeHtml(calName(poll))}</span>`).join('');
     const more = on.length > 2 ? `<span class="cal-more">${escapeHtml(t('cal.more', { count: on.length - 2 }))}</span>` : '';
     const classes = ['cal-month__day', inMonth ? '' : 'cal-month__day--out', day === today ? 'cal-month__day--today' : '', day === chosen ? 'cal-month__day--chosen' : '']
       .filter(Boolean).join(' ');
@@ -164,24 +194,26 @@ function calHoursHtml(events, days) {
     </button>`).join('');
   const allDay = days.map((day) => {
     const on = calOn(events, day).filter((poll) => calHourOn(poll, day) === null);
-    return `<div class="cal-grid__allday">${on.map((poll) => calEventButton(poll)).join('')}</div>`;
+    return `<div class="cal-grid__allday" data-cal-allday="${day}">${on.map((poll) => calEventButton(poll, day)).join('')}</div>`;
   }).join('');
   const columns = days.map((day) => {
     const timed = calOn(events, day).filter((poll) => calHourOn(poll, day) !== null);
     const blocks = calLayout(timed.map((poll) => ({ poll, hour: calHourOn(poll, day) }))).map(({ poll, hour, column, columns }) => {
       const style = `--cal-top:${hour - first};--cal-share:${columns};--cal-index:${column}`;
-      return calEventButton(poll, 'cal-block', style, poll.at);
+      return calEventButton(poll, day, 'cal-block', style, poll.at);
     }).join('');
-    return `<div class="cal-grid__col${day === today ? ' cal-grid__col--today' : ''}">${blocks}</div>`;
+    return `<div class="cal-grid__col${day === today ? ' cal-grid__col--today' : ''}" data-cal-col="${day}">${blocks}</div>`;
   }).join('');
   const marks = hours.map((hour) => `<span class="cal-grid__hour">${String(hour).padStart(2, '0')}:00</span>`).join('');
+  const movable = days.some((day) => calOn(events, day).some(isOrganiser));
   return `
-    <div class="cal-grid" style="--cal-days:${days.length};--cal-hours:${hours.length}">
+    <div class="cal-grid" style="--cal-days:${days.length};--cal-hours:${hours.length}" data-cal-first="${first}" data-cal-count="${hours.length}">
       <span></span>${heads}
       <span class="cal-grid__hour cal-grid__hour--allday">${escapeHtml(t('cal.allDay'))}</span>${allDay}
       <div class="cal-grid__hours">${marks}</div>
       <div class="cal-grid__body">${columns}</div>
     </div>
+    ${movable ? `<p class="muted small">${escapeHtml(t('cal.dragHint'))}</p>` : ''}
     ${days.length === 1 ? `<button type="button" class="button button--small" data-goto="#/agenda/new?jour=${days[0]}">${escapeHtml(t('cal.addThatDay'))}</button>` : ''}`;
 }
 
@@ -212,13 +244,161 @@ function calLayout(items) {
   return placed;
 }
 
-function calEventButton(poll, extra = 'cal-chip', style = '', hour = '') {
-  return `<button type="button" class="${extra}" data-goto="#/poll/${escapeHtml(poll.id)}"${style ? ` style="${style}"` : ''}>${hour ? `<span class="cal-block__hour">${escapeHtml(hour)}</span> ` : ''}${escapeHtml(calName(poll))}</button>`;
+/**
+ * An event in a day, three days or a week. Its organiser can pick it up and
+ * put it down elsewhere (bindCalDrag): `day` is the day it was picked up on.
+ */
+function calEventButton(poll, day, extra = 'cal-chip', style = '', hour = '') {
+  const drag = isOrganiser(poll) ? ` data-cal-drag="${escapeHtml(poll.id)}" data-cal-from="${day}"` : '';
+  return `<button type="button" class="${extra}" data-goto="#/poll/${escapeHtml(poll.id)}"${catAttr(poll)}${drag}${style ? ` style="${style}"` : ''}>${hour ? `<span class="cal-block__hour">${escapeHtml(hour)}</span> ` : ''}${escapeHtml(calName(poll))}</button>`;
+}
+
+/* ------------------------------------------------------------------ drag --- */
+
+/** How long a finger rests on an event before it lifts, in milliseconds. */
+const CAL_HOLD = 350;
+
+/**
+ * Move an event by dragging it: with a mouse, as soon as it moves; with a
+ * finger, once held still a moment — moving at once is scrolling the page.
+ * Put down in a day's column, it takes that day and the hour under it (to the
+ * quarter); in the strip at the top, that day and no hour. A tap still opens it.
+ */
+function bindCalDrag() {
+  const grid = view.querySelector('.cal-grid');
+  if (!grid) return;
+  const first = Number(grid.dataset.calFirst);
+  const count = Number(grid.dataset.calCount);
+  grid.querySelectorAll('[data-cal-drag]').forEach((node) => {
+    let start = null;
+    let timer = 0;
+    let dragging = false;
+    let swallow = false;
+    let drop = null;
+    const mark = document.createElement('div');
+    mark.className = 'cal-drop';
+
+    const target = (x, y) => {
+      const under = document.elementsFromPoint(x, y).find((element) => !node.contains(element) && element !== mark);
+      const column = under?.closest('[data-cal-col]');
+      if (column && grid.contains(column)) {
+        const box = column.getBoundingClientRect();
+        const hours = first + (y - start.grab - box.top) / (box.height / count);
+        const clock = calClock(Math.min(first + count - 0.25, Math.max(first, hours)));
+        return { day: column.dataset.calCol, at: clock, column };
+      }
+      const strip = under?.closest('[data-cal-allday]');
+      if (strip && grid.contains(strip)) return { day: strip.dataset.calAllday, at: null, strip };
+      return null;
+    };
+    const show = (spot) => {
+      grid.querySelectorAll('.cal-grid__allday--over').forEach((one) => one.classList.remove('cal-grid__allday--over'));
+      mark.remove();
+      if (!spot) return;
+      if (spot.strip) {
+        spot.strip.classList.add('cal-grid__allday--over');
+        return;
+      }
+      const [h, m] = spot.at.split(':').map(Number);
+      mark.style.setProperty('--cal-top', String(h + m / 60 - first));
+      mark.textContent = spot.at;
+      spot.column.append(mark);
+    };
+    const lift = () => {
+      dragging = true;
+      node.classList.add('cal-dragging');
+      if (start.touch) navigator.vibrate?.(10);
+    };
+    const reset = () => {
+      clearTimeout(timer);
+      start = null;
+      dragging = false;
+      drop = null;
+      node.classList.remove('cal-dragging');
+      node.style.removeProperty('transform');
+      show(null);
+    };
+
+    node.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      const box = node.getBoundingClientRect();
+      start = { x: event.clientX, y: event.clientY, id: event.pointerId, touch: event.pointerType !== 'mouse', grab: node.classList.contains('cal-block') ? event.clientY - box.top : 0 };
+      // A mouse keeps sending its moves here even once off the event; a finger
+      // only once held, so that until then the page can still scroll.
+      if (!start.touch) node.setPointerCapture?.(start.id);
+      if (start.touch) {
+        timer = setTimeout(() => {
+          if (!start) return;
+          node.setPointerCapture?.(start.id);
+          lift();
+        }, CAL_HOLD);
+      }
+    });
+    node.addEventListener('pointermove', (event) => {
+      if (!start || event.pointerId !== start.id) return;
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      if (!dragging) {
+        if (Math.hypot(dx, dy) < 6) return;
+        // A finger that moves before the hold is over is scrolling the page.
+        if (start.touch) {
+          reset();
+          return;
+        }
+        lift();
+      }
+      event.preventDefault();
+      node.style.transform = `translate(${dx}px, ${dy}px)`;
+      drop = target(event.clientX, event.clientY);
+      show(drop);
+    });
+    // Held, a finger drags the event, not the page under it.
+    node.addEventListener('touchmove', (event) => {
+      if (dragging) event.preventDefault();
+    }, { passive: false });
+    node.addEventListener('contextmenu', (event) => {
+      if (start) event.preventDefault();
+    });
+    node.addEventListener('pointerup', () => {
+      const spot = dragging ? drop : null;
+      if (dragging) swallow = true;
+      const id = node.dataset.calDrag;
+      const from = node.dataset.calFrom;
+      reset();
+      // After the click that follows, which is not a tap to open it.
+      if (spot) setTimeout(() => calPutDown(id, from, spot), 0);
+      setTimeout(() => { swallow = false; }, 0);
+    });
+    node.addEventListener('pointercancel', reset);
+    // Let go elsewhere without a pointerup here: never stay half picked up.
+    node.addEventListener('lostpointercapture', () => {
+      if (dragging) reset();
+    });
+    node.addEventListener('click', (event) => {
+      if (!swallow) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+  });
+}
+
+/** Write where an event was put down, unless it is where it already was. */
+function calPutDown(id, from, spot) {
+  const poll = state.polls.find((one) => one.id === id);
+  if (!poll || !isOrganiser(poll)) return;
+  // Into a column, the event begins there; into the top strip, the day it
+  // was picked up on lands on the day it was put down on.
+  const { date, at, until } = calMoved(poll, spot.at ? poll.date : from, spot.day, spot.at);
+  const next = setPollDate(poll, date, at, until);
+  if (next === poll) return;
+  flash(t('cal.moved', { name: calName(next), when: whenText(next, { long: true }) }));
+  replacePoll(next);
 }
 
 /* ------------------------------------------------------------------ bind --- */
 
 export function bindCalendar() {
+  bindCalDrag();
   view.querySelectorAll('[data-agenda-mode]').forEach((button) => {
     button.addEventListener('click', () => {
       state.prefs = { ...state.prefs, agendaMode: button.dataset.agendaMode };

@@ -700,7 +700,9 @@ function pressedDocument(node) {
  */
 export function bindLongPress(root) {
   root.querySelectorAll('[data-goto], [data-press]').forEach((node) => {
-    if (!pressedDocument(node) || node.dataset.pressBound) return;
+    // An event its organiser can move in the agenda: there, holding it picks
+    // it up to drag (view-calendar.js); its menu is a tap away, on its page.
+    if (!pressedDocument(node) || node.dataset.pressBound || node.dataset.calDrag) return;
     node.dataset.pressBound = '1';
     node.classList.add('pressable');
     // For a mouse: a « ⋯ » that says there is a menu, and opens it. Inside

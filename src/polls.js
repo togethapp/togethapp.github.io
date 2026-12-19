@@ -79,10 +79,29 @@ export function lastDay(poll) {
  * group's calendar, the organiser) then works for it unchanged; `fixed` is
  * only there so the screens can leave out the voting.
  */
-export function createEvent({ name = '', names = [], date = null, at = null, until = null } = {}) {
+export function createEvent({ name = '', names = [], date = null, at = null, until = null, category = null } = {}) {
   const made = createPoll({ question: name, names });
   const dated = setPollDate(made, date, at, until);
-  return { ...dated, fixed: true, title: made.question || null, closedAt: dated.createdAt };
+  const kind = eventCategory({ category });
+  return { ...dated, fixed: true, title: made.question || null, closedAt: dated.createdAt, ...(kind ? { category: kind } : {}) };
+}
+
+/**
+ * What kind of outing an event is — its colour in the agenda. A few, fixed,
+ * so that the colours mean the same for the whole group; none unless chosen.
+ */
+export const EVENT_CATEGORIES = ['sport', 'meal', 'trip', 'party', 'outing', 'school', 'health'];
+
+/** An event's category, or null when it has none (or one this app does not know). */
+export function eventCategory(poll) {
+  return EVENT_CATEGORIES.includes(poll?.category) ? poll.category : null;
+}
+
+/** Give an event a category, or take it away with null. */
+export function setEventCategory(poll, category) {
+  const kind = eventCategory({ category });
+  if (kind === eventCategory(poll)) return poll;
+  return touch(poll, { category: kind });
 }
 
 /** A poll made as an event, with no vote to hold. */

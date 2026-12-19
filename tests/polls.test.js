@@ -433,3 +433,16 @@ test('choices written before choices had days are read as their day', () => {
   assert.equal(seeksDay(addDays(createPoll({ question: 'Resto ?' }), ['2026-10-10', '2026-10-11'])), true,
     'days picked on a calendar are what a poll about days offers');
 });
+
+test('an event category: one of a few, kept, taken away, unknown ones ignored', async () => {
+  const { createEvent: make, eventCategory, setEventCategory } = await import('../src/polls.js');
+  const made = make({ name: 'Match', date: '2026-12-20', category: 'sport' });
+  assert.equal(eventCategory(made), 'sport');
+  assert.equal(eventCategory(make({ name: 'X', date: '2026-12-20', category: 'nope' })), null);
+  const meal = setEventCategory(made, 'meal');
+  assert.equal(meal.category, 'meal');
+  assert.ok(meal.updatedAt >= made.updatedAt);
+  assert.equal(setEventCategory(meal, 'meal'), meal);
+  assert.equal(eventCategory(setEventCategory(meal, null)), null);
+  assert.equal(eventCategory({ category: 'weird' }), null);
+});

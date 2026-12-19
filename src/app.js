@@ -141,6 +141,7 @@ export const state = {
   agendaPick: null,
   newEventHour: '',
   newEventUntil: '',
+  newEventCategory: null,
   newEventPeople: ['', ''],
   // The group whose whole list was ticked on the new event form (view-spends.js).
   newEventRosterFor: null,
