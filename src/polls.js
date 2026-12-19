@@ -85,6 +85,32 @@ export function createEvent({ name = '', names = [], date = null, at = null, unt
   return { ...dated, fixed: true, title: made.question || null, closedAt: dated.createdAt };
 }
 
+/** The slots written, each once, in the order of the days. */
+export function slotsToVote(slots) {
+  const seen = new Set();
+  return slots
+    .filter((slot) => /^\d{4}-\d{2}-\d{2}$/.test(slot.day || ''))
+    .map((slot) => ({ day: slot.day, at: /^\d{2}:\d{2}$/.test(slot.at || '') ? slot.at : null }))
+    .filter((slot) => {
+      const key = `${slot.day} ${slot.at || ''}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => a.day.localeCompare(b.day) || String(a.at || '').localeCompare(String(b.at || '')));
+}
+
+/**
+ * An event whose day is not known yet: a poll named after it, offering the
+ * slots to vote on — « samedi 9 janvier · 19:00 », « dimanche 10 » —, which
+ * becomes the event once its organiser keeps one.
+ */
+export function createDatePoll({ name = '', names = [], slots = [] } = {}) {
+  const made = createPoll({ question: name, names });
+  const named = { ...made, title: made.question || null };
+  return slotsToVote(slots).reduce((poll, slot) => addChoice(poll, slot), named);
+}
+
 /** A poll made as an event, with no vote to hold. */
 export function isEvent(poll) {
   return Boolean(poll?.fixed);

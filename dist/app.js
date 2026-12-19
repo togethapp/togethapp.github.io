@@ -1529,6 +1529,24 @@ const made = createPoll({ question: name, names });
 const dated = setPollDate(made, date, at, until);
 return { ...dated, fixed: true, title: made.question || null, closedAt: dated.createdAt };
 }
+function slotsToVote(slots) {
+const seen = new Set();
+return slots
+.filter((slot) => /^\d{4}-\d{2}-\d{2}$/.test(slot.day || ''))
+.map((slot) => ({ day: slot.day, at: /^\d{2}:\d{2}$/.test(slot.at || '') ? slot.at : null }))
+.filter((slot) => {
+const key = `${slot.day} ${slot.at || ''}`;
+if (seen.has(key)) return false;
+seen.add(key);
+return true;
+})
+.sort((a, b) => a.day.localeCompare(b.day) || String(a.at || '').localeCompare(String(b.at || '')));
+}
+function createDatePoll({ name = '', names = [], slots = [] } = {}) {
+const made = createPoll({ question: name, names });
+const named = { ...made, title: made.question || null };
+return slotsToVote(slots).reduce((poll, slot) => addChoice(poll, slot), named);
+}
 function isEvent(poll) {
 return Boolean(poll?.fixed);
 }
@@ -3175,6 +3193,18 @@ last = Math.max(last, Math.min(23, Math.floor(hour) + 1));
 }
 }
 return Array.from({ length: last - first + 1 }, (_, index) => first + index);
+}
+function calProposed(polls) {
+const out = [];
+for (const poll of polls) {
+for (const option of poll.options || []) {
+if (!isDayChoice(option)) continue;
+const when = choiceWhen(option);
+if (!when || !DAY_TEXT.test(when.date)) continue;
+out.push({ id: poll.id, poll, optionId: option.id, date: when.date, at: when.at || null, until: null, proposed: true });
+}
+}
+return out;
 }
 
 // ---- src/search.js ---------------------------------------------------
@@ -8251,8 +8281,16 @@ return `
 function calEvents() {
 return shownDocs(state.polls).filter((poll) => isLive(poll) && poll.date);
 }
-function calName(poll) {
-return eventName(poll) || pollTitle(poll);
+function calStillToVote() {
+return calProposed(shownDocs(state.polls).filter((poll) => isLive(poll) && !poll.date && !poll.closedAt && seeksDay(poll)));
+}
+function calName(entry) {
+const poll = entry.proposed ? entry.poll : entry;
+const name = eventName(poll) || pollTitle(poll);
+return entry.proposed ? `${name} ?` : name;
+}
+function calMaybe(entry) {
+return entry.proposed ? { extra: ' cal-maybe', label: ` aria-label="${escapeHtml(`${calName(entry)} · ${t('cal.proposed')}`)}"` } : { extra: '', label: '' };
 }
 function calTitle(mode, days) {
 if (mode === 'month') {
@@ -8270,7 +8308,8 @@ const mode = agendaMode();
 const anchor = calAnchor();
 const days = calPeriod(mode, anchor, calFirstDay());
 const events = calEvents();
-const body = mode === 'month' ? calMonthHtml(events, anchor) : calHoursHtml(events, days);
+const proposed = calStillToVote();
+const body = mode === 'month' ? calMonthHtml(events, anchor, proposed) : calHoursHtml([...events, ...proposed], days);
 const today = dayNow();
 const showsToday = mode === 'month' ? anchor.slice(0, 7) === today.slice(0, 7) : days.includes(today);
 return `
@@ -8284,16 +8323,16 @@ return `
       ${body}
     </section>`;
 }
-function calMonthHtml(events, anchor) {
+function calMonthHtml(events, anchor, proposed = []) {
 const [year, month] = anchor.split('-').map(Number);
 const weeks = calMonthWeeks(year, month, calFirstDay());
 const today = dayNow();
 const chosen = state.agendaPick && state.agendaPick.slice(0, 7) === anchor.slice(0, 7) ? state.agendaPick : null;
-const main = events.filter((poll) => !isActivity(poll, state.polls));
+const main = [...events.filter((poll) => !isActivity(poll, state.polls)), ...proposed];
 const heads = weeks[0].map((cell) => `<span class="cal-month__head">${escapeHtml(calFormat(cell.day, { weekday: 'narrow' }))}</span>`).join('');
 const cells = weeks.flat().map(({ day, inMonth }) => {
 const on = calOn(main, day);
-const chips = on.slice(0, 2).map((poll) => `<span class="cal-chip">${escapeHtml(calName(poll))}</span>`).join('');
+const chips = on.slice(0, 2).map((poll) => `<span class="cal-chip${calMaybe(poll).extra}">${escapeHtml(calName(poll))}</span>`).join('');
 const more = on.length > 2 ? `<span class="cal-more">${escapeHtml(t('cal.more', { count: on.length - 2 }))}</span>` : '';
 const classes = ['cal-month__day', inMonth ? '' : 'cal-month__day--out', day === today ? 'cal-month__day--today' : '', day === chosen ? 'cal-month__day--chosen' : '']
 .filter(Boolean).join(' ');
@@ -8318,10 +8357,11 @@ return `
     </div>`;
 }
 function calCardHtml(poll) {
+const when = whenText(poll, { long: true });
 return `
     <button type="button" class="game-card" data-goto="#/poll/${escapeHtml(poll.id)}">
       <span class="game-card__title">${escapeHtml(calName(poll))}
-        <span class="pill">${escapeHtml(whenText(poll, { long: true }))}</span>
+        <span class="pill">${escapeHtml(poll.proposed ? `${when} · ${t('cal.proposed')}` : when)}</span>
       </span>
     </button>`;
 }
@@ -8379,7 +8419,8 @@ close();
 return placed;
 }
 function calEventButton(poll, extra = 'cal-chip', style = '', hour = '') {
-return `<button type="button" class="${extra}" data-goto="#/poll/${escapeHtml(poll.id)}"${style ? ` style="${style}"` : ''}>${hour ? `<span class="cal-block__hour">${escapeHtml(hour)}</span> ` : ''}${escapeHtml(calName(poll))}</button>`;
+const maybe = calMaybe(poll);
+return `<button type="button" class="${extra}${maybe.extra}"${maybe.label} data-goto="#/poll/${escapeHtml(poll.id)}"${style ? ` style="${style}"` : ''}>${hour ? `<span class="cal-block__hour">${escapeHtml(hour)}</span> ` : ''}${escapeHtml(calName(poll))}</button>`;
 }
 function bindCalendar() {
 view.querySelectorAll('[data-agenda-mode]').forEach((button) => {
@@ -8657,6 +8698,12 @@ return `
 
       ${willBeInHtml({ events: false })}
 
+      <div class="segmented event-when" role="group" aria-label="${escapeHtml(t('events.whenKnown'))}">
+        <button type="button" class="segmented__option" data-event-vote="0" aria-pressed="${!state.newEventVote}">${escapeHtml(t('events.dayKnown'))}</button>
+        <button type="button" class="segmented__option" data-event-vote="1" aria-pressed="${state.newEventVote}">${escapeHtml(t('events.dayToVote'))}</button>
+      </div>
+
+      ${state.newEventVote ? eventSlotsHtml() : `
       <div class="row">
         <label>
           ${escapeHtml(t('events.day'))}
@@ -8671,25 +8718,86 @@ return `
         ${escapeHtml(t('events.until'))}
         <input type="date" id="event-until" value="${escapeHtml(state.newEventUntil)}" />
       </label>
+      `}
 
       ${peopleFieldsHtml(state.newEventPeople, t('events.peopleHint'), suggestions)}
 
-      <button type="submit" class="button button--primary button--block">${escapeHtml(t('events.create'))}</button>
+      <button type="submit" class="button button--primary button--block">${escapeHtml(t(state.newEventVote ? 'events.createVote' : 'events.create'))}</button>
     </form>`;
+}
+function eventSlotsHtml() {
+const slots = state.newEventSlots;
+return `
+      <div class="stack event-slots">
+        <p class="muted small">${escapeHtml(t('events.slotsHint'))}</p>
+        ${slots.map((slot, index) => `
+          <div class="row row--tight event-slot">
+            <label>
+              ${escapeHtml(t('events.slot', { n: index + 1 }))}
+              <input type="date" data-slot-day="${index}" value="${escapeHtml(slot.day)}" ${index < 2 ? 'required' : ''} />
+            </label>
+            <label>
+              ${escapeHtml(t('polls.hour'))}
+              <input type="time" data-slot-at="${index}" value="${escapeHtml(slot.at)}" />
+            </label>
+            ${slots.length > 2 ? `<button type="button" class="button button--small button--ghost" data-drop-slot="${index}"
+                aria-label="${escapeHtml(t('events.dropSlot', { n: index + 1 }))}">×</button>` : ''}
+          </div>`).join('')}
+        <button type="button" class="button button--small" id="add-slot">${escapeHtml(t('events.addSlot'))}</button>
+      </div>`;
 }
 function bindNewEvent() {
 const form = view.querySelector('#new-event');
 if (!form) return;
-keepUntilAfter(view.querySelector('#event-day'), view.querySelector('#event-until'));
+const dayField = view.querySelector('#event-day');
+if (dayField) keepUntilAfter(dayField, view.querySelector('#event-until'));
 const snapshot = () => {
 state.newEventName = view.querySelector('#event-name').value;
-state.newEventDay = view.querySelector('#event-day').value;
-state.newEventHour = view.querySelector('#event-hour').value;
-state.newEventUntil = view.querySelector('#event-until').value;
+const field = (selector, kept) => view.querySelector(selector)?.value ?? kept;
+state.newEventDay = field('#event-day', state.newEventDay);
+state.newEventHour = field('#event-hour', state.newEventHour);
+state.newEventUntil = field('#event-until', state.newEventUntil);
+view.querySelectorAll('[data-slot-day]').forEach((input) => {
+state.newEventSlots[Number(input.dataset.slotDay)].day = input.value;
+});
+view.querySelectorAll('[data-slot-at]').forEach((input) => {
+state.newEventSlots[Number(input.dataset.slotAt)].at = input.value;
+});
 view.querySelectorAll('[data-person-index]').forEach((input) => {
 state.newEventPeople[Number(input.dataset.personIndex)] = input.value;
 });
 };
+view.querySelectorAll('[data-event-vote]').forEach((button) => {
+button.addEventListener('click', () => {
+snapshot();
+const vote = button.dataset.eventVote === '1';
+if (vote === state.newEventVote) return;
+const [first] = state.newEventSlots;
+if (vote && !first.day && state.newEventDay) {
+state.newEventSlots[0] = { day: state.newEventDay, at: state.newEventHour };
+} else if (!vote && !state.newEventDay && first.day) {
+state.newEventDay = first.day;
+state.newEventHour = first.at;
+}
+state.newEventVote = vote;
+render();
+});
+});
+view.querySelector('#add-slot')?.addEventListener('click', () => {
+snapshot();
+const last = state.newEventSlots[state.newEventSlots.length - 1];
+state.newEventSlots = [...state.newEventSlots, { day: '', at: last?.at || '' }];
+render();
+view.querySelector(`[data-slot-day="${state.newEventSlots.length - 1}"]`)?.focus();
+});
+view.querySelectorAll('[data-drop-slot]').forEach((button) => {
+button.addEventListener('click', () => {
+snapshot();
+const index = Number(button.dataset.dropSlot);
+state.newEventSlots = state.newEventSlots.filter((_, at) => at !== index);
+render();
+});
+});
 view.querySelector('#add-person')?.addEventListener('click', () => {
 snapshot();
 state.newEventPeople = [...state.newEventPeople, ''];
@@ -8729,6 +8837,10 @@ render();
 form.addEventListener('submit', (event) => {
 event.preventDefault();
 snapshot();
+if (state.newEventVote) {
+submitDatePoll();
+return;
+}
 const poll = signedEvent(organise(landing(createEvent({
 name: state.newEventName,
 names: peopleForNew(state.newEventPeople),
@@ -8747,6 +8859,27 @@ state.newEventPeople = withMeFirst(['', ''], myName());
 state.newEventRosterFor = null;
 navigate(`#/poll/${poll.id}`);
 });
+}
+function submitDatePoll() {
+const slots = slotsToVote(state.newEventSlots);
+if (slots.length < 2) {
+flash(t('events.twoSlots'), 'error');
+return;
+}
+const poll = signed(organise(landing(createDatePoll({
+name: state.newEventName,
+names: peopleForNew(state.newEventPeople),
+slots,
+}))));
+state.polls = [...state.polls, poll];
+persistPoll(poll);
+resetGroupChoice();
+state.newEventName = '';
+state.newEventVote = false;
+state.newEventSlots = [{ day: '', at: '' }, { day: '', at: '' }];
+state.newEventPeople = withMeFirst(['', ''], myName());
+state.newEventRosterFor = null;
+navigate(`#/poll/${poll.id}`);
 }
 function newSpendView() {
 const suggestions = [...new Set([
@@ -16223,6 +16356,8 @@ agendaPick: null,
 newEventHour: '',
 newEventUntil: '',
 newEventPeople: ['', ''],
+newEventVote: false,
+newEventSlots: [{ day: '', at: '' }, { day: '', at: '' }],
 newEventRosterFor: null,
 newPollQuestion: '',
 newPollChoices: '',
@@ -16464,7 +16599,10 @@ if (CURRENCIES.includes(fill.currency)) state.newSpendCurrency = fill.currency;
 if (people) state.newSpendPeople = people;
 } else if (current.name === 'new-event') {
 if (fill.title) state.newEventName = fill.title;
-if (fill.day) state.newEventDay = fill.day;
+if (fill.day) {
+state.newEventDay = fill.day;
+state.newEventVote = false;
+}
 if (fill.hour) state.newEventHour = fill.hour;
 if (fill.until) state.newEventUntil = fill.until;
 if (people) state.newEventPeople = people;

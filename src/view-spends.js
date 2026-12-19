@@ -27,7 +27,7 @@ import { recentNames } from './model.js';
 import { sameName } from './stats.js';
 import { eventName } from './ics.js';
 import { progress } from './lists.js';
-import { createEvent, isEvent, seeksDay, lastDay } from './polls.js';
+import { createEvent, createDatePoll, slotsToVote, isEvent, seeksDay, lastDay } from './polls.js';
 import {
   createSpend, readAmount, showAmount, spendCurrency, CURRENCIES, addSpend, editSpend, removeSpend,
   archiveSpend, addSpendPerson, renameSpendPerson, removeSpendPerson, canRemovePerson, balances,
@@ -341,6 +341,12 @@ export function newEventView() {
 
       ${willBeInHtml({ events: false })}
 
+      <div class="segmented event-when" role="group" aria-label="${escapeHtml(t('events.whenKnown'))}">
+        <button type="button" class="segmented__option" data-event-vote="0" aria-pressed="${!state.newEventVote}">${escapeHtml(t('events.dayKnown'))}</button>
+        <button type="button" class="segmented__option" data-event-vote="1" aria-pressed="${state.newEventVote}">${escapeHtml(t('events.dayToVote'))}</button>
+      </div>
+
+      ${state.newEventVote ? eventSlotsHtml() : `
       <div class="row">
         <label>
           ${escapeHtml(t('events.day'))}
@@ -355,27 +361,98 @@ export function newEventView() {
         ${escapeHtml(t('events.until'))}
         <input type="date" id="event-until" value="${escapeHtml(state.newEventUntil)}" />
       </label>
+      `}
 
       ${peopleFieldsHtml(state.newEventPeople, t('events.peopleHint'), suggestions)}
 
-      <button type="submit" class="button button--primary button--block">${escapeHtml(t('events.create'))}</button>
+      <button type="submit" class="button button--primary button--block">${escapeHtml(t(state.newEventVote ? 'events.createVote' : 'events.create'))}</button>
     </form>`;
+}
+
+/**
+ * The slots offered when the day is not known yet: a day each, an hour when
+ * it matters. Two to begin with — a vote needs a choice —, more on demand.
+ */
+function eventSlotsHtml() {
+  const slots = state.newEventSlots;
+  return `
+      <div class="stack event-slots">
+        <p class="muted small">${escapeHtml(t('events.slotsHint'))}</p>
+        ${slots.map((slot, index) => `
+          <div class="row row--tight event-slot">
+            <label>
+              ${escapeHtml(t('events.slot', { n: index + 1 }))}
+              <input type="date" data-slot-day="${index}" value="${escapeHtml(slot.day)}" ${index < 2 ? 'required' : ''} />
+            </label>
+            <label>
+              ${escapeHtml(t('polls.hour'))}
+              <input type="time" data-slot-at="${index}" value="${escapeHtml(slot.at)}" />
+            </label>
+            ${slots.length > 2 ? `<button type="button" class="button button--small button--ghost" data-drop-slot="${index}"
+                aria-label="${escapeHtml(t('events.dropSlot', { n: index + 1 }))}">×</button>` : ''}
+          </div>`).join('')}
+        <button type="button" class="button button--small" id="add-slot">${escapeHtml(t('events.addSlot'))}</button>
+      </div>`;
 }
 
 export function bindNewEvent() {
   const form = view.querySelector('#new-event');
   if (!form) return;
-  keepUntilAfter(view.querySelector('#event-day'), view.querySelector('#event-until'));
+  const dayField = view.querySelector('#event-day');
+  if (dayField) keepUntilAfter(dayField, view.querySelector('#event-until'));
 
   const snapshot = () => {
     state.newEventName = view.querySelector('#event-name').value;
-    state.newEventDay = view.querySelector('#event-day').value;
-    state.newEventHour = view.querySelector('#event-hour').value;
-    state.newEventUntil = view.querySelector('#event-until').value;
+    const field = (selector, kept) => view.querySelector(selector)?.value ?? kept;
+    state.newEventDay = field('#event-day', state.newEventDay);
+    state.newEventHour = field('#event-hour', state.newEventHour);
+    state.newEventUntil = field('#event-until', state.newEventUntil);
+    view.querySelectorAll('[data-slot-day]').forEach((input) => {
+      state.newEventSlots[Number(input.dataset.slotDay)].day = input.value;
+    });
+    view.querySelectorAll('[data-slot-at]').forEach((input) => {
+      state.newEventSlots[Number(input.dataset.slotAt)].at = input.value;
+    });
     view.querySelectorAll('[data-person-index]').forEach((input) => {
       state.newEventPeople[Number(input.dataset.personIndex)] = input.value;
     });
   };
+
+  // The day known, or a few slots for the group to vote on. The day already
+  // written becomes the first slot, and the first slot the day, back again.
+  view.querySelectorAll('[data-event-vote]').forEach((button) => {
+    button.addEventListener('click', () => {
+      snapshot();
+      const vote = button.dataset.eventVote === '1';
+      if (vote === state.newEventVote) return;
+      const [first] = state.newEventSlots;
+      if (vote && !first.day && state.newEventDay) {
+        state.newEventSlots[0] = { day: state.newEventDay, at: state.newEventHour };
+      } else if (!vote && !state.newEventDay && first.day) {
+        state.newEventDay = first.day;
+        state.newEventHour = first.at;
+      }
+      state.newEventVote = vote;
+      render();
+    });
+  });
+
+  view.querySelector('#add-slot')?.addEventListener('click', () => {
+    snapshot();
+    const last = state.newEventSlots[state.newEventSlots.length - 1];
+    state.newEventSlots = [...state.newEventSlots, { day: '', at: last?.at || '' }];
+    render();
+    view.querySelector(`[data-slot-day="${state.newEventSlots.length - 1}"]`)?.focus();
+  });
+
+  view.querySelectorAll('[data-drop-slot]').forEach((button) => {
+    button.addEventListener('click', () => {
+      snapshot();
+      const index = Number(button.dataset.dropSlot);
+      state.newEventSlots = state.newEventSlots.filter((_, at) => at !== index);
+      render();
+    });
+  });
 
   view.querySelector('#add-person')?.addEventListener('click', () => {
     snapshot();
@@ -422,6 +499,10 @@ export function bindNewEvent() {
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     snapshot();
+    if (state.newEventVote) {
+      submitDatePoll();
+      return;
+    }
     const poll = signedEvent(organise(landing(createEvent({
       name: state.newEventName,
       names: peopleForNew(state.newEventPeople),
@@ -440,6 +521,29 @@ export function bindNewEvent() {
     state.newEventRosterFor = null;
     navigate(`#/poll/${poll.id}`);
   });
+}
+
+/** The day to be voted on: a poll offering the slots, in the agenda under « À décider ». */
+function submitDatePoll() {
+  const slots = slotsToVote(state.newEventSlots);
+  if (slots.length < 2) {
+    flash(t('events.twoSlots'), 'error');
+    return;
+  }
+  const poll = signed(organise(landing(createDatePoll({
+    name: state.newEventName,
+    names: peopleForNew(state.newEventPeople),
+    slots,
+  }))));
+  state.polls = [...state.polls, poll];
+  persistPoll(poll);
+  resetGroupChoice();
+  state.newEventName = '';
+  state.newEventVote = false;
+  state.newEventSlots = [{ day: '', at: '' }, { day: '', at: '' }];
+  state.newEventPeople = withMeFirst(['', ''], myName());
+  state.newEventRosterFor = null;
+  navigate(`#/poll/${poll.id}`);
 }
 
 export function newSpendView() {
