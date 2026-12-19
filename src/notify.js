@@ -52,14 +52,22 @@ export function rememberTold(told, key, limit = 400) {
 }
 
 /**
- * Whether this device, opened of an evening, asks for the eve's reminders —
- * once an hour at most. They are asked every hour anyway, from GitHub
- * (tools/rappels.js); this is for the hours that run is late or paused. The
- * database sends each reminder once, whoever asks.
+ * Whether this device, opened, asks for the reminders due (the eve's, the
+ * hour before's) — once a quarter of an hour at most. They are asked every
+ * quarter of an hour anyway, from GitHub (tools/rappels.js); this is for when
+ * that run is late or paused. The database sends each reminder once,
+ * whoever asks.
  */
 export function mayAskReminders(lastAsked, now = new Date()) {
-  const hour = now.getHours();
-  return hour >= 18 && hour <= 22 && !(Number(lastAsked) > now.getTime() - 3600000);
+  return !(Number(lastAsked) > now.getTime() - 15 * 60000);
+}
+
+/**
+ * The reminders this device wants, as the database reads them: « eve » the
+ * evening before, « hour » the hour before; both until it says otherwise.
+ */
+export function remindWords(choice) {
+  return ['eve', 'hour'].filter((one) => choice?.[one] !== false).join(' ');
 }
 
 /** The fields the database keeps of a subscription, from its JSON form. */

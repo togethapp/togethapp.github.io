@@ -53,6 +53,8 @@
 --      groupe prennent leurs personnes dans cette liste.
 --  17. le classement des jeux de l'app, par groupe : le meilleur score de
 --      chaque prénom, par jeu et par difficulté.
+--  18. le rappel une heure avant un événement qui a une heure, et le choix,
+--      sur chaque appareil, des rappels qu'il veut (la veille, une heure avant).
 --
 -- Généré depuis docs/DEPLOIEMENT.md, étape 2 bis ; un test vérifie que les
 -- deux disent la même chose. Modifiez le guide, pas ce fichier seul.
@@ -1064,6 +1066,7 @@ create table if not exists public.marque_points_push (
   lang text not null default 'fr',
   app text not null default '',
   tz text not null default 'Europe/Paris',
+  remind text not null default 'eve hour',
   created_at timestamptz not null default now(),
   primary key (endpoint, key_id)
 );
@@ -1091,6 +1094,10 @@ alter table public.marque_points_push_vapid enable row level security;
 alter table public.marque_points_push
   add column if not exists tz text not null default 'Europe/Paris';
 drop function if exists public.marque_points_push_subscribe(text, text, text, text, text, text);
+-- 18. Les rappels que veut chaque appareil ; et l'abonnement qui le dit.
+alter table public.marque_points_push
+  add column if not exists remind text not null default 'eve hour';
+drop function if exists public.marque_points_push_subscribe(text, text, text, text, text, text, text);
 
 create or replace function public.marque_points_push_subscribe(
   p_key text,
@@ -1099,7 +1106,8 @@ create or replace function public.marque_points_push_subscribe(
   p_auth text,
   p_lang text default 'fr',
   p_app text default '',
-  p_tz text default 'Europe/Paris'
+  p_tz text default 'Europe/Paris',
+  p_remind text default null
 )
 returns jsonb
 language plpgsql
@@ -1129,7 +1137,7 @@ begin
      or coalesce(p_auth, '') !~ '^[A-Za-z0-9_-]{16,32}$' then
     raise exception 'abonnement invalide';
   end if;
-  insert into public.marque_points_push (endpoint, key_id, p256dh, auth, lang, app, tz, created_at)
+  insert into public.marque_points_push (endpoint, key_id, p256dh, auth, lang, app, tz, remind, created_at)
   values (p_endpoint, v_key.id, p_p256dh, p_auth,
           case when p_lang = 'en' then 'en' else 'fr' end,
           case when coalesce(p_app, '') ~ '^https?://\S+$' and length(p_app) <= 300 then p_app else '' end,
@@ -1138,10 +1146,16 @@ begin
           case when length(coalesce(p_tz, '')) <= 64
                     and exists (select 1 from pg_timezone_names z where z.name = p_tz)
                then p_tz else 'Europe/Paris' end,
+          -- Les mots connus, et rien d'autre ; une app d'avant n'en dit rien :
+          -- les deux, ou ce que l'appareil avait déjà choisi.
+          case when p_remind is null then 'eve hour'
+               else concat_ws(' ', case when p_remind ~ '\meve\M' then 'eve' end,
+                                   case when p_remind ~ '\mhour\M' then 'hour' end) end,
           clock_timestamp())
   on conflict (endpoint, key_id) do update
      set p256dh = excluded.p256dh, auth = excluded.auth, lang = excluded.lang, app = excluded.app,
-         tz = excluded.tz, created_at = excluded.created_at;
+         tz = excluded.tz, created_at = excluded.created_at,
+         remind = case when p_remind is null then marque_points_push.remind else excluded.remind end;
   delete from public.marque_points_push p
    where p.key_id = v_key.id
      and p.endpoint not in (select q.endpoint from public.marque_points_push q
@@ -1315,11 +1329,14 @@ declare
   v_lines integer;
   v_polls integer;
   v_targets jsonb;
+  v_today date;
+  v_start timestamptz;
 begin
   for v_zone in
     select distinct k.group_id, p.tz
       from public.marque_points_push p
       join public.marque_points_group_key k on k.id = p.key_id
+     where p.remind ~ '\meve\M'
   loop
     continue when extract(hour from now() at time zone v_zone.tz) not between 18 and 22;
     v_day := to_char((now() at time zone v_zone.tz)::date + 1, 'YYYY-MM-DD');
@@ -1395,7 +1412,7 @@ begin
         from (select distinct on (p.endpoint) p.*
                 from public.marque_points_push p
                 join public.marque_points_group_key k on k.id = p.key_id
-               where k.group_id = v_zone.group_id and p.tz = v_zone.tz
+               where k.group_id = v_zone.group_id and p.tz = v_zone.tz and p.remind ~ '\meve\M'
                  and (not v_event.accounts_required or k.user_id is not null)) t;
 
       v_out := v_out || jsonb_build_array(jsonb_build_object(
@@ -1405,6 +1422,53 @@ begin
                                   'at', v_event.data->'at'),
         'activities', v_event.activities,
         'left', jsonb_build_object('lines', v_lines, 'polls', v_polls),
+        'targets', v_targets));
+    end loop;
+  end loop;
+
+  for v_zone in
+    select distinct k.group_id, p.tz
+      from public.marque_points_push p
+      join public.marque_points_group_key k on k.id = p.key_id
+     where p.remind ~ '\mhour\M'
+  loop
+    v_today := (now() at time zone v_zone.tz)::date;
+    for v_event in
+      select d.id, d.data, grp.name as group_name, grp.accounts_required
+        from public.marque_points_games d
+        join public.marque_points_group grp on grp.id = d.group_id
+       where d.group_id = v_zone.group_id and d.listed and d.code_hash is null
+         and d.data->>'kind' = 'poll'
+         and d.data->>'date' in (to_char(v_today, 'YYYY-MM-DD'), to_char(v_today + 1, 'YYYY-MM-DD'))
+         and coalesce(d.data->>'at', '') ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+         and jsonb_typeof(d.data->'archivedAt') is distinct from 'number'
+    loop
+      v_start := ((case when v_event.data->>'date' = to_char(v_today, 'YYYY-MM-DD') then v_today else v_today + 1 end)
+                  + (v_event.data->>'at')::time) at time zone v_zone.tz;
+      continue when v_start <= now() or v_start > now() + interval '1 hour';
+      continue when exists (
+        select 1 from public.marque_points_push_sent s
+         where s.doc_id = v_event.id and s.event = 'date:' || (v_event.data->>'date')
+           and s.sent_at > now() - interval '1 hour');
+      insert into public.marque_points_push_sent (doc_id, event)
+      values (v_event.id, 'soon:' || (v_event.data->>'date') || ' ' || (v_event.data->>'at') || '@' || v_zone.tz)
+      on conflict do nothing;
+      continue when not found;
+
+      select coalesce(jsonb_agg(jsonb_build_object('endpoint', t.endpoint, 'p256dh', t.p256dh, 'auth', t.auth,
+                                                   'lang', t.lang, 'app', t.app)), '[]'::jsonb)
+        into v_targets
+        from (select distinct on (p.endpoint) p.*
+                from public.marque_points_push p
+                join public.marque_points_group_key k on k.id = p.key_id
+               where k.group_id = v_zone.group_id and p.tz = v_zone.tz and p.remind ~ '\mhour\M'
+                 and (not v_event.accounts_required or k.user_id is not null)) t;
+
+      v_out := v_out || jsonb_build_array(jsonb_build_object(
+        'event', 'soon', 'id', v_event.id, 'group', v_event.group_name, 'day', v_event.data->>'date',
+        'doc', jsonb_build_object('kind', 'poll', 'question', v_event.data->'question',
+                                  'title', v_event.data->'title', 'date', v_event.data->'date',
+                                  'at', v_event.data->'at'),
         'targets', v_targets));
     end loop;
   end loop;
@@ -1508,7 +1572,7 @@ grant execute on function public.marque_points_account_delete() to authenticated
 revoke all on function public.marque_points_account_cut_mark() from public, anon, authenticated;
 revoke all on function public.marque_points_announce(text) from public, anon, authenticated;
 revoke all on function public.marque_points_live() from public, anon, authenticated;
-grant execute on function public.marque_points_push_subscribe(text, text, text, text, text, text, text) to anon, authenticated;
+grant execute on function public.marque_points_push_subscribe(text, text, text, text, text, text, text, text) to anon, authenticated;
 grant execute on function public.marque_points_push_unsubscribe(text) to anon, authenticated;
 grant execute on function public.marque_points_open_set(text, text) to anon, authenticated;
 revoke all on function public.marque_points_push_vapid(text, jsonb) from public, anon, authenticated;

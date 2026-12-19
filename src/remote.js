@@ -485,9 +485,18 @@ export function createRemote(config, fetchImpl = globalThis.fetch) {
     /* -------------------------------------------------- notifications --- */
 
     /** Keep this browser's subscription for a group, with that group's key. */
-    async pushSubscribe(key, { endpoint, p256dh, auth }, lang = 'fr', app = '', tz = '') {
+    async pushSubscribe(key, { endpoint, p256dh, auth }, lang = 'fr', app = '', tz = '', remind = null) {
       const body = { p_key: key, p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_lang: lang, p_app: app };
       if (!tz) return call('marque_points_push_subscribe', body);
+      // The reminders this device wants (« eve hour »). A database not yet
+      // updated has never heard of them: subscribed all the same, without.
+      if (typeof remind === 'string') {
+        try {
+          return await call('marque_points_push_subscribe', { ...body, p_tz: tz, p_remind: remind });
+        } catch (error) {
+          if (!unknownParameter(error)) throw error;
+        }
+      }
       // The time zone the eve's reminder is told in. A database not yet
       // updated has never heard of it: subscribed all the same, without.
       try {

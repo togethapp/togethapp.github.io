@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  activationProblem, keyBytes, mayAskReminders, mayBeNews, problemDetail, pushSupport, rememberTold, subscriptionFields,
+  activationProblem, keyBytes, mayAskReminders, mayBeNews, problemDetail, pushSupport, rememberTold, remindWords, subscriptionFields,
   toldKey, wordsKey,
 } from '../src/notify.js';
 
@@ -36,14 +36,20 @@ test('what was told is kept newest last, within a limit', () => {
   assert.deepEqual(rememberTold(['a', 'b', 'c'], 'd', 3), ['b', 'c', 'd']);
 });
 
-test('of an evening, a device asks for the eve’s reminders, once an hour at most', () => {
+test('a device asks for the reminders due, once a quarter of an hour at most', () => {
   const at = (hour, minute = 0) => new Date(2026, 9, 21, hour, minute);
-  assert.equal(mayAskReminders(0, at(18)), true);
+  assert.equal(mayAskReminders(0, at(9)), true);
   assert.equal(mayAskReminders(0, at(22, 59)), true);
-  assert.equal(mayAskReminders(0, at(17, 59)), false, 'not before six');
-  assert.equal(mayAskReminders(0, at(23)), false, 'nor at night');
-  assert.equal(mayAskReminders(at(19).getTime(), at(19, 30)), false, 'asked half an hour ago');
-  assert.equal(mayAskReminders(at(19).getTime(), at(20, 1)), true);
+  assert.equal(mayAskReminders(at(19).getTime(), at(19, 10)), false, 'asked ten minutes ago');
+  assert.equal(mayAskReminders(at(19).getTime(), at(19, 16)), true);
+});
+
+test('the reminders a device wants: both until it says otherwise', () => {
+  assert.equal(remindWords(undefined), 'eve hour');
+  assert.equal(remindWords({ eve: true, hour: true }), 'eve hour');
+  assert.equal(remindWords({ eve: false }), 'hour');
+  assert.equal(remindWords({ hour: false }), 'eve');
+  assert.equal(remindWords({ eve: false, hour: false }), '');
 });
 
 test('a subscription’s fields, or nothing', () => {
