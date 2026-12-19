@@ -3280,6 +3280,11 @@ return skyMask(`<g fill='none' stroke='black' stroke-width='1.6'><circle cx='24'
 function skyImposedLook(date = new Date()) {
 return date >= new Date(2026, 11, 1) && date < new Date(2027, 0, 4) ? 'noel' : '';
 }
+function skyRaclette(names, date = new Date()) {
+if (date >= new Date(2026, 11, 22)) return false;
+const fold = (name) => String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+return names.some((name) => /^(les )?skitcheurs?$/.test(fold(name)));
+}
 
 // ---- src/flows.js ----------------------------------------------------
 function related(document_, all, kind) {
@@ -13125,8 +13130,12 @@ root.style.setProperty('--moon-line', skyMoonLine(phase));
 root.style.removeProperty('--moon');
 root.style.removeProperty('--moon-line');
 }
+applyRaclette();
 const ground = getComputedStyle(root).getPropertyValue('--bg').trim();
 document.querySelector('meta[name="theme-color"]')?.setAttribute('content', ground || '#050b16');
+}
+function applyRaclette() {
+document.documentElement.toggleAttribute('data-raclette', skyRaclette(groups().map((group) => group.name)));
 }
 function refreshSky() {
 const root = document.documentElement;
@@ -16463,6 +16472,7 @@ if (people) state.newEventPeople = people;
 }
 function render() {
 draw();
+applyRaclette();
 namePage();
 paintProfile();
 }

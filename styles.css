@@ -1047,27 +1047,30 @@ a { color: inherit; }
     animation: santa-back 120s linear 50s infinite backwards, santa-bob 2.6s ease-in-out infinite alternate;
   }
 
-  /* Raclette night: half-wheels of cheese drift across, turning as they go
-     and melting on the way: the wheel goes soft (squashed a little more each
-     second) while what runs off it hangs lower and lower beneath. Same
-     crossing as the Santas (santa-there, santa-back), in rounds of their own. */
-  :root[data-decor='noel'] .decor > b:is(:nth-of-type(7), :nth-of-type(8), :nth-of-type(9)) {
+  /* Raclette night, for « Les Skitcheurs » only and until 21 December 2026
+     (data-raclette, set by view-look.js from src/sky.js): half-wheels of
+     cheese drift across, turning as they go and melting on the way: the wheel
+     goes soft (squashed a little more each second) while what runs off it
+     hangs lower and lower beneath. Same crossing as the Santas (santa-there,
+     santa-back), in rounds of their own. */
+  :root:not([data-raclette]) .decor > b:nth-of-type(n+7) { display: none; }
+  :root[data-decor='noel'][data-raclette] .decor > b:is(:nth-of-type(7), :nth-of-type(8), :nth-of-type(9)) {
     width: 64px;
     height: 64px;
     background: none;
   }
-  :root[data-decor='noel'] .decor > b:is(:nth-of-type(7), :nth-of-type(8), :nth-of-type(9))::before,
-  :root[data-decor='noel'] .decor > b:is(:nth-of-type(7), :nth-of-type(8), :nth-of-type(9))::after {
+  :root[data-decor='noel'][data-raclette] .decor > b:is(:nth-of-type(7), :nth-of-type(8), :nth-of-type(9))::before,
+  :root[data-decor='noel'][data-raclette] .decor > b:is(:nth-of-type(7), :nth-of-type(8), :nth-of-type(9))::after {
     content: '';
     position: absolute;
     background: center / contain no-repeat;
   }
-  :root[data-decor='noel'] .decor > b:is(:nth-of-type(7), :nth-of-type(8), :nth-of-type(9))::before {
+  :root[data-decor='noel'][data-raclette] .decor > b:is(:nth-of-type(7), :nth-of-type(8), :nth-of-type(9))::before {
     inset: 12px 0;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='40' viewBox='0 0 64 40'%3E%3Cpath d='M2 36 A30 30 0 0 1 62 36 Z' fill='%23c46f24'/%3E%3Cpath d='M6 36 A26 26 0 0 1 58 36 Z' fill='%23f7d56a'/%3E%3Cpath d='M10 36 A22 22 0 0 1 32 14' fill='none' stroke='%23fff3b8' stroke-width='2' stroke-linecap='round' opacity='.7'/%3E%3Crect x='2' y='35' width='60' height='4' rx='2' fill='%23e3a83c'/%3E%3Cellipse cx='24' cy='27' rx='2.6' ry='2' fill='%23e2b247'/%3E%3Cellipse cx='40' cy='22' rx='2' ry='1.6' fill='%23e2b247'/%3E%3Cellipse cx='45' cy='31' rx='1.6' ry='1.3' fill='%23e2b247'/%3E%3Cellipse cx='31' cy='31' rx='1.3' ry='1' fill='%23e2b247'/%3E%3C/svg%3E");
     animation: cheese-turn 7s linear infinite, cheese-soften var(--round) linear var(--wait) infinite backwards;
   }
-  :root[data-decor='noel'] .decor > b:is(:nth-of-type(7), :nth-of-type(8), :nth-of-type(9))::after {
+  :root[data-decor='noel'][data-raclette] .decor > b:is(:nth-of-type(7), :nth-of-type(8), :nth-of-type(9))::after {
     top: 40px;
     left: 6px;
     width: 52px;
@@ -1076,20 +1079,20 @@ a { color: inherit; }
     transform-origin: 50% 0;
     animation: cheese-drip var(--round) linear var(--wait) infinite backwards;
   }
-  :root[data-decor='noel'] .decor > b:nth-of-type(7) {
+  :root[data-decor='noel'][data-raclette] .decor > b:nth-of-type(7) {
     --round: 61s;
     --wait: 7s;
     top: 12%;
     animation: santa-there var(--round) linear var(--wait) infinite backwards;
   }
-  :root[data-decor='noel'] .decor > b:nth-of-type(8) {
+  :root[data-decor='noel'][data-raclette] .decor > b:nth-of-type(8) {
     --round: 79s;
     --wait: 27s;
     top: 44%;
     scale: 0.8;
     animation: santa-back var(--round) linear var(--wait) infinite backwards;
   }
-  :root[data-decor='noel'] .decor > b:nth-of-type(9) {
+  :root[data-decor='noel'][data-raclette] .decor > b:nth-of-type(9) {
     --round: 53s;
     --wait: 46s;
     top: 72%;
@@ -1111,7 +1114,7 @@ a { color: inherit; }
   /* Wood fires pop up here and there: one springs up, crackles a few
      seconds and dies down, then pops up somewhere else later on. Each comes
      twice in its round, at two places (--x1 --y1, then --x2 --y2). */
-  :root[data-decor='noel'] .decor > b:is(:nth-of-type(10), :nth-of-type(11), :nth-of-type(12)) {
+  :root[data-decor='noel'][data-raclette] .decor > b:is(:nth-of-type(10), :nth-of-type(11), :nth-of-type(12)) {
     top: 0;
     width: 60px;
     height: 70px;
@@ -1120,7 +1123,7 @@ a { color: inherit; }
     transform-origin: 50% 90%;
     scale: 0;
   }
-  :root[data-decor='noel'] .decor > b:is(:nth-of-type(10), :nth-of-type(11), :nth-of-type(12))::before {
+  :root[data-decor='noel'][data-raclette] .decor > b:is(:nth-of-type(10), :nth-of-type(11), :nth-of-type(12))::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -1128,15 +1131,15 @@ a { color: inherit; }
     transform-origin: 50% 82%;
     animation: fire-flicker 0.32s ease-in-out infinite alternate, fire-lean 1.7s ease-in-out infinite alternate;
   }
-  :root[data-decor='noel'] .decor > b:nth-of-type(10) {
+  :root[data-decor='noel'][data-raclette] .decor > b:nth-of-type(10) {
     --x1: 8vw; --y1: 28vh; --x2: 70vw; --y2: 58vh;
     animation: fire-pop 41s ease-out 5s infinite backwards;
   }
-  :root[data-decor='noel'] .decor > b:nth-of-type(11) {
+  :root[data-decor='noel'][data-raclette] .decor > b:nth-of-type(11) {
     --x1: 74vw; --y1: 16vh; --x2: 14vw; --y2: 66vh;
     animation: fire-pop 47s ease-out 19s infinite backwards;
   }
-  :root[data-decor='noel'] .decor > b:nth-of-type(12) {
+  :root[data-decor='noel'][data-raclette] .decor > b:nth-of-type(12) {
     --x1: 42vw; --y1: 80vh; --x2: 58vw; --y2: 36vh;
     animation: fire-pop 59s ease-out 33s infinite backwards;
   }

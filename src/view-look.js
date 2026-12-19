@@ -16,7 +16,8 @@
 import { render, state, switchLanguage } from './app.js';
 import { escapeHtml } from './format.js';
 import { savePrefs } from './storage.js';
-import { skyImposedLook, skyMoonLine, skyMoonMask, skyMoonPhase, skySeason } from './sky.js';
+import { skyImposedLook, skyMoonLine, skyMoonMask, skyMoonPhase, skyRaclette, skySeason } from './sky.js';
+import { groups } from './view-groups.js';
 import { getLanguage, t } from './i18n.js';
 
 /** The styles, the app's own first: it is the one with no attribute. */
@@ -91,8 +92,14 @@ export function applyLook() {
     root.style.removeProperty('--moon');
     root.style.removeProperty('--moon-line');
   }
+  applyRaclette();
   const ground = getComputedStyle(root).getPropertyValue('--bg').trim();
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', ground || '#050b16');
+}
+
+/** Raclette night among the Christmas decorations, for the groups it is for (src/sky.js). */
+export function applyRaclette() {
+  document.documentElement.toggleAttribute('data-raclette', skyRaclette(groups().map((group) => group.name)));
 }
 
 /**
