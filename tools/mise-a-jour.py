@@ -39,6 +39,8 @@ def live_triggers():
     m = re.search(r"(drop trigger if exists marque_points_live on public\.marque_points_games;\n.*?for each row execute function public\.marque_points_live\(\);\n\ndrop trigger if exists marque_points_live on public\.marque_points_request;\n.*?for each row execute function public\.marque_points_live\(\);\n)", bis, flags=re.S); assert m; return m.group(1)
 def push_tz_column():
     m = re.search(r"(alter table public\.marque_points_push\n  add column if not exists tz[^;]*;\n)", bis); assert m; return m.group(1)
+def push_remind_column():
+    m = re.search(r"(alter table public\.marque_points_push\n  add column if not exists remind[^;]*;\n)", bis); assert m; return m.group(1)
 def arcade_index():
     m = re.search(r"(create unique index if not exists marque_points_arcade_name\n[^;]*;\n)", bis); assert m; return m.group(1)
 def alter(column):
@@ -99,6 +101,8 @@ out = "\n".join([
 --      groupe prennent leurs personnes dans cette liste.
 --  17. le classement des jeux de l'app, par groupe : le meilleur score de
 --      chaque prénom, par jeu et par difficulté.
+--  18. le rappel une heure avant un événement qui a une heure, et le choix,
+--      sur chaque appareil, des rappels qu'il veut (la veille, une heure avant).
 --
 -- Généré depuis docs/DEPLOIEMENT.md, étape 2 bis ; un test vérifie que les
 -- deux disent la même chose. Modifiez le guide, pas ce fichier seul.
@@ -152,7 +156,9 @@ live_triggers(),
 "-- 11. Les notifications.\n" + table('marque_points_push') + "create index if not exists marque_points_push_key on public.marque_points_push (key_id);\n\n"
 + table('marque_points_push_sent') + "\n" + table('marque_points_push_vapid'),
 "-- 13. Le fuseau de chaque appareil, pour le rappel de la veille ; et l'abonnement\n-- qui le dit, à la place de celui d'avant, sans fuseau.\n" + push_tz_column()
-+ "drop function if exists public.marque_points_push_subscribe(text, text, text, text, text, text);\n",
++ "drop function if exists public.marque_points_push_subscribe(text, text, text, text, text, text);\n"
++ "-- 18. Les rappels que veut chaque appareil ; et l'abonnement qui le dit.\n" + push_remind_column()
++ "drop function if exists public.marque_points_push_subscribe(text, text, text, text, text, text, text);\n",
 function('marque_points_push_subscribe'),
 function('marque_points_push_unsubscribe'),
 function('marque_points_push_vapid'),

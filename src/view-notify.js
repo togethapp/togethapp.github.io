@@ -14,7 +14,7 @@ import { flash, render, state, view } from './app.js';
 import { escapeHtml } from './format.js';
 import { getLanguage, t } from './i18n.js';
 import {
-  activationProblem, keyBytes, mayAskReminders, mayBeNews, problemDetail, pushSupport, rememberTold, subscriptionFields,
+  activationProblem, keyBytes, mayAskReminders, mayBeNews, problemDetail, pushSupport, rememberTold, remindWords, subscriptionFields,
   toldKey, wordsKey,
 } from './notify.js';
 import { savePrefs } from './storage.js';
@@ -97,7 +97,9 @@ async function register(subscription) {
   if (!fields) stopAt('subscribe', new Error('no keys in the subscription'));
   const said = [];
   for (const group of groups()) {
-    said.push(await state.remote.pushSubscribe(group.key, fields, getLanguage(), appAddress(), timeZone()).catch((error) => error));
+    said.push(await state.remote
+      .pushSubscribe(group.key, fields, getLanguage(), appAddress(), timeZone(), remindWords(state.prefs.reminders))
+      .catch((error) => error));
   }
   return said;
 }
@@ -168,6 +170,21 @@ export function notifySummary() {
   return t(isOn() ? 'settings.notifyOn' : 'settings.notifyOff');
 }
 
+/** Which reminders before an event this device wants: the eve, the hour before. */
+function remindHtml() {
+  const choice = state.prefs.reminders;
+  const box = (one) => `
+        <label class="checkbox">
+          <input type="checkbox" data-remind="${one}" ${choice?.[one] !== false ? 'checked' : ''} />
+          ${escapeHtml(t(`notify.remind.${one}`))}
+        </label>`;
+  return `
+      <fieldset class="stack notify-remind" id="notify-remind">
+        <legend class="small">${escapeHtml(t('notify.remind.title'))}</legend>
+        ${box('eve')}${box('hour')}
+      </fieldset>`;
+}
+
 /** The settings section. */
 export function notifyHtml() {
   if (!state.remote) return '';
@@ -177,6 +194,7 @@ export function notifyHtml() {
   if (on) {
     body = `
       <p class="small">${escapeHtml(t('notify.on'))}</p>
+      ${remindHtml()}
       <div class="row"><button type="button" class="button button--small button--ghost" id="notify-off">${escapeHtml(t('notify.disable'))}</button></div>`;
   } else if (can === 'ready') {
     body = groups().length
@@ -216,6 +234,22 @@ export function bindNotify() {
     flash(t('notify.enabled'));
     render();
   });
+  view.querySelectorAll('[data-remind]').forEach((box) => {
+    box.addEventListener('change', async () => {
+      const choice = { ...(state.prefs.reminders || {}), [box.dataset.remind]: box.checked };
+      state.prefs = { ...state.prefs, reminders: choice };
+      savePrefs(state.prefs);
+      // Told to the database with the subscription, for every group.
+      try {
+        const registration = await worker();
+        if (registration) await register(await subscribe(registration));
+        flash(t('notify.remind.saved'));
+      } catch {
+        flash(t('notify.remind.later'), 'error');
+      }
+      render();
+    });
+  });
   view.querySelector('#notify-off')?.addEventListener('click', async (event) => {
     event.currentTarget.disabled = true;
     try {
@@ -251,7 +285,7 @@ export async function syncPush() {
   askReminders();
 }
 
-/** Of an evening, ask for the eve's reminders, in case the hourly run is late. */
+/** Ask for the reminders due, in case the run every quarter of an hour is late. */
 function askReminders() {
   let last = 0;
   try {

@@ -89,6 +89,17 @@ test('the eve of an event says what is tomorrow, and what is still to do', () =>
     'Demain : Ciné. Reste à faire : 1 ligne à cocher.');
 });
 
+test('the hour before: the event and its time, in each one’s language', () => {
+  const soon = messageFor({ event: 'soon', id: 'v_1', group: 'Mifa', day: '2026-10-17', doc: { title: 'Raclette', at: '20:00' } },
+    { lang: 'fr', app: 'https://x.github.io/Code/' });
+  assert.equal(soon.title, 'Mifa');
+  assert.equal(soon.body, 'Dans moins d’une heure : Raclette à 20:00.');
+  assert.equal(soon.url, 'https://x.github.io/Code/#/poll/v_1');
+  assert.equal(soon.tag, 'soon-v_1-2026-10-17');
+  assert.equal(messageFor({ event: 'soon', id: 'v_1', group: 'Mifa', day: '2026-10-17', doc: { question: 'Ciné', at: '18:30' } }, { lang: 'en' }).body,
+    'Within the hour: Ciné at 18:30.');
+});
+
 test('reminders are asked of the database, and each goes to its own targets', async () => {
   const alice = await subscription('https://fcm.googleapis.com/fcm/send/alice');
   const bob = await subscription('https://web.push.apple.com/bob', 'en');

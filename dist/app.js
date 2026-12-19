@@ -4383,9 +4383,16 @@ return call('marque_points_account_delete', {}, token);
 async accountLeave(token, key) {
 return call('marque_points_account_leave', { p_key: key }, token);
 },
-async pushSubscribe(key, { endpoint, p256dh, auth }, lang = 'fr', app = '', tz = '') {
+async pushSubscribe(key, { endpoint, p256dh, auth }, lang = 'fr', app = '', tz = '', remind = null) {
 const body = { p_key: key, p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_lang: lang, p_app: app };
 if (!tz) return call('marque_points_push_subscribe', body);
+if (typeof remind === 'string') {
+try {
+return await call('marque_points_push_subscribe', { ...body, p_tz: tz, p_remind: remind });
+} catch (error) {
+if (!unknownParameter(error)) throw error;
+}
+}
 try {
 return await call('marque_points_push_subscribe', { ...body, p_tz: tz });
 } catch (error) {
@@ -4967,8 +4974,10 @@ function rememberTold(told, key, limit = 400) {
 return [...told.filter((one) => one !== key), key].slice(-limit);
 }
 function mayAskReminders(lastAsked, now = new Date()) {
-const hour = now.getHours();
-return hour >= 18 && hour <= 22 && !(Number(lastAsked) > now.getTime() - 3600000);
+return !(Number(lastAsked) > now.getTime() - 15 * 60000);
+}
+function remindWords(choice) {
+return ['eve', 'hour'].filter((one) => choice?.[one] !== false).join(' ');
 }
 function subscriptionFields(json) {
 const endpoint = typeof json?.endpoint === 'string' ? json.endpoint : '';
@@ -15744,7 +15753,9 @@ const fields = subscriptionFields(subscription.toJSON());
 if (!fields) stopAt('subscribe', new Error('no keys in the subscription'));
 const said = [];
 for (const group of groups()) {
-said.push(await state.remote.pushSubscribe(group.key, fields, getLanguage(), appAddress(), timeZone()).catch((error) => error));
+said.push(await state.remote
+.pushSubscribe(group.key, fields, getLanguage(), appAddress(), timeZone(), remindWords(state.prefs.reminders))
+.catch((error) => error));
 }
 return said;
 }
@@ -15793,6 +15804,19 @@ return `
 function notifySummary() {
 return t(isOn() ? 'settings.notifyOn' : 'settings.notifyOff');
 }
+function remindHtml() {
+const choice = state.prefs.reminders;
+const box = (one) => `
+        <label class="checkbox">
+          <input type="checkbox" data-remind="${one}" ${choice?.[one] !== false ? 'checked' : ''} />
+          ${escapeHtml(t(`notify.remind.${one}`))}
+        </label>`;
+return `
+      <fieldset class="stack notify-remind" id="notify-remind">
+        <legend class="small">${escapeHtml(t('notify.remind.title'))}</legend>
+        ${box('eve')}${box('hour')}
+      </fieldset>`;
+}
 function notifyHtml() {
 if (!state.remote) return '';
 const can = support();
@@ -15801,6 +15825,7 @@ let body = '';
 if (on) {
 body = `
       <p class="small">${escapeHtml(t('notify.on'))}</p>
+      ${remindHtml()}
       <div class="row"><button type="button" class="button button--small button--ghost" id="notify-off">${escapeHtml(t('notify.disable'))}</button></div>`;
 } else if (can === 'ready') {
 body = groups().length
@@ -15836,6 +15861,21 @@ state.prefs = { ...state.prefs, push: true };
 savePrefs(state.prefs);
 flash(t('notify.enabled'));
 render();
+});
+view.querySelectorAll('[data-remind]').forEach((box) => {
+box.addEventListener('change', async () => {
+const choice = { ...(state.prefs.reminders || {}), [box.dataset.remind]: box.checked };
+state.prefs = { ...state.prefs, reminders: choice };
+savePrefs(state.prefs);
+try {
+const registration = await worker();
+if (registration) await register(await subscribe(registration));
+flash(t('notify.remind.saved'));
+} catch {
+flash(t('notify.remind.later'), 'error');
+}
+render();
+});
 });
 view.querySelector('#notify-off')?.addEventListener('click', async (event) => {
 event.currentTarget.disabled = true;

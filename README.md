@@ -887,8 +887,13 @@ quelqu'un qui frappe. Toucher la notification ouvre la bonne page.
   commencé, ses activités du lendemain. Une fois par événement et par fuseau,
   pas pour une date annoncée il y a moins de douze heures. L'appareil donne
   son fuseau en s'abonnant ; une tâche GitHub (`.github/workflows/rappels.yml`,
-  `tools/rappels.js`) demande une fois l'heure à `notifier` ce qui est dû
-  (`marque_points_push_reminders`), et l'app ouverte le soir aussi, au cas où.
+  `tools/rappels.js`) demande tous les quarts d'heure à `notifier` ce qui est dû
+  (`marque_points_push_reminders`), et l'app à l'ouverture aussi, au cas où.
+- **Une heure avant** un événement ou une activité qui a une heure : « Dans
+  moins d'une heure : Raclette à 20:00. » Une fois par heure de début et par
+  fuseau, pas s'il a été annoncé il y a moins d'une heure. Réglages →
+  Notifications : chaque appareil coche les rappels qu'il veut (la veille, une
+  heure avant ; `prefs.reminders`, colonne `remind` de `marque_points_push`).
 - Chaque écriture faite avec une clé de groupe, et chaque frappe, préviennent
   la fonction **`notifier`** (`supabase/functions/notifier/`, construite en un
   fichier par `npm run bundle`), une fois par document et par date
