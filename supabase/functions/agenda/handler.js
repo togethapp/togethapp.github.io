@@ -23,6 +23,11 @@ function plain(message, status) {
   });
 }
 
+// How long a subscribed calendar may keep its copy: one hour. REFRESH-INTERVAL
+// is the standard (RFC 7986); X-PUBLISHED-TTL is what Apple and Outlook read.
+// Google heeds neither and refreshes at its own pace.
+const REFRESH = 'REFRESH-INTERVAL;VALUE=DURATION:PT1H\r\nX-PUBLISHED-TTL:PT1H\r\n';
+
 Deno.serve(async (request) => {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return plain('Seul GET est servi ici.', 405);
@@ -78,7 +83,7 @@ Deno.serve(async (request) => {
       polls: docs.filter((document_) => document_?.kind === 'poll'),
     }),
     { name: result.name || 'Together' },
-  );
+  ).replace('METHOD:PUBLISH\r\n', `METHOD:PUBLISH\r\n${REFRESH}`);
 
   return new Response(request.method === 'HEAD' ? null : text, {
     headers: {
