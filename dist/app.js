@@ -3942,6 +3942,19 @@ const events = [
 return events.sort((a, b) => a.day.localeCompare(b.day) || a.summary.localeCompare(b.summary));
 }
 
+// ---- src/subscribe.js ------------------------------------------------
+function subscribeLinks(feed, name = '') {
+const address = String(feed || '');
+if (!/^https?:\/\//i.test(address)) return null;
+const webcal = address.replace(/^https?:\/\//i, 'webcal://');
+return {
+feed: address,
+apple: webcal,
+google: `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`,
+outlook: `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(address)}&name=${encodeURIComponent(String(name || 'Together'))}`,
+};
+}
+
 // ---- src/storage.js --------------------------------------------------
 const GAMES_KEY = 'marque-points:games:v1';
 const LISTS_KEY = 'marque-points:lists:v1';
@@ -8653,7 +8666,8 @@ return `
       ${groupChipsHtml()}
       ${agendaModesHtml()}
       ${calendarHtml()}
-      ${decidingHtml}`;
+      ${decidingHtml}
+      ${subscribeHtml()}`;
 }
 return `
     ${flashHtml()}
@@ -8686,7 +8700,16 @@ past.length
 : ''
 }
 
-    ${archivedHtml(archivedEvents, swipeable(eventCardHtml, isOrganiser))}`;
+    ${archivedHtml(archivedEvents, swipeable(eventCardHtml, isOrganiser))}
+    ${subscribeHtml()}`;
+}
+function subscribeHtml() {
+if (!groups().length || !state.remote) return '';
+return `
+    <section class="section agenda-subscribe">
+      <button type="button" class="button button--small button--ghost" id="agenda-subscribe">${escapeHtml(t('agenda.subscribe'))}</button>
+      <p class="muted small">${escapeHtml(t('agenda.subscribeHint'))}</p>
+    </section>`;
 }
 function withYears(polls, cardHtml) {
 const breaks = yearBreaks(polls.map((poll) => poll.date), Number(dayNow().slice(0, 4)));
@@ -8694,6 +8717,7 @@ return polls.map((poll, index) => `${breaks[index] ? `<h3 class="year-mark">${es
 }
 function bindAgenda() {
 document.getElementById('open-timeline')?.addEventListener('click', openTimeline);
+document.getElementById('agenda-subscribe')?.addEventListener('click', (event) => subscribeFromAgenda(event.currentTarget));
 bindCalendar();
 }
 function openTimeline() {
@@ -15077,11 +15101,56 @@ flash(t(answer.status === 'account' ? 'agenda.needsAccount' : 'agenda.none'), 'e
 render();
 return;
 }
-showCopyDialog({
-title: t('agenda.title', { name: group.name }),
-hint: t('agenda.hint'),
-text: state.remote.calendarUrl(answer.token),
+showSubscribeDialog(group.name, state.remote.calendarUrl(answer.token));
+}
+function showSubscribeDialog(name, feed) {
+const links = subscribeLinks(feed, name);
+const dialog = makeDialog('dialog');
+const linkHtml = (id, href, label) =>
+`<a class="button button--block" id="${id}" href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>`;
+dialog.innerHTML = `
+    <div class="stack">
+      <h2>${escapeHtml(t('agenda.title', { name }))}</h2>
+      <p class="muted small" id="cal-hint">${escapeHtml(t('agenda.hint'))}</p>
+      <div class="stack stack--tight">
+        ${linkHtml('cal-apple', links.apple, t('agenda.apple'))}
+        ${linkHtml('cal-google', links.google, t('agenda.google'))}
+        ${linkHtml('cal-outlook', links.outlook, t('agenda.outlook'))}
+      </div>
+      <label class="small">
+        ${escapeHtml(t('agenda.other'))}
+        <input type="text" id="cal-url" readonly value="${escapeHtml(links.feed)}" />
+      </label>
+      <p class="muted small">${escapeHtml(t('agenda.private'))}</p>
+      <div class="row">
+        <button type="button" class="button button--primary" id="cal-copy">${escapeHtml(t('action.copy'))}</button>
+        <button type="button" class="button" id="cal-close">${escapeHtml(t('action.close'))}</button>
+      </div>
+    </div>`;
+dialog.querySelector('#cal-close').addEventListener('click', () => dialog.close());
+dialog.querySelector('#cal-copy').addEventListener('click', async (event) => {
+const button = event.currentTarget;
+const field = dialog.querySelector('#cal-url');
+field.select();
+const copied = await Promise.race([
+Promise.resolve(navigator.clipboard?.writeText(field.value)).then(() => true, () => false),
+new Promise((done) => setTimeout(() => done(false), 600)),
+]);
+button.textContent = copied ? t('export.copied') : t('export.copyByHand');
 });
+dialog.showModal();
+dialog.querySelector('#cal-close').focus();
+}
+async function subscribeFromAgenda(button) {
+const shown = groups().find((group) => group.id === groupFilter());
+const group = shown || (await askGroup({ title: t('agenda.which') }));
+if (!group) return;
+if (button) button.disabled = true;
+try {
+await showCalendar(group);
+} finally {
+if (button) button.disabled = false;
+}
 }
 function joinView(invitation) {
 const waiting = invitation.group ? pendingFor(invitation.group) : null;
