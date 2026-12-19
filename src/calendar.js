@@ -1,8 +1,8 @@
 /**
  * The agenda as a calendar: which days a view shows, and what falls on each.
  *
- * Five ways to look at the same events besides the list: a day, three days, a
- * week, a month, and a week by person (a column each). Days are 'YYYY-MM-DD'
+ * Four ways to look at the same events besides the list: a day, three days, a
+ * week and a month. Days are 'YYYY-MM-DD'
  * texts throughout, counted in UTC so a change of clocks never skips or
  * doubles one.
  *
@@ -10,7 +10,7 @@
  */
 
 /** The ways the agenda can be shown, in the order of their buttons. */
-export const CALENDAR_MODES = ['list', 'day', 'three', 'week', 'month', 'people'];
+export const CALENDAR_MODES = ['list', 'day', 'three', 'week', 'month'];
 
 const DAY_TEXT = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -65,7 +65,7 @@ export function calMonthWeeks(year, month, firstDay = 1) {
 export function calPeriod(mode, anchor, firstDay = 1) {
   if (mode === 'day') return [anchor];
   if (mode === 'three') return calDays(anchor, 3);
-  if (mode === 'week' || mode === 'people') return calDays(calWeekStart(anchor, firstDay), 7);
+  if (mode === 'week') return calDays(calWeekStart(anchor, firstDay), 7);
   if (mode === 'month') {
     const [year, month] = anchor.split('-').map(Number);
     return calMonthWeeks(year, month, firstDay).flat().map((cell) => cell.day);
@@ -129,24 +129,4 @@ export function calHours(polls, days) {
     }
   }
   return Array.from({ length: last - first + 1 }, (_, index) => first + index);
-}
-
-/**
- * Who appears in the events of a period, each once, as first written: the
- * columns of the view by person. A name written twice with other capitals is
- * one person.
- */
-export function calPeople(polls, roster = []) {
-  const seen = new Map();
-  for (const name of [...roster, ...polls.flatMap((poll) => (poll.people || []).map((person) => person.name))]) {
-    const clean = String(name || '').trim();
-    if (clean && !seen.has(clean.toLowerCase())) seen.set(clean.toLowerCase(), clean);
-  }
-  return [...seen.values()];
-}
-
-/** Whether `name` is among who comes to an event. */
-export function calComes(poll, name) {
-  const wanted = String(name || '').trim().toLowerCase();
-  return (poll.people || []).some((person) => String(person.name || '').trim().toLowerCase() === wanted);
 }

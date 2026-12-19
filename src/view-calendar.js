@@ -1,6 +1,5 @@
 /**
- * The agenda's calendar views: a day, three days, a week, a month, and a week
- * by person — beside the list it always had. Which one is shown is kept on the
+ * The agenda's calendar views: a day, three days, a week and a month — beside the list it always had. Which one is shown is kept on the
  * device (`prefs.agendaMode`); the day it looks at, only while the app is open.
  *
  * Called by the agenda (view-spends.js), and calls back into app.js only from
@@ -10,13 +9,13 @@
 import { render, state, view } from './app.js';
 import { escapeHtml, whenText } from './format.js';
 import { pollTitle } from './view-polls.js';
-import { groupFilter, OUTSIDE_GROUPS, rosterOf, shownDocs } from './view-groups.js';
+import { shownDocs } from './view-groups.js';
 import { isLive, dayNow, isActivity } from './dashboard.js';
 import { eventName } from './ics.js';
 import { savePrefs } from './storage.js';
 import { t, getLanguage } from './i18n.js';
 import {
-  CALENDAR_MODES, calPeriod, calStep, calOn, calHourOn, calHours, calMonthWeeks, calPeople, calComes, calWeekStart,
+  CALENDAR_MODES, calPeriod, calStep, calOn, calHourOn, calHours, calMonthWeeks, calWeekStart,
 } from './calendar.js';
 
 /** How the agenda is shown: one of CALENDAR_MODES, the list unless chosen. */
@@ -85,11 +84,7 @@ export function calendarHtml() {
   const anchor = calAnchor();
   const days = calPeriod(mode, anchor, calFirstDay());
   const events = calEvents();
-  const body = mode === 'month'
-    ? calMonthHtml(events, anchor)
-    : mode === 'people'
-      ? calPeopleHtml(events, days)
-      : calHoursHtml(events, days);
+  const body = mode === 'month' ? calMonthHtml(events, anchor) : calHoursHtml(events, days);
   const today = dayNow();
   const showsToday = mode === 'month' ? anchor.slice(0, 7) === today.slice(0, 7) : days.includes(today);
   return `
@@ -221,41 +216,6 @@ function calEventButton(poll, extra = 'cal-chip', style = '', hour = '') {
   return `<button type="button" class="${extra}" data-goto="#/poll/${escapeHtml(poll.id)}"${style ? ` style="${style}"` : ''}>${hour ? `<span class="cal-block__hour">${escapeHtml(hour)}</span> ` : ''}${escapeHtml(calName(poll))}</button>`;
 }
 
-/* ---------------------------------------------------------------- people --- */
-
-/**
- * A week, a row a day and a column a person: who comes to what. The group's
- * list of first names gives the columns when one group is chosen; otherwise
- * whoever appears that week. What names nobody gets a column of its own.
- */
-function calPeopleHtml(events, days) {
-  const inWeek = events.filter((poll) => days.some((day) => calOn([poll], day).length));
-  const filter = groupFilter();
-  const roster = filter && filter !== OUTSIDE_GROUPS ? rosterOf(filter) : [];
-  const people = calPeople(inWeek, roster);
-  const nobody = inWeek.some((poll) => !(poll.people || []).some((person) => String(person.name || '').trim()));
-  const columns = [...people.map((name) => ({ name, has: (poll) => calComes(poll, name) })),
-    ...(nobody ? [{ name: t('cal.nobody'), has: (poll) => !(poll.people || []).some((person) => String(person.name || '').trim()) }] : [])];
-  if (!columns.length) {
-    return `<p class="muted small">${escapeHtml(t('cal.nothingWeek'))}</p>`;
-  }
-  const today = dayNow();
-  const head = `<span></span>${columns.map((column) => `<span class="cal-people__name">${escapeHtml(column.name)}</span>`).join('')}`;
-  const rows = days.map((day) => {
-    const on = calOn(events, day);
-    return `
-      <button type="button" class="cal-people__day${day === today ? ' cal-people__day--today' : ''}" data-cal-open="${day}">
-        <span>${escapeHtml(calFormat(day, { weekday: 'short' }))}</span>
-        <span class="cal-grid__num">${Number(day.slice(8))}</span>
-      </button>
-      ${columns.map((column) => `<div class="cal-people__cell">${on.filter(column.has).map((poll) => calEventButton(poll)).join('')}</div>`).join('')}`;
-  }).join('');
-  return `
-    <div class="cal-people__scroll">
-      <div class="cal-people" style="--cal-cols:${columns.length}">${head}${rows}</div>
-    </div>`;
-}
-
 /* ------------------------------------------------------------------ bind --- */
 
 export function bindCalendar() {
@@ -269,7 +229,7 @@ export function bindCalendar() {
   view.querySelectorAll('[data-cal-step]').forEach((button) => {
     button.addEventListener('click', () => {
       const mode = agendaMode();
-      const anchor = mode === 'week' || mode === 'people' ? calWeekStart(calAnchor(), calFirstDay()) : calAnchor();
+      const anchor = mode === 'week' ? calWeekStart(calAnchor(), calFirstDay()) : calAnchor();
       state.agendaDay = calStep(mode, anchor, Number(button.dataset.calStep));
       render();
     });
@@ -288,7 +248,7 @@ export function bindCalendar() {
       view.querySelector('.cal-dayList')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
   });
-  // A day's head, in the week or by person: open that day on its own.
+  // A day's head, in three days or a week: open that day on its own.
   view.querySelectorAll('[data-cal-open]').forEach((button) => {
     button.addEventListener('click', () => {
       state.prefs = { ...state.prefs, agendaMode: 'day' };
