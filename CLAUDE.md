@@ -53,7 +53,7 @@ RPC `security definer` ; la table n'est jamais exposée.
   rebâtir pour voir un changement. Liste explicite `MODULES` : un nouveau
   module s'y ajoute (pas dans `SHELL` de `sw.js`, qui garde les fichiers de `dist/`). Pas d'import renommé (`as`), pas deux
   noms identiques au niveau supérieur de deux modules (tout finit dans une portée).
-- Rappels de la veille : `.github/workflows/rappels.yml` (toutes les heures)
+- Rappels (la veille, une heure avant) : `.github/workflows/rappels.yml` (tous les quarts d'heure)
   → `tools/rappels.js` → `notifier` → `marque_points_push_reminders`.
 - Site en ligne : `.github/workflows/site.yml` (toutes les heures) ouvre le
   site et ses fichiers essentiels, rouge s'il ne répond pas ; lu par l'agent

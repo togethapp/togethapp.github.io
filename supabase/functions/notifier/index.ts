@@ -3,7 +3,7 @@
 // Collez ce fichier dans Supabase → Edge Functions, sous le nom « notifier »,
 // avec la vérification du JWT **désactivée**. Voir docs/DEPLOIEMENT.md, étape 10.
 //
-// Le fichier fait 659 lignes. Si l'éditeur en affiche moins une fois collé,
+// Le fichier fait 671 lignes. Si l'éditeur en affiche moins une fois collé,
 // le collage est incomplet : refaites un « tout sélectionner » dans l'éditeur,
 // puis recollez. Le plus sûr est de copier depuis la version brute du fichier
 // sur GitHub (bouton « Raw »), qui est du texte et rien d'autre.
@@ -406,8 +406,9 @@ async function sendPush(subscription, message, vapid, subject, fetchImpl = fetch
  * POST { action: 'knock', ticket }        someone knocked at a group
  * POST { action: 'words', key, id }       words were left on a poll, an event
  *                                         or a board: the group hears them
- * POST { action: 'remind' }               the eve of tomorrow's events, asked
- *                                         every hour (tools/rappels.js); the
+ * POST { action: 'remind' }               the eve of tomorrow's events, and the
+ *                                         hour before a timed one, asked
+ *                                         every quarter hour (tools/rappels.js); the
  *                                         database says what is due, once
  */
 
@@ -428,7 +429,7 @@ const WORDS = {
     poll: 'Nouveau sondage', event: 'Nouvel événement', list: 'Nouvelle liste', spend: 'Nouveau compte',
     board: 'Nouveau tableau d’idées', date: 'Date retenue', knock: '{who} demande à entrer.',
     someone: 'Quelqu’un', at: 'à', locale: 'fr-FR',
-    tomorrow: 'Demain', during: 'Demain, pendant « {name} »', programme: 'Au programme', left: 'Reste à faire',
+    tomorrow: 'Demain', soon: 'Dans moins d’une heure', during: 'Demain, pendant « {name} »', programme: 'Au programme', left: 'Reste à faire',
     lines: ['{count} ligne à cocher', '{count} lignes à cocher'], polls: ['{count} sondage ouvert', '{count} sondages ouverts'],
     wordOn: '{who} sur « {name} »', wordsOn: '{count} mots sur « {name} »',
   },
@@ -436,7 +437,7 @@ const WORDS = {
     poll: 'New poll', event: 'New event', list: 'New list', spend: 'New shared expenses',
     board: 'New board of ideas', date: 'Date set', knock: '{who} is asking to join.',
     someone: 'Someone', at: 'at', locale: 'en-GB',
-    tomorrow: 'Tomorrow', during: 'Tomorrow, during « {name} »', programme: 'On the programme', left: 'Still to do',
+    tomorrow: 'Tomorrow', soon: 'Within the hour', during: 'Tomorrow, during « {name} »', programme: 'On the programme', left: 'Still to do',
     lines: ['{count} line to tick', '{count} lines to tick'], polls: ['{count} open poll', '{count} open polls'],
     wordOn: '{who} on « {name} »', wordsOn: '{count} words on « {name} »',
   },
@@ -516,6 +517,17 @@ function messageFor(news, target) {
       body: reminderBody(news, words, lang),
       url: appUrl(target?.app, `#/poll/${news.id}`),
       tag: `eve-${news.id}-${news.day}`,
+    };
+  }
+  if (news.event === 'soon') {
+    const colon = lang === 'en' ? ': ' : ' : ';
+    const doc = news.doc || {};
+    const at = /^\d{2}:\d{2}$/.test(String(doc.at || '')) ? ` ${words.at} ${doc.at}` : '';
+    return {
+      title,
+      body: `${words.soon}${colon}${eventName(doc).trim()}${at}.`,
+      url: appUrl(target?.app, `#/poll/${news.id}`),
+      tag: `soon-${news.id}-${news.day}`,
     };
   }
   if (news.event === 'words') {

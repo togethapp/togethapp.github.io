@@ -1,8 +1,9 @@
 /**
- * The eve's reminders, asked every hour by .github/workflows/rappels.yml:
+ * The reminders, asked every quarter of an hour by .github/workflows/rappels.yml:
  * this tells the notifier function to look. The database says what is due —
- * an event tomorrow, at the evening of each device's own time zone — and
- * remembers what it sent, so an hour asked twice sends nothing twice.
+ * an event tomorrow, at the evening of each device's own time zone, or a timed
+ * one within the hour — and remembers what it sent, so asking twice sends
+ * nothing twice.
  *
  *     node tools/rappels.js
  *
