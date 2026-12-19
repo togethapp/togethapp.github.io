@@ -107,20 +107,35 @@ await page.waitForSelector('#poll-ics');
 await page.click('[data-tab="groups"]');
 await page.waitForSelector('[data-calendar]');
 await page.click('[data-calendar]');
-await page.waitForSelector('dialog[open] #export-text', { timeout: 15000 });
-const url = await page.inputValue('#export-text');
+await page.waitForSelector('dialog[open] #cal-url', { timeout: 15000 });
+const url = await page.inputValue('#cal-url');
 check('l’adresse est servie par la fonction du projet',
   /^http:\/\/127\.0\.0\.1:8123\/functions\/v1\/agenda\/[0-9a-f]{32}\.ics$/.test(url), url);
 check('le dialogue dit ce que l’adresse coûte',
-  /À garder entre vous/.test(await page.locator('#export-hint').textContent()),
-  (await page.locator('#export-hint').textContent()).slice(0, 60));
-await page.click('#export-close');
+  /à garder entre vous/.test(await page.locator('dialog[open]').textContent()));
+check('un bouton Apple ouvre l’abonnement en webcal://',
+  (await page.getAttribute('#cal-apple', 'href')) === url.replace(/^http:/, 'webcal:'));
+check('un bouton Google passe l’adresse en webcal:// dans cid',
+  new URL(await page.getAttribute('#cal-google', 'href')).searchParams.get('cid') === url.replace(/^http:/, 'webcal:'));
+check('un bouton Outlook passe l’adresse telle quelle',
+  new URL(await page.getAttribute('#cal-outlook', 'href')).searchParams.get('url') === url);
+await page.click('#cal-close');
 
 // la redemander rend la même
 await page.click('[data-calendar]');
-await page.waitForSelector('dialog[open] #export-text', { timeout: 15000 });
-check('la redemander rend la même adresse', (await page.inputValue('#export-text')) === url);
-await page.click('#export-close');
+await page.waitForSelector('dialog[open] #cal-url', { timeout: 15000 });
+check('la redemander rend la même adresse', (await page.inputValue('#cal-url')) === url);
+await page.click('#cal-close');
+
+// et depuis l'onglet Agenda, sans passer par la page des groupes
+await page.click('[data-tab="agenda"]');
+await page.waitForSelector('#agenda-subscribe');
+await page.click('#agenda-subscribe');
+await page.waitForSelector('dialog[open] #cal-url', { timeout: 15000 });
+check('l’onglet Agenda mène à la même adresse', (await page.inputValue('#cal-url')) === url);
+await page.click('#cal-close');
+await page.click('[data-tab="groups"]');
+await page.waitForSelector('[data-cut-calendar]');
 
 /* ---- 5. couper l'adresse -------------------------------------------------- */
 
@@ -134,8 +149,8 @@ check('et le dit une fois fait', /coupée/.test(await page.locator('.banner').fi
   (await page.locator('.banner').first().textContent()).trim());
 
 await page.click('[data-calendar]');
-await page.waitForSelector('dialog[open] #export-text', { timeout: 15000 });
-check('la suivante n’a rien à voir avec l’ancienne', (await page.inputValue('#export-text')) !== url);
+await page.waitForSelector('dialog[open] #cal-url', { timeout: 15000 });
+check('la suivante n’a rien à voir avec l’ancienne', (await page.inputValue('#cal-url')) !== url);
 
 /* ---- fin ----------------------------------------------------------------- */
 

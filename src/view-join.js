@@ -13,10 +13,11 @@ import { navigate, route } from './routes.js';
 import { t } from './i18n.js';
 import { readCode } from './lock.js';
 import { backLink } from './remote.js';
+import { subscribeLinks } from './subscribe.js';
 import { offerAccount } from './view-account.js';
 import { ask, makeDialog, showCopyDialog } from './view-share.js';
 import {
-  bindInAppWarning, deviceLabel, knockAs, groups, inAppWarningHtml, myName, NAME_KEPT, rememberGroup, setMyName,
+  askGroup, bindInAppWarning, deviceLabel, groupFilter, knockAs, groups, inAppWarningHtml, myName, NAME_KEPT, rememberGroup, setMyName,
 } from './view-groups.js';
 import {
   catchUpWith, checkPending, forgetPending, pendingFor, refreshGate, refreshGroup, rememberPending,
@@ -151,11 +152,68 @@ export async function showCalendar(group) {
     return;
   }
 
-  showCopyDialog({
-    title: t('agenda.title', { name: group.name }),
-    hint: t('agenda.hint'),
-    text: state.remote.calendarUrl(answer.token),
+  showSubscribeDialog(group.name, state.remote.calendarUrl(answer.token));
+}
+
+/**
+ * One button per calendar app, each opening that app's own "subscribe" screen
+ * with the address already filled in — and the address itself underneath, for
+ * any other app, or for a Google account on a computer.
+ */
+function showSubscribeDialog(name, feed) {
+  const links = subscribeLinks(feed, name);
+  const dialog = makeDialog('dialog');
+  const linkHtml = (id, href, label) =>
+    `<a class="button button--block" id="${id}" href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>`;
+  dialog.innerHTML = `
+    <div class="stack">
+      <h2>${escapeHtml(t('agenda.title', { name }))}</h2>
+      <p class="muted small" id="cal-hint">${escapeHtml(t('agenda.hint'))}</p>
+      <div class="stack stack--tight">
+        ${linkHtml('cal-apple', links.apple, t('agenda.apple'))}
+        ${linkHtml('cal-google', links.google, t('agenda.google'))}
+        ${linkHtml('cal-outlook', links.outlook, t('agenda.outlook'))}
+      </div>
+      <label class="small">
+        ${escapeHtml(t('agenda.other'))}
+        <input type="text" id="cal-url" readonly value="${escapeHtml(links.feed)}" />
+      </label>
+      <p class="muted small">${escapeHtml(t('agenda.private'))}</p>
+      <div class="row">
+        <button type="button" class="button button--primary" id="cal-copy">${escapeHtml(t('action.copy'))}</button>
+        <button type="button" class="button" id="cal-close">${escapeHtml(t('action.close'))}</button>
+      </div>
+    </div>`;
+  dialog.querySelector('#cal-close').addEventListener('click', () => dialog.close());
+  dialog.querySelector('#cal-copy').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const field = dialog.querySelector('#cal-url');
+    field.select();
+    // A blocked clipboard may never settle: answer after a moment either way.
+    const copied = await Promise.race([
+      Promise.resolve(navigator.clipboard?.writeText(field.value)).then(() => true, () => false),
+      new Promise((done) => setTimeout(() => done(false), 600)),
+    ]);
+    button.textContent = copied ? t('export.copied') : t('export.copyByHand');
   });
+  dialog.showModal();
+  dialog.querySelector('#cal-close').focus();
+}
+
+/**
+ * From the agenda tab: the calendar of the group it is looking at, or of the
+ * only one, or of the one picked.
+ */
+export async function subscribeFromAgenda(button) {
+  const shown = groups().find((group) => group.id === groupFilter());
+  const group = shown || (await askGroup({ title: t('agenda.which') }));
+  if (!group) return;
+  if (button) button.disabled = true;
+  try {
+    await showCalendar(group);
+  } finally {
+    if (button) button.disabled = false;
+  }
 }
 
 /* ------------------------------------------------------- joining a group --- */
