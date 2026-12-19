@@ -78,7 +78,7 @@ const PEOPLE = new Map();
 // Le classement des jeux : `${groupe}|${jeu}|${difficulté}` → [{ name, score, at }].
 const ARCADE = new Map();
 const REVOKED = new Set(); // comptes déconnectés partout : leur jeton de renouvellement ne sert plus
-const PUSH = []; // marque_points_push : { endpoint, group, lang, app, tz }
+const PUSH = []; // marque_points_push : { endpoint, group, lang, app, tz, remind }
 const NOTIFIED = []; // ce que la fonction « notifier » a reçu
 // Une clé publique VAPID quelconque, de la bonne forme (un point P-256 brut).
 const VAPID_PUBLIC = 'BA3xkPq8MXN8qJ3wk_0BrivFfuUnIdGzFWzitn3FfhXJyS5nAgjhs3xLrV-TvwrlAz6OYo_vwuqCGf6w7SIYtlw';
@@ -367,9 +367,13 @@ const server = createServer(async (req, res) => {
     // Comme la base : les services d'envoi des navigateurs, et rien d'autre.
     if (!/^https:\/\/(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*notify\.windows\.com)\/\S+$/
       .test(String(at.p_endpoint ?? ''))) return raise('abonnement invalide');
-    const kept = PUSH.filter((one) => !(one.endpoint === at.p_endpoint && one.group === group.id));
+    const held = PUSH.find((one) => one.endpoint === at.p_endpoint && one.group === group.id);
+    const kept = PUSH.filter((one) => one !== held);
     PUSH.length = 0;
-    PUSH.push(...kept, { endpoint: at.p_endpoint, group: group.id, lang: at.p_lang, app: at.p_app, tz: at.p_tz ?? 'Europe/Paris' });
+    PUSH.push(...kept, {
+      endpoint: at.p_endpoint, group: group.id, lang: at.p_lang, app: at.p_app, tz: at.p_tz ?? 'Europe/Paris',
+      remind: at.p_remind ?? held?.remind ?? 'eve hour',
+    });
     return send(200, { status: 'ok' });
   }
   if (fn === 'marque_points_push_unsubscribe') {
