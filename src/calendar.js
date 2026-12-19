@@ -9,6 +9,8 @@
  * Pure: the agenda (view-calendar.js) draws what this returns.
  */
 
+import { choiceWhen, isDayChoice } from './polls.js';
+
 /** The ways the agenda can be shown, in the order of their buttons. */
 export const CALENDAR_MODES = ['list', 'day', 'three', 'week', 'month'];
 
@@ -158,4 +160,22 @@ export function calMoved(poll, from, to, at) {
     at: at === undefined ? poll.at || null : at,
     until: poll.until && poll.until > poll.date ? calShift(poll.until, shift) : null,
   };
+}
+
+/**
+ * The days still to be voted on, as entries the calendar draws beside the
+ * events: one per slot a poll offers — « samedi · 19:00 », « dimanche » —,
+ * pointing back at its poll, so the week shows what is being weighed.
+ */
+export function calProposed(polls) {
+  const out = [];
+  for (const poll of polls) {
+    for (const option of poll.options || []) {
+      if (!isDayChoice(option)) continue;
+      const when = choiceWhen(option);
+      if (!when || !DAY_TEXT.test(when.date)) continue;
+      out.push({ id: poll.id, poll, optionId: option.id, date: when.date, at: when.at || null, until: null, proposed: true });
+    }
+  }
+  return out;
 }

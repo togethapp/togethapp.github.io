@@ -10,13 +10,13 @@ import { flash, render, state, view } from './app.js';
 import { escapeHtml, whenText } from './format.js';
 import { pollTitle, replacePoll } from './view-polls.js';
 import { shownDocs, isOrganiser } from './view-groups.js';
-import { EVENT_CATEGORIES, eventCategory, setPollDate } from './polls.js';
+import { EVENT_CATEGORIES, eventCategory, setPollDate, seeksDay } from './polls.js';
 import { isLive, dayNow, isActivity } from './dashboard.js';
 import { eventName } from './ics.js';
 import { savePrefs } from './storage.js';
 import { t, getLanguage } from './i18n.js';
 import {
-  CALENDAR_MODES, calPeriod, calStep, calOn, calHourOn, calHours, calMonthWeeks, calWeekStart, calClock, calMoved,
+  CALENDAR_MODES, calPeriod, calStep, calOn, calHourOn, calHours, calMonthWeeks, calWeekStart, calClock, calMoved, calProposed,
 } from './calendar.js';
 
 /** How the agenda is shown: one of CALENDAR_MODES, the list unless chosen. */
@@ -62,8 +62,28 @@ function calEvents() {
   return shownDocs(state.polls).filter((poll) => isLive(poll) && poll.date);
 }
 
-function calName(poll) {
-  return eventName(poll) || pollTitle(poll);
+/**
+ * The slots of what still looks for its day — the same questions the agenda
+ * lists under « À décider » —, drawn dashed on the days they offer.
+ */
+function calStillToVote() {
+  return calProposed(shownDocs(state.polls).filter((poll) => isLive(poll) && !poll.date && !poll.closedAt && seeksDay(poll)));
+}
+
+function calName(entry) {
+  const poll = entry.proposed ? entry.poll : entry;
+  const name = eventName(poll) || pollTitle(poll);
+  return entry.proposed ? `${name} ?` : name;
+}
+
+/** The class and spoken words that set a slot to vote on apart from an event. */
+function calMaybe(entry) {
+  return entry.proposed ? { extra: ' cal-maybe', label: ` aria-label="${escapeHtml(`${calName(entry)} · ${t('cal.proposed')}`)}"` } : { extra: '', label: '' };
+}
+
+/** Whether this device may drag an entry: an event it organises, not a slot to vote on. */
+function calCanMove(entry) {
+  return !entry.proposed && isOrganiser(entry);
 }
 
 /** ` data-cat="sport"`: what colours an event in the agenda, or nothing. */
@@ -114,7 +134,8 @@ export function calendarHtml() {
   const anchor = calAnchor();
   const days = calPeriod(mode, anchor, calFirstDay());
   const events = calEvents();
-  const body = mode === 'month' ? calMonthHtml(events, anchor) : calHoursHtml(events, days);
+  const proposed = calStillToVote();
+  const body = mode === 'month' ? calMonthHtml(events, anchor, proposed) : calHoursHtml([...events, ...proposed], days);
   const today = dayNow();
   const showsToday = mode === 'month' ? anchor.slice(0, 7) === today.slice(0, 7) : days.includes(today);
   return `
@@ -131,17 +152,17 @@ export function calendarHtml() {
 
 /* ------------------------------------------------------------------ month --- */
 
-function calMonthHtml(events, anchor) {
+function calMonthHtml(events, anchor, proposed = []) {
   const [year, month] = anchor.split('-').map(Number);
   const weeks = calMonthWeeks(year, month, calFirstDay());
   const today = dayNow();
   const chosen = state.agendaPick && state.agendaPick.slice(0, 7) === anchor.slice(0, 7) ? state.agendaPick : null;
   // Only the events themselves: an event's programme shows inside it.
-  const main = events.filter((poll) => !isActivity(poll, state.polls));
+  const main = [...events.filter((poll) => !isActivity(poll, state.polls)), ...proposed];
   const heads = weeks[0].map((cell) => `<span class="cal-month__head">${escapeHtml(calFormat(cell.day, { weekday: 'narrow' }))}</span>`).join('');
   const cells = weeks.flat().map(({ day, inMonth }) => {
     const on = calOn(main, day);
-    const chips = on.slice(0, 2).map((poll) => `<span class="cal-chip"${catAttr(poll)}>${escapeHtml(calName(poll))}</span>`).join('');
+    const chips = on.slice(0, 2).map((poll) => `<span class="cal-chip${calMaybe(poll).extra}"${catAttr(poll)}>${escapeHtml(calName(poll))}</span>`).join('');
     const more = on.length > 2 ? `<span class="cal-more">${escapeHtml(t('cal.more', { count: on.length - 2 }))}</span>` : '';
     const classes = ['cal-month__day', inMonth ? '' : 'cal-month__day--out', day === today ? 'cal-month__day--today' : '', day === chosen ? 'cal-month__day--chosen' : '']
       .filter(Boolean).join(' ');
@@ -169,10 +190,11 @@ function calDayListHtml(events, day) {
 }
 
 function calCardHtml(poll) {
+  const when = whenText(poll, { long: true });
   return `
     <button type="button" class="game-card" data-goto="#/poll/${escapeHtml(poll.id)}">
       <span class="game-card__title">${escapeHtml(calName(poll))}
-        <span class="pill">${escapeHtml(whenText(poll, { long: true }))}</span>
+        <span class="pill">${escapeHtml(poll.proposed ? `${when} · ${t('cal.proposed')}` : when)}</span>
       </span>
     </button>`;
 }
@@ -205,7 +227,7 @@ function calHoursHtml(events, days) {
     return `<div class="cal-grid__col${day === today ? ' cal-grid__col--today' : ''}" data-cal-col="${day}">${blocks}</div>`;
   }).join('');
   const marks = hours.map((hour) => `<span class="cal-grid__hour">${String(hour).padStart(2, '0')}:00</span>`).join('');
-  const movable = days.some((day) => calOn(events, day).some(isOrganiser));
+  const movable = days.some((day) => calOn(events, day).some(calCanMove));
   return `
     <div class="cal-grid" style="--cal-days:${days.length};--cal-hours:${hours.length}" data-cal-first="${first}" data-cal-count="${hours.length}">
       <span></span>${heads}
@@ -249,8 +271,9 @@ function calLayout(items) {
  * put it down elsewhere (bindCalDrag): `day` is the day it was picked up on.
  */
 function calEventButton(poll, day, extra = 'cal-chip', style = '', hour = '') {
-  const drag = isOrganiser(poll) ? ` data-cal-drag="${escapeHtml(poll.id)}" data-cal-from="${day}"` : '';
-  return `<button type="button" class="${extra}" data-goto="#/poll/${escapeHtml(poll.id)}"${catAttr(poll)}${drag}${style ? ` style="${style}"` : ''}>${hour ? `<span class="cal-block__hour">${escapeHtml(hour)}</span> ` : ''}${escapeHtml(calName(poll))}</button>`;
+  const drag = calCanMove(poll) ? ` data-cal-drag="${escapeHtml(poll.id)}" data-cal-from="${day}"` : '';
+  const maybe = calMaybe(poll);
+  return `<button type="button" class="${extra}${maybe.extra}"${maybe.label} data-goto="#/poll/${escapeHtml(poll.id)}"${catAttr(poll)}${drag}${style ? ` style="${style}"` : ''}>${hour ? `<span class="cal-block__hour">${escapeHtml(hour)}</span> ` : ''}${escapeHtml(calName(poll))}</button>`;
 }
 
 /* ------------------------------------------------------------------ drag --- */

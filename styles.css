@@ -4739,6 +4739,18 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   cursor: pointer;
 }
 
+/* A slot still to be voted on: drawn, not filled — the day is not taken yet. */
+.cal-chip.cal-maybe,
+.cal-block.cal-maybe {
+  background: transparent;
+  color: var(--text);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent) 0 4px, transparent 4px 8px);
+}
+
+.event-slot > label { flex: 1 1 0; min-width: 0; }
+.event-slot > button { align-self: flex-end; }
+
 .cal-more { font-size: 0.66rem; font-weight: 650; color: var(--muted); }
 
 /* The month: seven columns, a line between days. */
