@@ -136,6 +136,9 @@ export const state = {
   // And the new-poll form's.
   newEventName: '',
   newEventDay: '',
+  // The day the agenda's calendar looks at, and the day touched in its month.
+  agendaDay: null,
+  agendaPick: null,
   newEventHour: '',
   newEventUntil: '',
   newEventPeople: ['', ''],

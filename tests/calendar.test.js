@@ -1,0 +1,76 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  calShift, calWeekStart, calMonthWeeks, calPeriod, calStep, calCovers, calOn, calHourOn, calHours, calPeople, calComes,
+} from '../src/calendar.js';
+
+test('days move across months, years and changes of clocks', () => {
+  assert.equal(calShift('2026-12-31', 1), '2027-01-01');
+  assert.equal(calShift('2027-03-28', 1), '2027-03-29');
+  assert.equal(calShift('2026-03-01', -1), '2026-02-28');
+});
+
+test('a week starts on Monday, or Sunday when asked', () => {
+  assert.equal(calWeekStart('2026-12-19'), '2026-12-14');
+  assert.equal(calWeekStart('2026-12-14'), '2026-12-14');
+  assert.equal(calWeekStart('2026-12-19', 0), '2026-12-13');
+  assert.equal(calWeekStart('2026-12-20', 1), '2026-12-14');
+});
+
+test('a month is whole weeks, the edges from the months around it', () => {
+  const weeks = calMonthWeeks(2026, 12);
+  assert.equal(weeks.length, 5);
+  assert.deepEqual(weeks[0][0], { day: '2026-11-30', inMonth: false });
+  assert.deepEqual(weeks[0][1], { day: '2026-12-01', inMonth: true });
+  assert.equal(weeks[4][6].day, '2027-01-03');
+  assert.ok(weeks.every((week) => week.length === 7));
+  // February 2027 begins on a Monday and fits four weeks exactly.
+  assert.equal(calMonthWeeks(2027, 2).length, 4);
+  assert.equal(calMonthWeeks(2026, 12, 0)[0][0].day, '2026-11-29');
+});
+
+test('each view shows its own days and steps by its own length', () => {
+  assert.deepEqual(calPeriod('day', '2026-12-19'), ['2026-12-19']);
+  assert.deepEqual(calPeriod('three', '2026-12-31'), ['2026-12-31', '2027-01-01', '2027-01-02']);
+  assert.equal(calPeriod('week', '2026-12-19')[0], '2026-12-14');
+  assert.equal(calPeriod('people', '2026-12-19').length, 7);
+  assert.equal(calPeriod('month', '2026-12-19').length, 35);
+  assert.deepEqual(calPeriod('list', '2026-12-19'), []);
+  assert.equal(calStep('day', '2026-12-19', -1), '2026-12-18');
+  assert.equal(calStep('three', '2026-12-19', 1), '2026-12-22');
+  assert.equal(calStep('week', '2026-12-14', 1), '2026-12-21');
+  assert.equal(calStep('month', '2026-12-19', 1), '2027-01-01');
+  assert.equal(calStep('month', '2027-01-01', -1), '2026-12-01');
+});
+
+test('an event covers its days, those of a range included, in the order of a day', () => {
+  const weekend = { id: 'w', date: '2026-12-19', until: '2026-12-21' };
+  const dinner = { id: 'd', date: '2026-12-20', at: '20:00' };
+  const lunch = { id: 'l', date: '2026-12-20', at: '12:30' };
+  assert.ok(calCovers(weekend, '2026-12-20'));
+  assert.ok(!calCovers(weekend, '2026-12-22'));
+  assert.ok(!calCovers({ date: null }, '2026-12-20'));
+  assert.deepEqual(calOn([dinner, lunch, weekend], '2026-12-20').map((poll) => poll.id), ['w', 'l', 'd']);
+  assert.equal(calHourOn(lunch, '2026-12-20'), 12.5);
+  assert.equal(calHourOn(weekend, '2026-12-20'), null);
+  // A range's hour is that of its first day only.
+  assert.equal(calHourOn({ date: '2026-12-19', until: '2026-12-20', at: '10:00' }, '2026-12-20'), null);
+});
+
+test('the hours of a grid widen to take in what is shown', () => {
+  const days = ['2026-12-20'];
+  assert.deepEqual(calHours([], days), [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]);
+  const hours = calHours([{ date: '2026-12-20', at: '06:30' }, { date: '2026-12-20', at: '23:15' }], days);
+  assert.equal(hours[0], 6);
+  assert.equal(hours[hours.length - 1], 23);
+});
+
+test('people are listed once, the group’s list first', () => {
+  const polls = [
+    { people: [{ name: 'Léa' }, { name: 'tom' }] },
+    { people: [{ name: 'Tom' }, { name: ' ' }, { name: 'Zoé' }] },
+  ];
+  assert.deepEqual(calPeople(polls, ['Tom', 'Max']), ['Tom', 'Max', 'Léa', 'Zoé']);
+  assert.ok(calComes(polls[0], 'TOM'));
+  assert.ok(!calComes(polls[0], 'Zoé'));
+});

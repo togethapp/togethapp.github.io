@@ -3090,6 +3090,105 @@ return own;
 });
 }
 
+// ---- src/calendar.js -------------------------------------------------
+const CALENDAR_MODES = ['list', 'day', 'three', 'week', 'month', 'people'];
+const DAY_TEXT = /^\d{4}-\d{2}-\d{2}$/;
+function calParse(day) {
+const [y, m, d] = String(day).split('-').map(Number);
+return new Date(Date.UTC(y, m - 1, d));
+}
+function calText(date) {
+return date.toISOString().slice(0, 10);
+}
+function calShift(day, count) {
+const date = calParse(day);
+date.setUTCDate(date.getUTCDate() + count);
+return calText(date);
+}
+function calWeekday(day) {
+return calParse(day).getUTCDay();
+}
+function calWeekStart(day, firstDay = 1) {
+return calShift(day, -((calWeekday(day) - firstDay + 7) % 7));
+}
+function calDays(from, count) {
+return Array.from({ length: count }, (_, index) => calShift(from, index));
+}
+function calMonthWeeks(year, month, firstDay = 1) {
+const first = `${year}-${String(month).padStart(2, '0')}-01`;
+const start = calWeekStart(first, firstDay);
+const nextMonth = calStep('month', first, 1);
+const weeks = [];
+for (let from = start; from < nextMonth; from = calShift(from, 7)) {
+weeks.push(calDays(from, 7).map((day) => ({ day, inMonth: day.slice(0, 7) === first.slice(0, 7) })));
+}
+return weeks;
+}
+function calPeriod(mode, anchor, firstDay = 1) {
+if (mode === 'day') return [anchor];
+if (mode === 'three') return calDays(anchor, 3);
+if (mode === 'week' || mode === 'people') return calDays(calWeekStart(anchor, firstDay), 7);
+if (mode === 'month') {
+const [year, month] = anchor.split('-').map(Number);
+return calMonthWeeks(year, month, firstDay).flat().map((cell) => cell.day);
+}
+return [];
+}
+function calStep(mode, anchor, direction) {
+if (mode === 'day') return calShift(anchor, direction);
+if (mode === 'three') return calShift(anchor, 3 * direction);
+if (mode === 'month') {
+const [year, month] = anchor.split('-').map(Number);
+const index = year * 12 + (month - 1) + direction;
+return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}-01`;
+}
+return calShift(anchor, 7 * direction);
+}
+function calCovers(poll, day) {
+if (!poll || !DAY_TEXT.test(String(poll.date || ''))) return false;
+const last = poll.until && poll.until > poll.date ? poll.until : poll.date;
+return poll.date <= day && day <= last;
+}
+function calOn(polls, day) {
+return polls
+.filter((poll) => calCovers(poll, day))
+.sort((a, b) => {
+const ha = a.date === day && a.at ? a.at : '';
+const hb = b.date === day && b.at ? b.at : '';
+return ha.localeCompare(hb) || String(a.date).localeCompare(String(b.date));
+});
+}
+function calHourOn(poll, day) {
+if (poll.date !== day || !/^\d{2}:\d{2}$/.test(String(poll.at || ''))) return null;
+const [h, m] = poll.at.split(':').map(Number);
+return h + m / 60;
+}
+function calHours(polls, days) {
+let first = 8;
+let last = 22;
+for (const day of days) {
+for (const poll of polls) {
+const hour = calHourOn(poll, day);
+if (hour === null) continue;
+first = Math.min(first, Math.floor(hour));
+last = Math.max(last, Math.min(23, Math.floor(hour) + 1));
+}
+}
+return Array.from({ length: last - first + 1 }, (_, index) => first + index);
+}
+function calPeople(polls, roster = []) {
+const seen = new Map();
+for (const name of [...roster, ...polls.flatMap((poll) => (poll.people || []).map((person) => person.name))]) {
+const clean = String(name || '').trim();
+if (clean && !seen.has(clean.toLowerCase())) seen.set(clean.toLowerCase(), clean);
+}
+return [...seen.values()];
+}
+function calComes(poll, name) {
+const wanted = String(name || '').trim().toLowerCase();
+return (poll.people || []).some((person) => String(person.name || '').trim().toLowerCase() === wanted);
+}
+
 // ---- src/search.js ---------------------------------------------------
 const MOST_WORDS = 8;
 function foldMapped(text) {
@@ -8126,6 +8225,240 @@ saveLists(state.lists);
 return true;
 }
 
+// ---- src/view-calendar.js --------------------------------------------
+function agendaMode() {
+return CALENDAR_MODES.includes(state.prefs.agendaMode) ? state.prefs.agendaMode : 'list';
+}
+function calFirstDay() {
+return getLanguage() === 'en' ? 0 : 1;
+}
+function calAnchor() {
+return /^\d{4}-\d{2}-\d{2}$/.test(String(state.agendaDay || '')) ? state.agendaDay : dayNow();
+}
+function calDate(day) {
+const [y, m, d] = day.split('-').map(Number);
+return new Date(y, m - 1, d);
+}
+function calFormat(day, options) {
+try {
+return calDate(day).toLocaleDateString(getLanguage(), options);
+} catch {
+return day;
+}
+}
+function agendaModesHtml() {
+const mode = agendaMode();
+return `
+    <div class="segmented segmented--kinds cal-modes" role="group" aria-label="${escapeHtml(t('cal.modes'))}">
+      ${CALENDAR_MODES.map((option) => `
+        <button type="button" class="segmented__option" data-agenda-mode="${option}"
+                aria-pressed="${option === mode}">${escapeHtml(t(`cal.mode.${option}`))}</button>`).join('')}
+    </div>`;
+}
+function calEvents() {
+return shownDocs(state.polls).filter((poll) => isLive(poll) && poll.date);
+}
+function calName(poll) {
+return eventName(poll) || pollTitle(poll);
+}
+function calTitle(mode, days) {
+if (mode === 'month') {
+const anchor = calAnchor();
+return calFormat(`${anchor.slice(0, 8)}01`, { month: 'long', year: 'numeric' });
+}
+if (mode === 'day') return calFormat(days[0], { weekday: 'long', day: 'numeric', month: 'long' });
+const first = days[0];
+const last = days[days.length - 1];
+const sameMonth = first.slice(0, 7) === last.slice(0, 7);
+return `${calFormat(first, sameMonth ? { day: 'numeric' } : { day: 'numeric', month: 'short' })} – ${calFormat(last, { day: 'numeric', month: 'short' })}`;
+}
+function calendarHtml() {
+const mode = agendaMode();
+const anchor = calAnchor();
+const days = calPeriod(mode, anchor, calFirstDay());
+const events = calEvents();
+const body = mode === 'month'
+? calMonthHtml(events, anchor)
+: mode === 'people'
+? calPeopleHtml(events, days)
+: calHoursHtml(events, days);
+const today = dayNow();
+const showsToday = mode === 'month' ? anchor.slice(0, 7) === today.slice(0, 7) : days.includes(today);
+return `
+    <section class="section cal" data-cal-mode="${mode}">
+      <div class="cal__bar">
+        <button type="button" class="button button--small button--ghost cal__step" data-cal-step="-1" aria-label="${escapeHtml(t('cal.previous'))}">‹</button>
+        <h2 class="cal__title">${escapeHtml(calTitle(mode, days))}</h2>
+        <button type="button" class="button button--small button--ghost cal__step" data-cal-step="1" aria-label="${escapeHtml(t('cal.next'))}">›</button>
+        <button type="button" class="button button--small cal__today" data-cal-today ${showsToday ? 'disabled' : ''}>${escapeHtml(t('cal.today'))}</button>
+      </div>
+      ${body}
+    </section>`;
+}
+function calMonthHtml(events, anchor) {
+const [year, month] = anchor.split('-').map(Number);
+const weeks = calMonthWeeks(year, month, calFirstDay());
+const today = dayNow();
+const chosen = state.agendaPick && state.agendaPick.slice(0, 7) === anchor.slice(0, 7) ? state.agendaPick : null;
+const main = events.filter((poll) => !isActivity(poll, state.polls));
+const heads = weeks[0].map((cell) => `<span class="cal-month__head">${escapeHtml(calFormat(cell.day, { weekday: 'narrow' }))}</span>`).join('');
+const cells = weeks.flat().map(({ day, inMonth }) => {
+const on = calOn(main, day);
+const chips = on.slice(0, 2).map((poll) => `<span class="cal-chip">${escapeHtml(calName(poll))}</span>`).join('');
+const more = on.length > 2 ? `<span class="cal-more">${escapeHtml(t('cal.more', { count: on.length - 2 }))}</span>` : '';
+const classes = ['cal-month__day', inMonth ? '' : 'cal-month__day--out', day === today ? 'cal-month__day--today' : '', day === chosen ? 'cal-month__day--chosen' : '']
+.filter(Boolean).join(' ');
+const label = `${calFormat(day, { weekday: 'long', day: 'numeric', month: 'long' })}${on.length ? ` · ${t('cal.count', { count: on.length })}` : ''}`;
+return `
+      <button type="button" class="${classes}" data-cal-pick="${day}" aria-label="${escapeHtml(label)}" aria-pressed="${day === chosen}">
+        <span class="cal-month__num">${Number(day.slice(8))}</span>
+        ${chips}${more}
+      </button>`;
+}).join('');
+return `
+    <div class="cal-month">${heads}${cells}</div>
+    ${chosen ? calDayListHtml(main, chosen) : `<p class="muted small">${escapeHtml(t('cal.pickHint'))}</p>`}`;
+}
+function calDayListHtml(events, day) {
+const on = calOn(events, day);
+return `
+    <div class="cal-dayList">
+      <h3>${escapeHtml(calFormat(day, { weekday: 'long', day: 'numeric', month: 'long' }))}</h3>
+      ${on.length ? `<div class="game-list">${on.map(calCardHtml).join('')}</div>` : `<p class="muted small">${escapeHtml(t('cal.nothing'))}</p>`}
+      <button type="button" class="button button--small" data-goto="#/agenda/new?jour=${day}">${escapeHtml(t('cal.addThatDay'))}</button>
+    </div>`;
+}
+function calCardHtml(poll) {
+return `
+    <button type="button" class="game-card" data-goto="#/poll/${escapeHtml(poll.id)}">
+      <span class="game-card__title">${escapeHtml(calName(poll))}
+        <span class="pill">${escapeHtml(whenText(poll, { long: true }))}</span>
+      </span>
+    </button>`;
+}
+function calHoursHtml(events, days) {
+const hours = calHours(events, days);
+const first = hours[0];
+const today = dayNow();
+const heads = days.map((day) => `
+    <button type="button" class="cal-grid__head${day === today ? ' cal-grid__head--today' : ''}" data-cal-open="${day}">
+      <span>${escapeHtml(calFormat(day, { weekday: days.length > 3 ? 'narrow' : 'short' }))}</span>
+      <span class="cal-grid__num">${Number(day.slice(8))}</span>
+    </button>`).join('');
+const allDay = days.map((day) => {
+const on = calOn(events, day).filter((poll) => calHourOn(poll, day) === null);
+return `<div class="cal-grid__allday">${on.map((poll) => calEventButton(poll)).join('')}</div>`;
+}).join('');
+const columns = days.map((day) => {
+const timed = calOn(events, day).filter((poll) => calHourOn(poll, day) !== null);
+const blocks = calLayout(timed.map((poll) => ({ poll, hour: calHourOn(poll, day) }))).map(({ poll, hour, column, columns }) => {
+const style = `--cal-top:${hour - first};--cal-share:${columns};--cal-index:${column}`;
+return calEventButton(poll, 'cal-block', style, poll.at);
+}).join('');
+return `<div class="cal-grid__col${day === today ? ' cal-grid__col--today' : ''}">${blocks}</div>`;
+}).join('');
+const marks = hours.map((hour) => `<span class="cal-grid__hour">${String(hour).padStart(2, '0')}:00</span>`).join('');
+return `
+    <div class="cal-grid" style="--cal-days:${days.length};--cal-hours:${hours.length}">
+      <span></span>${heads}
+      <span class="cal-grid__hour cal-grid__hour--allday">${escapeHtml(t('cal.allDay'))}</span>${allDay}
+      <div class="cal-grid__hours">${marks}</div>
+      <div class="cal-grid__body">${columns}</div>
+    </div>
+    ${days.length === 1 ? `<button type="button" class="button button--small" data-goto="#/agenda/new?jour=${days[0]}">${escapeHtml(t('cal.addThatDay'))}</button>` : ''}`;
+}
+function calLayout(items) {
+const sorted = [...items].sort((a, b) => a.hour - b.hour);
+const placed = [];
+let cluster = [];
+let ends = [];
+const close = () => {
+for (const item of cluster) item.columns = ends.length;
+cluster = [];
+ends = [];
+};
+for (const item of sorted) {
+if (cluster.length && ends.every((end) => end <= item.hour)) close();
+let column = ends.findIndex((end) => end <= item.hour);
+if (column === -1) column = ends.length;
+ends[column] = item.hour + 1;
+const one = { ...item, column, columns: 1 };
+cluster.push(one);
+placed.push(one);
+}
+close();
+return placed;
+}
+function calEventButton(poll, extra = 'cal-chip', style = '', hour = '') {
+return `<button type="button" class="${extra}" data-goto="#/poll/${escapeHtml(poll.id)}"${style ? ` style="${style}"` : ''}>${hour ? `<span class="cal-block__hour">${escapeHtml(hour)}</span> ` : ''}${escapeHtml(calName(poll))}</button>`;
+}
+function calPeopleHtml(events, days) {
+const inWeek = events.filter((poll) => days.some((day) => calOn([poll], day).length));
+const filter = groupFilter();
+const roster = filter && filter !== OUTSIDE_GROUPS ? rosterOf(filter) : [];
+const people = calPeople(inWeek, roster);
+const nobody = inWeek.some((poll) => !(poll.people || []).some((person) => String(person.name || '').trim()));
+const columns = [...people.map((name) => ({ name, has: (poll) => calComes(poll, name) })),
+...(nobody ? [{ name: t('cal.nobody'), has: (poll) => !(poll.people || []).some((person) => String(person.name || '').trim()) }] : [])];
+if (!columns.length) {
+return `<p class="muted small">${escapeHtml(t('cal.nothingWeek'))}</p>`;
+}
+const today = dayNow();
+const head = `<span></span>${columns.map((column) => `<span class="cal-people__name">${escapeHtml(column.name)}</span>`).join('')}`;
+const rows = days.map((day) => {
+const on = calOn(events, day);
+return `
+      <button type="button" class="cal-people__day${day === today ? ' cal-people__day--today' : ''}" data-cal-open="${day}">
+        <span>${escapeHtml(calFormat(day, { weekday: 'short' }))}</span>
+        <span class="cal-grid__num">${Number(day.slice(8))}</span>
+      </button>
+      ${columns.map((column) => `<div class="cal-people__cell">${on.filter(column.has).map((poll) => calEventButton(poll)).join('')}</div>`).join('')}`;
+}).join('');
+return `
+    <div class="cal-people__scroll">
+      <div class="cal-people" style="--cal-cols:${columns.length}">${head}${rows}</div>
+    </div>`;
+}
+function bindCalendar() {
+view.querySelectorAll('[data-agenda-mode]').forEach((button) => {
+button.addEventListener('click', () => {
+state.prefs = { ...state.prefs, agendaMode: button.dataset.agendaMode };
+savePrefs(state.prefs);
+render();
+});
+});
+view.querySelectorAll('[data-cal-step]').forEach((button) => {
+button.addEventListener('click', () => {
+const mode = agendaMode();
+const anchor = mode === 'week' || mode === 'people' ? calWeekStart(calAnchor(), calFirstDay()) : calAnchor();
+state.agendaDay = calStep(mode, anchor, Number(button.dataset.calStep));
+render();
+});
+});
+view.querySelector('[data-cal-today]')?.addEventListener('click', () => {
+state.agendaDay = null;
+state.agendaPick = dayNow();
+render();
+});
+view.querySelectorAll('[data-cal-pick]').forEach((button) => {
+button.addEventListener('click', () => {
+const day = button.dataset.calPick;
+state.agendaPick = state.agendaPick === day ? null : day;
+if (day.slice(0, 7) !== calAnchor().slice(0, 7)) state.agendaDay = day;
+render();
+view.querySelector('.cal-dayList')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+});
+});
+view.querySelectorAll('[data-cal-open]').forEach((button) => {
+button.addEventListener('click', () => {
+state.prefs = { ...state.prefs, agendaMode: 'day' };
+savePrefs(state.prefs);
+state.agendaDay = button.dataset.calOpen;
+render();
+});
+});
+}
+
 // ---- src/view-spends.js ----------------------------------------------
 function spendTitle(spend) {
 return spend.name || t('spends.untitled');
@@ -8163,19 +8496,28 @@ const deciding = shownDocs(state.polls)
 .filter((poll) => isLive(poll) && !poll.date && !poll.closedAt && seeksDay(poll))
 .sort((a, b) => b.updatedAt - a.updatedAt);
 const archivedEvents = shownDocs(state.polls).filter((poll) => isEvent(poll) && poll.archivedAt);
+const decidingHtml = deciding.length
+? `<section class="section">
+         <div class="section__head"><h2>${escapeHtml(t('polls.toDecide'))}</h2></div>
+         <div class="game-list">${deciding.map(swipeable(pollCardHtml, isOrganiser)).join('')}</div>
+       </section>`
+: '';
+if (agendaMode() !== 'list') {
+return `
+      ${flashHtml()}
+      ${newButtonHtml('#/agenda/new', t('events.new'), Boolean(dated.length || deciding.length))}
+      ${groupChipsHtml()}
+      ${agendaModesHtml()}
+      ${calendarHtml()}
+      ${decidingHtml}`;
+}
 return `
     ${flashHtml()}
     ${newButtonHtml('#/agenda/new', t('events.new'), Boolean(dated.length || deciding.length))}
     ${groupChipsHtml()}
+    ${agendaModesHtml()}
 
-    ${
-deciding.length
-? `<section class="section">
-             <div class="section__head"><h2>${escapeHtml(t('polls.toDecide'))}</h2></div>
-             <div class="game-list">${deciding.map(swipeable(pollCardHtml, isOrganiser)).join('')}</div>
-           </section>`
-: ''
-}
+    ${decidingHtml}
 
     <section class="section">
       <div class="section__head">
@@ -8208,6 +8550,7 @@ return polls.map((poll, index) => `${breaks[index] ? `<h3 class="year-mark">${es
 }
 function bindAgenda() {
 document.getElementById('open-timeline')?.addEventListener('click', openTimeline);
+bindCalendar();
 }
 function openTimeline() {
 const today = dayNow();
@@ -15909,6 +16252,8 @@ spendTabId: null,
 spendTab: 'expenses',
 newEventName: '',
 newEventDay: '',
+agendaDay: null,
+agendaPick: null,
 newEventHour: '',
 newEventUntil: '',
 newEventPeople: ['', ''],
