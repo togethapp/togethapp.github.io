@@ -1,5 +1,5 @@
 /**
- * L'agenda en calendrier : Liste, Jour, 3 jours, Semaine, Mois, Par personne.
+ * L'agenda en calendrier : Liste, Jour, 3 jours, Semaine, Mois.
  * Le choix reste sur l'appareil ; ‹ › changent de période ; un jour touché dans
  * le mois montre ce qu'il contient ; un événement s'ouvre d'un toucher ; rien
  * ne déborde sur un petit téléphone, et deux événements à la même heure se
@@ -50,7 +50,7 @@ await page.click('[data-tab="agenda"]');
 await page.waitForSelector('[data-agenda-mode]');
 
 const labels = await page.locator('[data-agenda-mode]').allTextContents();
-check('six vues', labels.map((l) => l.trim()).join('|') === 'Liste|Jour|3 jours|Semaine|Mois|Par personne', labels.join('|'));
+check('cinq vues', labels.map((l) => l.trim()).join('|') === 'Liste|Jour|3 jours|Semaine|Mois', labels.join('|'));
 check('la liste par défaut', (await page.getAttribute('[data-agenda-mode="list"]', 'aria-pressed')) === 'true');
 
 const shoot = async (name) => {
@@ -98,19 +98,14 @@ check('la semaine : sept colonnes', (await page.locator('.cal-grid__head').count
 check('la semaine : rien ne se recouvre', !(await overlaps()));
 await shoot('semaine');
 
-/* ---- par personne -------------------------------------------------------- */
-await page.click('[data-agenda-mode="people"]');
-await page.waitForSelector('.cal-people');
-const names = (await page.locator('.cal-people__name').allTextContents()).map((n) => n.trim());
-check('par personne : une colonne chacun, et « Sans nom »', ['Gui', 'Alice', 'Bob', 'Sans nom'].every((n) => names.includes(n)), names.join('|'));
-await shoot('par-personne');
-await page.click(`.cal-people [data-goto="#/poll/${brunch.id}"] >> nth=0`);
-await page.waitForFunction((id) => location.hash === `#/poll/${id}`, brunch.id);
+/* ---- un événement s'ouvre ---------------------------------------------- */
+await page.click(`.cal-grid [data-goto="#/poll/${seul.id}"]`);
+await page.waitForFunction((id) => location.hash === `#/poll/${id}`, seul.id);
 check('un événement s’ouvre d’un toucher', true);
 
 /* ---- petit téléphone ----------------------------------------------------- */
 await page.setViewportSize({ width: 320, height: 800 });
-for (const mode of ['day', 'three', 'week', 'month', 'people']) {
+for (const mode of ['day', 'three', 'week', 'month']) {
   await page.goto(`${APP}#/agenda`);
   await page.waitForSelector('[data-agenda-mode]');
   await page.click(`[data-agenda-mode="${mode}"]`);

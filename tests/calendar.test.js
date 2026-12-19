@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  calShift, calWeekStart, calMonthWeeks, calPeriod, calStep, calCovers, calOn, calHourOn, calHours, calPeople, calComes,
+  calShift, calWeekStart, calMonthWeeks, calPeriod, calStep, calCovers, calOn, calHourOn, calHours,
 } from '../src/calendar.js';
 
 test('days move across months, years and changes of clocks', () => {
@@ -33,7 +33,6 @@ test('each view shows its own days and steps by its own length', () => {
   assert.deepEqual(calPeriod('day', '2026-12-19'), ['2026-12-19']);
   assert.deepEqual(calPeriod('three', '2026-12-31'), ['2026-12-31', '2027-01-01', '2027-01-02']);
   assert.equal(calPeriod('week', '2026-12-19')[0], '2026-12-14');
-  assert.equal(calPeriod('people', '2026-12-19').length, 7);
   assert.equal(calPeriod('month', '2026-12-19').length, 35);
   assert.deepEqual(calPeriod('list', '2026-12-19'), []);
   assert.equal(calStep('day', '2026-12-19', -1), '2026-12-18');
@@ -63,14 +62,4 @@ test('the hours of a grid widen to take in what is shown', () => {
   const hours = calHours([{ date: '2026-12-20', at: '06:30' }, { date: '2026-12-20', at: '23:15' }], days);
   assert.equal(hours[0], 6);
   assert.equal(hours[hours.length - 1], 23);
-});
-
-test('people are listed once, the group’s list first', () => {
-  const polls = [
-    { people: [{ name: 'Léa' }, { name: 'tom' }] },
-    { people: [{ name: 'Tom' }, { name: ' ' }, { name: 'Zoé' }] },
-  ];
-  assert.deepEqual(calPeople(polls, ['Tom', 'Max']), ['Tom', 'Max', 'Léa', 'Zoé']);
-  assert.ok(calComes(polls[0], 'TOM'));
-  assert.ok(!calComes(polls[0], 'Zoé'));
 });

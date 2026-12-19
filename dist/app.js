@@ -3091,7 +3091,7 @@ return own;
 }
 
 // ---- src/calendar.js -------------------------------------------------
-const CALENDAR_MODES = ['list', 'day', 'three', 'week', 'month', 'people'];
+const CALENDAR_MODES = ['list', 'day', 'three', 'week', 'month'];
 const DAY_TEXT = /^\d{4}-\d{2}-\d{2}$/;
 function calParse(day) {
 const [y, m, d] = String(day).split('-').map(Number);
@@ -3127,7 +3127,7 @@ return weeks;
 function calPeriod(mode, anchor, firstDay = 1) {
 if (mode === 'day') return [anchor];
 if (mode === 'three') return calDays(anchor, 3);
-if (mode === 'week' || mode === 'people') return calDays(calWeekStart(anchor, firstDay), 7);
+if (mode === 'week') return calDays(calWeekStart(anchor, firstDay), 7);
 if (mode === 'month') {
 const [year, month] = anchor.split('-').map(Number);
 return calMonthWeeks(year, month, firstDay).flat().map((cell) => cell.day);
@@ -3175,18 +3175,6 @@ last = Math.max(last, Math.min(23, Math.floor(hour) + 1));
 }
 }
 return Array.from({ length: last - first + 1 }, (_, index) => first + index);
-}
-function calPeople(polls, roster = []) {
-const seen = new Map();
-for (const name of [...roster, ...polls.flatMap((poll) => (poll.people || []).map((person) => person.name))]) {
-const clean = String(name || '').trim();
-if (clean && !seen.has(clean.toLowerCase())) seen.set(clean.toLowerCase(), clean);
-}
-return [...seen.values()];
-}
-function calComes(poll, name) {
-const wanted = String(name || '').trim().toLowerCase();
-return (poll.people || []).some((person) => String(person.name || '').trim().toLowerCase() === wanted);
 }
 
 // ---- src/search.js ---------------------------------------------------
@@ -8277,11 +8265,7 @@ const mode = agendaMode();
 const anchor = calAnchor();
 const days = calPeriod(mode, anchor, calFirstDay());
 const events = calEvents();
-const body = mode === 'month'
-? calMonthHtml(events, anchor)
-: mode === 'people'
-? calPeopleHtml(events, days)
-: calHoursHtml(events, days);
+const body = mode === 'month' ? calMonthHtml(events, anchor) : calHoursHtml(events, days);
 const today = dayNow();
 const showsToday = mode === 'month' ? anchor.slice(0, 7) === today.slice(0, 7) : days.includes(today);
 return `
@@ -8392,33 +8376,6 @@ return placed;
 function calEventButton(poll, extra = 'cal-chip', style = '', hour = '') {
 return `<button type="button" class="${extra}" data-goto="#/poll/${escapeHtml(poll.id)}"${style ? ` style="${style}"` : ''}>${hour ? `<span class="cal-block__hour">${escapeHtml(hour)}</span> ` : ''}${escapeHtml(calName(poll))}</button>`;
 }
-function calPeopleHtml(events, days) {
-const inWeek = events.filter((poll) => days.some((day) => calOn([poll], day).length));
-const filter = groupFilter();
-const roster = filter && filter !== OUTSIDE_GROUPS ? rosterOf(filter) : [];
-const people = calPeople(inWeek, roster);
-const nobody = inWeek.some((poll) => !(poll.people || []).some((person) => String(person.name || '').trim()));
-const columns = [...people.map((name) => ({ name, has: (poll) => calComes(poll, name) })),
-...(nobody ? [{ name: t('cal.nobody'), has: (poll) => !(poll.people || []).some((person) => String(person.name || '').trim()) }] : [])];
-if (!columns.length) {
-return `<p class="muted small">${escapeHtml(t('cal.nothingWeek'))}</p>`;
-}
-const today = dayNow();
-const head = `<span></span>${columns.map((column) => `<span class="cal-people__name">${escapeHtml(column.name)}</span>`).join('')}`;
-const rows = days.map((day) => {
-const on = calOn(events, day);
-return `
-      <button type="button" class="cal-people__day${day === today ? ' cal-people__day--today' : ''}" data-cal-open="${day}">
-        <span>${escapeHtml(calFormat(day, { weekday: 'short' }))}</span>
-        <span class="cal-grid__num">${Number(day.slice(8))}</span>
-      </button>
-      ${columns.map((column) => `<div class="cal-people__cell">${on.filter(column.has).map((poll) => calEventButton(poll)).join('')}</div>`).join('')}`;
-}).join('');
-return `
-    <div class="cal-people__scroll">
-      <div class="cal-people" style="--cal-cols:${columns.length}">${head}${rows}</div>
-    </div>`;
-}
 function bindCalendar() {
 view.querySelectorAll('[data-agenda-mode]').forEach((button) => {
 button.addEventListener('click', () => {
@@ -8430,7 +8387,7 @@ render();
 view.querySelectorAll('[data-cal-step]').forEach((button) => {
 button.addEventListener('click', () => {
 const mode = agendaMode();
-const anchor = mode === 'week' || mode === 'people' ? calWeekStart(calAnchor(), calFirstDay()) : calAnchor();
+const anchor = mode === 'week' ? calWeekStart(calAnchor(), calFirstDay()) : calAnchor();
 state.agendaDay = calStep(mode, anchor, Number(button.dataset.calStep));
 render();
 });

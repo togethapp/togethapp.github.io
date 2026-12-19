@@ -4574,7 +4574,7 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 /* -------------------------------------------------------------- calendar --- */
 /*
  * The agenda as a calendar (src/view-calendar.js): a day, three days, a week,
- * a month, a week by person. Events are small bars of the colour, the words in
+ * a month. Events are small bars of the colour, the words in
  * the ink made for it (--accent-text); today is the colour's pill.
  */
 .cal-modes { margin: 4px 0 2px; }
@@ -4663,8 +4663,7 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .cal-month__day--out .cal-month__num { color: var(--muted); }
 .cal-month__day--chosen { background: var(--accent-soft); }
 .cal-month__day--today .cal-month__num,
-.cal-grid__head--today .cal-grid__num,
-.cal-people__day--today .cal-grid__num { background: var(--accent); color: var(--accent-text); font-weight: 750; }
+.cal-grid__head--today .cal-grid__num { background: var(--accent); color: var(--accent-text); font-weight: 750; }
 
 .cal-dayList { display: grid; gap: 8px; }
 .cal-dayList h3 { margin: 4px 0 0; }
@@ -4681,8 +4680,7 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   background: var(--surface);
 }
 
-.cal-grid__head,
-.cal-people__day {
+.cal-grid__head {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -4756,39 +4754,3 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
    a wall calendar; the hour is already said by the side. */
 .cal[data-cal-mode='week'] .cal-block { padding: 2px 3px; white-space: nowrap; }
 .cal[data-cal-mode='week'] .cal-block__hour { display: none; }
-
-/* By person: a row a day, a column a person; more people scroll sideways. */
-.cal-people__scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm, 10px); }
-
-.cal-people {
-  display: grid;
-  grid-template-columns: 52px repeat(var(--cal-cols), minmax(72px, 1fr));
-  min-width: 100%;
-  width: max-content;
-  background: var(--surface);
-}
-
-.cal-people__name {
-  padding: 8px 4px;
-  border-left: 1px solid var(--border);
-  color: var(--text);
-  font-size: 0.8rem;
-  font-weight: 650;
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cal-people__day { border-left: none; border-top: 1px solid var(--border); }
-
-.cal-people__cell {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  min-height: 52px;
-  padding: 3px;
-  border-top: 1px solid var(--border);
-  border-left: 1px solid var(--border);
-}
