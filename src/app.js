@@ -141,6 +141,7 @@ export const state = {
   agendaPick: null,
   newEventHour: '',
   newEventUntil: '',
+  newEventCategory: null,
   newEventPeople: ['', ''],
   // The day not known yet: a few slots for the group to vote on instead.
   newEventVote: false,

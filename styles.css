@@ -25,6 +25,16 @@
   --muted: #8aa5c1;
   --good: #46f0a0;
   --bad: #ff5f7e;
+  /* An event's category, the same in every style and theme so that a colour
+     means the same thing to the whole group; white words on each (4.5:1 at
+     least, tests/contrast.test.js). */
+  --cat-sport: #1b7a43;
+  --cat-meal: #b24a12;
+  --cat-trip: #1c5fa8;
+  --cat-party: #b0306f;
+  --cat-outing: #6b46b5;
+  --cat-school: #4d5b6b;
+  --cat-health: #b3262f;
   /* The colours one may choose, in their night shades — which the 3D view
      on Home keeps whatever the theme, since it is always night in there. */
   --night-red: #ff6450;
@@ -4882,3 +4892,59 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
    a wall calendar; the hour is already said by the side. */
 .cal[data-cal-mode='week'] .cal-block { padding: 2px 3px; white-space: nowrap; }
 .cal[data-cal-mode='week'] .cal-block__hour { display: none; }
+
+/* An event's category colours it wherever it shows. */
+[data-cat='sport'] { --cat: var(--cat-sport); }
+[data-cat='meal'] { --cat: var(--cat-meal); }
+[data-cat='trip'] { --cat: var(--cat-trip); }
+[data-cat='party'] { --cat: var(--cat-party); }
+[data-cat='outing'] { --cat: var(--cat-outing); }
+[data-cat='school'] { --cat: var(--cat-school); }
+[data-cat='health'] { --cat: var(--cat-health); }
+.cal-chip[data-cat],
+.cal-block[data-cat] { background: var(--cat); color: #ffffff; }
+
+.cat-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--cat);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 650;
+  vertical-align: middle;
+}
+
+.cat-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--cat);
+  vertical-align: baseline;
+}
+
+/* Moving an event: what the organiser holds can be picked up — no text
+   selection or callout under a finger held on it —, follows the pointer
+   once lifted, and a mark shows the hour it will land on. */
+[data-cal-drag] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.cal-dragging { z-index: 5; opacity: 0.85; box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); cursor: grabbing; }
+.cal-drop {
+  position: absolute;
+  top: calc(var(--cal-top) * var(--cal-hour));
+  left: 1px;
+  right: 1px;
+  height: calc(var(--cal-hour) - 2px);
+  padding: 1px 4px;
+  border: 2px dashed var(--accent);
+  border-radius: 5px;
+  color: var(--text);
+  font-size: 0.68rem;
+  font-weight: 750;
+  text-shadow: 0 0 3px var(--surface), 0 0 6px var(--surface);
+  pointer-events: none;
+  /* Over the event being moved, which is often still there: the hour shows. */
+  z-index: 6;
+}
+.cal-grid__allday--over { outline: 2px dashed var(--accent); outline-offset: -2px; }

@@ -65,6 +65,21 @@ test('the hours of a grid widen to take in what is shown', () => {
   assert.equal(hours[hours.length - 1], 23);
 });
 
+test('a dragged event: a day moves every day it takes up, the hour to the quarter', async () => {
+  const { calMoved, calClock, calDaysBetween } = await import('../src/calendar.js');
+  assert.equal(calDaysBetween('2026-12-30', '2027-01-02'), 3);
+  assert.equal(calDaysBetween('2026-12-20', '2026-12-19'), -1);
+  assert.equal(calClock(14.1), '14:00');
+  assert.equal(calClock(14.2), '14:15');
+  assert.equal(calClock(-1), '00:00');
+  assert.equal(calClock(25), '23:45');
+  const ski = { date: '2026-12-26', at: null, until: '2026-12-28' };
+  assert.deepEqual(calMoved(ski, '2026-12-27', '2027-01-01', null), { date: '2026-12-31', at: null, until: '2027-01-02' });
+  const brunch = { date: '2026-12-20', at: '11:00', until: null };
+  assert.deepEqual(calMoved(brunch, '2026-12-20', '2026-12-21', '12:30'), { date: '2026-12-21', at: '12:30', until: null });
+  assert.deepEqual(calMoved(brunch, '2026-12-20', '2026-12-22'), { date: '2026-12-22', at: '11:00', until: null });
+});
+
 test('an event whose day is to be voted on offers each slot once, in order', () => {
   assert.deepEqual(slotsToVote([
     { day: '2027-01-10', at: '' },

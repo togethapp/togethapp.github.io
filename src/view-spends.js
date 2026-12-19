@@ -44,7 +44,7 @@ import { swipeHtml, swipeable, bindSwipes } from './swipe.js';
 import { t, getLanguage } from './i18n.js';
 import { talkSumHtml } from './view-reacts.js';
 import { timelineRows, yearBreaks } from './timeline.js';
-import { agendaMode, agendaModesHtml, bindCalendar, calendarHtml } from './view-calendar.js';
+import { agendaMode, agendaModesHtml, bindCalendar, calendarHtml, catPickHtml, catTagHtml } from './view-calendar.js';
 import { subscribeFromAgenda } from './view-join.js';
 
 /* --------------------------------------------------------------- dépenses --- */
@@ -299,6 +299,7 @@ export function eventCardHtml(poll) {
       <span class="game-card__title">
         ${escapeHtml(eventName(poll) || pollTitle(poll))}
         <span class="pill">${escapeHtml(when)}</span>
+        ${catTagHtml(poll)}
       </span>
       ${peopleHtml(poll.people.map((person) => person.name))}
       ${parts.length ? `<span class="game-card__meta">${escapeHtml(parts.join(' · '))}</span>` : ''}
@@ -378,6 +379,8 @@ export function newEventView() {
         ${escapeHtml(t('events.until'))}
         <input type="date" id="event-until" value="${escapeHtml(state.newEventUntil)}" />
       </label>
+
+      ${catPickHtml(state.newEventCategory, 'data-new-cat')}
       `}
 
       ${peopleFieldsHtml(state.newEventPeople, t('events.peopleHint'), suggestions)}
@@ -471,6 +474,14 @@ export function bindNewEvent() {
     });
   });
 
+  view.querySelectorAll('[data-new-cat]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      snapshot();
+      state.newEventCategory = state.newEventCategory === chip.dataset.newCat ? null : chip.dataset.newCat;
+      render();
+    });
+  });
+
   view.querySelector('#add-person')?.addEventListener('click', () => {
     snapshot();
     state.newEventPeople = [...state.newEventPeople, ''];
@@ -526,6 +537,7 @@ export function bindNewEvent() {
       date: state.newEventDay,
       at: state.newEventHour,
       until: state.newEventUntil,
+      category: state.newEventCategory,
     }), { forEvent: false })));
     state.polls = [...state.polls, poll];
     persistPoll(poll);
@@ -534,6 +546,7 @@ export function bindNewEvent() {
     state.newEventDay = '';
     state.newEventHour = '';
     state.newEventUntil = '';
+    state.newEventCategory = null;
     state.newEventPeople = withMeFirst(['', ''], myName());
     state.newEventRosterFor = null;
     navigate(`#/poll/${poll.id}`);

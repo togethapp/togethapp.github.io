@@ -231,3 +231,12 @@ test('a person’s initial reads at 4.5:1 on every colour a face may take', () =
     assert.ok(ratio >= 4.5, `an initial on --night-${name} is ${ratio.toFixed(2)}:1`);
   }
 });
+
+test('every event category carries white words at 4.5:1', () => {
+  const kinds = Object.entries(night).filter(([name]) => /^cat-/.test(name));
+  assert.equal(kinds.length, 7);
+  for (const [name, colour] of kinds) {
+    const ratio = contrast(colour, '#ffffff');
+    assert.ok(ratio >= 4.5, `${name} ${colour}: ${ratio.toFixed(2)}`);
+  }
+});

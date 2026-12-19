@@ -39,8 +39,9 @@ import {
   createPoll, addOptions, renameOption, removeOption, setVote, voteOf, nextValue, setClosed, tally,
   mergePolls, isValidPoll, addPollPerson, renamePollPerson, removePollPerson, archivePoll,
   setPollDate, setEventName, isEvent, dayOfChoice, choiceOfDay, seeksDay, optionDay, hasOptionDays, setOptionDay,
-  optionsByDay, addChoice, addDays, choiceWhen, isDayChoice, choiceText, pollDay, setPollDay,
+  optionsByDay, addChoice, addDays, choiceWhen, isDayChoice, choiceText, pollDay, setPollDay, setEventCategory, eventCategory,
 } from './polls.js';
+import { catPickHtml, catTagHtml } from './view-calendar.js';
 import { createSpend, addSpend, mergeSpends, isValidSpend } from './spends.js';
 import { recentPeople, withMeFirst } from './people.js';
 import {
@@ -544,6 +545,7 @@ function dateCardHtml(poll, fixed) {
                placeholder="${escapeHtml(t('polls.eventNamePlaceholder'))}" />
         <button type="button" class="button" id="poll-date-save">${escapeHtml(t('action.save'))}</button>
       </div>
+      ${fixed || poll.date ? catPickHtml(eventCategory(poll), 'data-event-cat') : ''}
       ${
         poll.date
           ? `<div class="row">
@@ -865,7 +867,7 @@ function soloDateHtml(poll) {
   const when = whenText(poll, { long: true });
   return `
     <section class="card stack stack--tight">
-      <p><strong>${escapeHtml(t('polls.soloSettled', { when }))}</strong></p>
+      <p><strong>${escapeHtml(t('polls.soloSettled', { when }))}</strong> ${catTagHtml(poll)}</p>
       <div class="row">
         <button type="button" class="button button--small" id="poll-ics">${escapeHtml(t('agenda.add'))}</button>
       </div>
@@ -1518,12 +1520,28 @@ export function bindPoll(poll) {
     const hour = view.querySelector('#poll-hour').value;
     const until = view.querySelector('#poll-until')?.value || null;
     const written = view.querySelector('#poll-title').value;
+    // The copy held now: a category tapped below since the page was drawn stays.
+    const held = getPoll(poll.id) || poll;
     // Le nom proposé n'est pas un nom choisi : ne le garder que s'il a bougé.
-    const named = written.trim() === eventName(poll) ? poll : setEventName(poll, written);
+    const named = written.trim() === eventName(held) ? held : setEventName(held, written);
     if (day && settlePollActivity(poll, { date: day, at: hour || null, until, name: written.trim() === eventName(poll) ? '' : written })) return;
     const next = setPollDate(named, day, hour, until);
     flash(next.date ? t('polls.dateKept', { day: whenText(next) }) : t('polls.dateCleared'));
     replacePoll(next);
+  });
+
+  // A tap keeps the category at once, without touching a day being typed above.
+  view.querySelectorAll('[data-event-cat]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const held = getPoll(poll.id) || poll;
+      const next = setEventCategory(held, eventCategory(held) === chip.dataset.eventCat ? null : chip.dataset.eventCat);
+      replacePoll(next, { redraw: false });
+      view.querySelectorAll('[data-event-cat]').forEach((one) => {
+        const on = one.dataset.eventCat === eventCategory(next);
+        one.setAttribute('aria-pressed', String(on));
+        one.classList.toggle('chip--on', on);
+      });
+    });
   });
 
   view.querySelector('#event-add')?.addEventListener('click', () => openEventMenu(poll));

@@ -133,6 +133,35 @@ export function calHours(polls, days) {
   return Array.from({ length: last - first + 1 }, (_, index) => first + index);
 }
 
+/** How many days from `from` to `to` (negative when `to` comes first). */
+export function calDaysBetween(from, to) {
+  return Math.round((calParse(to) - calParse(from)) / 86400000);
+}
+
+/**
+ * An hour as a clock reads it, from a number of hours dropped somewhere in a
+ * day's column: to the quarter hour, kept within the day.
+ */
+export function calClock(hours) {
+  const quarters = Math.min(23 * 4 + 3, Math.max(0, Math.round(Number(hours) * 4) || 0));
+  return `${String(Math.floor(quarters / 4)).padStart(2, '0')}:${String((quarters % 4) * 15).padStart(2, '0')}`;
+}
+
+/**
+ * Where an event goes once dragged in the agenda: picked up on `from`, put
+ * down on `to` — every day it takes up moves by as many, so a weekend stays a
+ * weekend. `at` is the new hour ('HH:MM'), null for the day's strip at the
+ * top, or left out to keep the one it had.
+ */
+export function calMoved(poll, from, to, at) {
+  const shift = calDaysBetween(from, to);
+  return {
+    date: calShift(poll.date, shift),
+    at: at === undefined ? poll.at || null : at,
+    until: poll.until && poll.until > poll.date ? calShift(poll.until, shift) : null,
+  };
+}
+
 /**
  * The days still to be voted on, as entries the calendar draws beside the
  * events: one per slot a poll offers — « samedi · 19:00 », « dimanche » —,
