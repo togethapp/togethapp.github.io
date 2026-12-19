@@ -44,6 +44,7 @@ import { swipeHtml, swipeable, bindSwipes } from './swipe.js';
 import { t, getLanguage } from './i18n.js';
 import { talkSumHtml } from './view-reacts.js';
 import { timelineRows, yearBreaks } from './timeline.js';
+import { agendaMode, agendaModesHtml, bindCalendar, calendarHtml } from './view-calendar.js';
 
 /* --------------------------------------------------------------- dépenses --- */
 
@@ -102,19 +103,31 @@ export function agendaView() {
     .sort((a, b) => b.updatedAt - a.updatedAt);
   const archivedEvents = shownDocs(state.polls).filter((poll) => isEvent(poll) && poll.archivedAt);
 
+  const decidingHtml = deciding.length
+    ? `<section class="section">
+         <div class="section__head"><h2>${escapeHtml(t('polls.toDecide'))}</h2></div>
+         <div class="game-list">${deciding.map(swipeable(pollCardHtml, isOrganiser)).join('')}</div>
+       </section>`
+    : '';
+  // A day, three days, a week, a month or a week by person: the calendar
+  // takes the place of the list, and what still looks for its day follows.
+  if (agendaMode() !== 'list') {
+    return `
+      ${flashHtml()}
+      ${newButtonHtml('#/agenda/new', t('events.new'), Boolean(dated.length || deciding.length))}
+      ${groupChipsHtml()}
+      ${agendaModesHtml()}
+      ${calendarHtml()}
+      ${decidingHtml}`;
+  }
+
   return `
     ${flashHtml()}
     ${newButtonHtml('#/agenda/new', t('events.new'), Boolean(dated.length || deciding.length))}
     ${groupChipsHtml()}
+    ${agendaModesHtml()}
 
-    ${
-      deciding.length
-        ? `<section class="section">
-             <div class="section__head"><h2>${escapeHtml(t('polls.toDecide'))}</h2></div>
-             <div class="game-list">${deciding.map(swipeable(pollCardHtml, isOrganiser)).join('')}</div>
-           </section>`
-        : ''
-    }
+    ${decidingHtml}
 
     <section class="section">
       <div class="section__head">
@@ -159,6 +172,7 @@ function withYears(polls, cardHtml) {
  */
 export function bindAgenda() {
   document.getElementById('open-timeline')?.addEventListener('click', openTimeline);
+  bindCalendar();
 }
 
 function openTimeline() {

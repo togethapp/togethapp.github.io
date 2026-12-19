@@ -4570,3 +4570,225 @@ body.playing .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   background: var(--accent-soft);
   color: var(--text);
 }
+
+/* -------------------------------------------------------------- calendar --- */
+/*
+ * The agenda as a calendar (src/view-calendar.js): a day, three days, a week,
+ * a month, a week by person. Events are small bars of the colour, the words in
+ * the ink made for it (--accent-text); today is the colour's pill.
+ */
+.cal-modes { margin: 4px 0 2px; }
+
+.cal { gap: 10px; }
+
+.cal__bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.cal__title { margin: 0; text-align: center; font-size: 1.05rem; }
+.cal__title::first-letter { text-transform: uppercase; }
+.cal__step { min-width: 40px; font-size: 1.3rem; line-height: 1; }
+
+.cal-chip,
+.cal-block {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 1px 4px;
+  border: none;
+  border-radius: 5px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+  cursor: pointer;
+}
+
+.cal-more { font-size: 0.66rem; font-weight: 650; color: var(--muted); }
+
+/* The month: seven columns, a line between days. */
+.cal-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 10px);
+  overflow: hidden;
+  background: var(--border);
+}
+
+.cal-month__head {
+  padding: 6px 0;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.cal-month__day {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+  min-height: 74px;
+  padding: 4px 2px;
+  border: none;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.cal-month__num {
+  align-self: center;
+  min-width: 26px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-month__day--out .cal-month__num { color: var(--muted); }
+.cal-month__day--chosen { background: var(--accent-soft); }
+.cal-month__day--today .cal-month__num,
+.cal-grid__head--today .cal-grid__num,
+.cal-people__day--today .cal-grid__num { background: var(--accent); color: var(--accent-text); font-weight: 750; }
+
+.cal-dayList { display: grid; gap: 8px; }
+.cal-dayList h3 { margin: 4px 0 0; }
+.cal-dayList h3::first-letter { text-transform: uppercase; }
+
+/* A day, three days, a week: the hours down the side, an hour 48px tall. */
+.cal-grid {
+  --cal-hour: 48px;
+  display: grid;
+  grid-template-columns: 46px repeat(var(--cal-days), minmax(0, 1fr));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 10px);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.cal-grid__head,
+.cal-people__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 0;
+  border: none;
+  border-left: 1px solid var(--border);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 650;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+.cal-grid__num {
+  min-width: 26px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-grid__allday {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 26px;
+  padding: 2px;
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+}
+
+.cal-grid__hour { padding: 0 4px; color: var(--muted); font-size: 0.66rem; font-variant-numeric: tabular-nums; }
+.cal-grid__hour--allday { display: flex; align-items: center; padding: 0 3px; border-top: 1px solid var(--border); font-size: 0.6rem; }
+
+.cal-grid__hours {
+  display: grid;
+  grid-auto-rows: var(--cal-hour);
+  border-top: 1px solid var(--border);
+}
+
+.cal-grid__body {
+  grid-column: 2 / -1;
+  display: grid;
+  grid-template-columns: repeat(var(--cal-days), minmax(0, 1fr));
+  height: calc(var(--cal-hours) * var(--cal-hour));
+  border-top: 1px solid var(--border);
+  background: repeating-linear-gradient(180deg, transparent 0 calc(var(--cal-hour) - 1px), color-mix(in srgb, var(--border) 70%, transparent) calc(var(--cal-hour) - 1px) var(--cal-hour));
+}
+
+.cal-grid__col { position: relative; min-width: 0; border-left: 1px solid var(--border); }
+.cal-grid__col--today { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+
+.cal-block {
+  position: absolute;
+  top: calc(var(--cal-top) * var(--cal-hour) + 1px);
+  left: calc(100% / var(--cal-share) * var(--cal-index) + 1px);
+  width: calc(100% / var(--cal-share) - 2px);
+  height: calc(var(--cal-hour) - 3px);
+  padding: 2px 4px;
+  white-space: normal;
+}
+
+.cal-block__hour { display: block; font-weight: 750; }
+
+/* A week's columns are narrow: the name on one line, cut at the edge, as on
+   a wall calendar; the hour is already said by the side. */
+.cal[data-cal-mode='week'] .cal-block { padding: 2px 3px; white-space: nowrap; }
+.cal[data-cal-mode='week'] .cal-block__hour { display: none; }
+
+/* By person: a row a day, a column a person; more people scroll sideways. */
+.cal-people__scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm, 10px); }
+
+.cal-people {
+  display: grid;
+  grid-template-columns: 52px repeat(var(--cal-cols), minmax(72px, 1fr));
+  min-width: 100%;
+  width: max-content;
+  background: var(--surface);
+}
+
+.cal-people__name {
+  padding: 8px 4px;
+  border-left: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-people__day { border-left: none; border-top: 1px solid var(--border); }
+
+.cal-people__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 3px;
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+}
