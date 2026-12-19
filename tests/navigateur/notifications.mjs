@@ -60,7 +60,7 @@ await gui.evaluate(() => navigator.serviceWorker.ready);
 await gui.reload();
 await gui.waitForSelector('#notify');
 check('les Réglages ont une section Notifications, qui dit ce qui est annoncé',
-  /Notifications[\s\S]*nouveautés[\s\S]*dates retenues[\s\S]*la veille/.test(await gui.locator('#notify').textContent()));
+  /Notifications[\s\S]*nouveautés[\s\S]*dates retenues[\s\S]*rappel avant un événement/.test(await gui.locator('#notify').textContent()));
 await gui.click('#notify-on');
 await gui.waitForFunction(() => /Activées sur cet appareil/.test(document.querySelector('#notify')?.textContent || ''), null, { timeout: 15000 });
 check('un toucher, et c’est activé', true);
@@ -74,6 +74,20 @@ check('et confié à la base pour Mifa, avec l’adresse de l’app',
   JSON.stringify(state.subscriptions));
 check('avec son fuseau, pour que le rappel de la veille sonne à son heure',
   state.subscriptions[0]?.tz === 'Asia/Tokyo', JSON.stringify(state.subscriptions));
+check('et les deux rappels, tant que Gui n’a rien choisi',
+  state.subscriptions[0]?.remind === 'eve hour', JSON.stringify(state.subscriptions));
+check('les Réglages proposent les rappels, la veille et une heure avant, cochés',
+  await gui.locator('[data-remind="eve"]').isChecked() && await gui.locator('[data-remind="hour"]').isChecked());
+await gui.locator('[data-remind="hour"]').uncheck();
+await gui.waitForFunction(() => /Rappels enregistrés/.test(document.body.textContent || ''), null, { timeout: 10000 });
+state = await seen();
+check('décocher « une heure avant » le dit à la base',
+  state.subscriptions.length === 1 && state.subscriptions[0].remind === 'eve', JSON.stringify(state.subscriptions));
+await gui.reload();
+await gui.waitForSelector('[data-remind="hour"]');
+check('et reste décoché à la réouverture', !(await gui.locator('[data-remind="hour"]').isChecked()));
+state = await seen();
+check('sans que la réouverture le remette', state.subscriptions[0]?.remind === 'eve', JSON.stringify(state.subscriptions));
 
 /* --- 2. Ce que Gui écrit prévient la fonction, une fois par nouveauté ---- */
 

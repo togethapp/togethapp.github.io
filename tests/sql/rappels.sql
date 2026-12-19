@@ -173,6 +173,93 @@ begin
 end;
 $$;
 
+-- 10. Une heure avant, et les rappels que chaque appareil choisit.
+do $$
+declare
+  v_gui text; v_alice text; v_bob text; v_code text; v_out jsonb; v_soon jsonb; v_soir text;
+  v_p256 text := 'BA3xkPq8MXN8qJ3wk_0BrivFfuUnIdGzFWzitn3FfhXJyS5nAgjhs3xLrV-TvwrlAz6OYo_vwuqCGf6w7SIYtlw';
+  v_auth text := 'IxNSocK0BfpuTPJ-9QH84w';
+  v_now bigint := (extract(epoch from now()) * 1000)::bigint;
+begin
+  select cle into v_gui from public.marque_points_new_group('Club');
+  v_code := public.marque_points_invite(v_gui, 60, 1)->>'code';
+  v_alice := public.marque_points_ask('Club', v_code, 'Alice', 'téléphone')->>'ticket';
+  perform public.marque_points_answer(v_gui, (public.marque_points_requests(v_gui))->0->>'id', true);
+  v_code := public.marque_points_invite(v_gui, 60, 1)->>'code';
+  v_bob := public.marque_points_ask('Club', v_code, 'Bob', 'téléphone')->>'ticket';
+  perform public.marque_points_answer(v_gui, (public.marque_points_requests(v_gui))->0->>'id', true);
+
+  -- a. ce que l'appareil choisit se garde ; une app d'avant n'y touche pas
+  perform public.marque_points_push_subscribe(v_gui, 'https://fcm.googleapis.com/fcm/send/club-gui-0123456789', v_p256, v_auth, 'fr', '', 'UTC');
+  perform public.marque_points_push_subscribe(v_alice, 'https://fcm.googleapis.com/fcm/send/club-alice-0123456789', v_p256, v_auth, 'fr', '', 'UTC', 'eve');
+  perform public.marque_points_push_subscribe(v_bob, 'https://fcm.googleapis.com/fcm/send/club-bob-0123456789', v_p256, v_auth, 'fr', '', 'UTC', 'n''importe hour quoi');
+  perform public.marque_points_push_subscribe(v_bob, 'https://fcm.googleapis.com/fcm/send/club-bob-0123456789', v_p256, v_auth, 'fr', '', 'UTC');
+  if (select remind from public.marque_points_push where endpoint like '%club-gui%') = 'eve hour'
+     and (select remind from public.marque_points_push where endpoint like '%club-alice%') = 'eve'
+     and (select remind from public.marque_points_push where endpoint like '%club-bob%') = 'hour' then
+    raise notice 'OK 10a : chaque appareil garde les rappels qu''il a choisis';
+  else raise notice 'ÉCHEC 10a'; end if;
+
+  -- b. dans l'heure : un rappel, à ceux qui le veulent ; pas trop tôt, pas
+  -- passé, pas sans heure, pas ce qu'on vient d'annoncer
+  perform public.marque_points_put('v_club_bientot', jsonb_build_object(
+    'kind','poll','id','v_club_bientot','question','Match','title','Match','fixed',true,
+    'date',to_char(now() at time zone 'UTC' + interval '30 minutes', 'YYYY-MM-DD'),
+    'at',to_char(now() at time zone 'UTC' + interval '30 minutes', 'HH24:MI'),
+    'createdAt',v_now,'updatedAt',v_now,'closedAt',v_now,'people','[]'::jsonb,'options','[]'::jsonb,'votes','{}'::jsonb), v_gui);
+  perform public.marque_points_put('v_club_tard', jsonb_build_object(
+    'kind','poll','id','v_club_tard','question','Dîner','fixed',true,
+    'date',to_char(now() at time zone 'UTC' + interval '90 minutes', 'YYYY-MM-DD'),
+    'at',to_char(now() at time zone 'UTC' + interval '90 minutes', 'HH24:MI'),
+    'createdAt',v_now,'updatedAt',v_now,'closedAt',v_now,'people','[]'::jsonb,'options','[]'::jsonb,'votes','{}'::jsonb), v_gui);
+  perform public.marque_points_put('v_club_passe', jsonb_build_object(
+    'kind','poll','id','v_club_passe','question','Café','fixed',true,
+    'date',to_char(now() at time zone 'UTC' - interval '10 minutes', 'YYYY-MM-DD'),
+    'at',to_char(now() at time zone 'UTC' - interval '10 minutes', 'HH24:MI'),
+    'createdAt',v_now,'updatedAt',v_now,'closedAt',v_now,'people','[]'::jsonb,'options','[]'::jsonb,'votes','{}'::jsonb), v_gui);
+  perform public.marque_points_put('v_club_neuf', jsonb_build_object(
+    'kind','poll','id','v_club_neuf','question','Apéro','fixed',true,
+    'date',to_char(now() at time zone 'UTC' + interval '20 minutes', 'YYYY-MM-DD'),
+    'at',to_char(now() at time zone 'UTC' + interval '20 minutes', 'HH24:MI'),
+    'createdAt',v_now,'updatedAt',v_now,'closedAt',v_now,'people','[]'::jsonb,'options','[]'::jsonb,'votes','{}'::jsonb), v_gui);
+  insert into public.marque_points_push_sent (doc_id, event)
+  values ('v_club_neuf', 'date:' || to_char(now() at time zone 'UTC' + interval '20 minutes', 'YYYY-MM-DD'));
+  perform public.marque_points_put('v_club_flou', jsonb_build_object(
+    'kind','poll','id','v_club_flou','question','Rando','fixed',true,
+    'date',to_char(now() at time zone 'UTC', 'YYYY-MM-DD'),'at','toute la journée',
+    'createdAt',v_now,'updatedAt',v_now,'closedAt',v_now,'people','[]'::jsonb,'options','[]'::jsonb,'votes','{}'::jsonb), v_gui);
+  select coalesce(jsonb_agg(r.value), '[]'::jsonb) into v_soon
+    from jsonb_array_elements(public.marque_points_push_reminders()) r where r.value->>'event' = 'soon';
+  if jsonb_array_length(v_soon) = 1 and v_soon->0->>'id' = 'v_club_bientot' and v_soon->0->>'group' = 'Club'
+     and v_soon->0->'doc'->>'title' = 'Match' and v_soon->0->'doc'->>'at' = to_char(now() at time zone 'UTC' + interval '30 minutes', 'HH24:MI')
+     and jsonb_array_length(v_soon->0->'targets') = 2
+     and (v_soon->0->'targets')::text like '%club-gui%' and (v_soon->0->'targets')::text like '%club-bob%' then
+    raise notice 'OK 10b : une heure avant, un rappel à ceux qui le veulent';
+  else raise notice 'ÉCHEC 10b : %', v_soon; end if;
+
+  -- c. une fois seulement ; l'heure changée, de nouveau
+  select coalesce(jsonb_agg(r.value), '[]'::jsonb) into v_soon
+    from jsonb_array_elements(public.marque_points_push_reminders()) r where r.value->>'event' = 'soon';
+  if jsonb_array_length(v_soon) = 0 then
+    raise notice 'OK 10c : le rappel d''une heure avant ne sonne qu''une fois';
+  else raise notice 'ÉCHEC 10c : %', v_soon; end if;
+
+  -- d. la veille, seulement à ceux qui la veulent
+  select name into v_soir from pg_timezone_names
+   where name ~ '^Etc/GMT' and extract(hour from now() at time zone name) = 20 limit 1;
+  update public.marque_points_push set tz = v_soir where endpoint like '%club-%';
+  perform public.marque_points_put('v_club_demain', jsonb_build_object(
+    'kind','poll','id','v_club_demain','question','Tournoi','fixed',true,
+    'date',to_char((now() at time zone v_soir)::date + 1, 'YYYY-MM-DD'),
+    'createdAt',v_now,'updatedAt',v_now,'closedAt',v_now,'people','[]'::jsonb,'options','[]'::jsonb,'votes','{}'::jsonb), v_gui);
+  select r.value into v_out from jsonb_array_elements(public.marque_points_push_reminders()) r
+   where r.value->>'id' = 'v_club_demain' and r.value->>'event' = 'eve';
+  if jsonb_array_length(v_out->'targets') = 2 and not (v_out->'targets')::text like '%club-bob%' then
+    raise notice 'OK 10d : la veille, seulement à ceux qui la veulent';
+  else raise notice 'ÉCHEC 10d : %', v_out; end if;
+end;
+$$;
+
 -- 9. la clé publique de la page n'appelle pas les rappels
 do $$
 begin
