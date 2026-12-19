@@ -142,6 +142,9 @@ export const state = {
   newEventHour: '',
   newEventUntil: '',
   newEventPeople: ['', ''],
+  // The day not known yet: a few slots for the group to vote on instead.
+  newEventVote: false,
+  newEventSlots: [{ day: '', at: '' }, { day: '', at: '' }],
   // The group whose whole list was ticked on the new event form (view-spends.js).
   newEventRosterFor: null,
   newPollQuestion: '',
@@ -470,7 +473,10 @@ function takePrefill(current) {
     if (people) state.newSpendPeople = people;
   } else if (current.name === 'new-event') {
     if (fill.title) state.newEventName = fill.title;
-    if (fill.day) state.newEventDay = fill.day;
+    if (fill.day) {
+      state.newEventDay = fill.day;
+      state.newEventVote = false;
+    }
     if (fill.hour) state.newEventHour = fill.hour;
     if (fill.until) state.newEventUntil = fill.until;
     if (people) state.newEventPeople = people;

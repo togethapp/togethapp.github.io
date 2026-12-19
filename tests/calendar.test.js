@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  calShift, calWeekStart, calMonthWeeks, calPeriod, calStep, calCovers, calOn, calHourOn, calHours,
+  calShift, calWeekStart, calMonthWeeks, calPeriod, calStep, calCovers, calOn, calHourOn, calHours, calProposed,
 } from '../src/calendar.js';
+import { createDatePoll, slotsToVote, seeksDay, isValidPoll, addChoice } from '../src/polls.js';
 
 test('days move across months, years and changes of clocks', () => {
   assert.equal(calShift('2026-12-31', 1), '2027-01-01');
@@ -62,4 +63,36 @@ test('the hours of a grid widen to take in what is shown', () => {
   const hours = calHours([{ date: '2026-12-20', at: '06:30' }, { date: '2026-12-20', at: '23:15' }], days);
   assert.equal(hours[0], 6);
   assert.equal(hours[hours.length - 1], 23);
+});
+
+test('an event whose day is to be voted on offers each slot once, in order', () => {
+  assert.deepEqual(slotsToVote([
+    { day: '2027-01-10', at: '' },
+    { day: '2027-01-09', at: '19:00' },
+    { day: '', at: '20:00' },
+    { day: '2027-01-09', at: '19:00' },
+    { day: '2027-01-09', at: '12:00' },
+  ]), [
+    { day: '2027-01-09', at: '12:00' },
+    { day: '2027-01-09', at: '19:00' },
+    { day: '2027-01-10', at: null },
+  ]);
+  const poll = createDatePoll({ name: 'Raclette', names: ['Léa'], slots: [{ day: '2027-01-09', at: '19:00' }, { day: '2027-01-10', at: '' }] });
+  assert.ok(isValidPoll(poll));
+  assert.equal(poll.title, 'Raclette');
+  assert.equal(poll.date, null);
+  assert.equal(poll.options.length, 2);
+  assert.ok(seeksDay(poll), 'it waits in the agenda, under « À décider »');
+});
+
+test('the slots still to vote on show on their days, pointing at their poll', () => {
+  let poll = createDatePoll({ name: 'Raclette', slots: [{ day: '2027-01-09', at: '19:00' }, { day: '2027-01-10' }] });
+  poll = addChoice(poll, { text: 'Kayak', day: '2027-01-11' });
+  const shown = calProposed([poll]);
+  assert.deepEqual(shown.map(({ date, at, id, proposed }) => ({ date, at, id, proposed })), [
+    { date: '2027-01-09', at: '19:00', id: poll.id, proposed: true },
+    { date: '2027-01-10', at: null, id: poll.id, proposed: true },
+  ]);
+  assert.equal(calHourOn(shown[0], '2027-01-09'), 19);
+  assert.deepEqual(calOn(shown, '2027-01-10').map((entry) => entry.optionId), [poll.options[1].id]);
 });
