@@ -125,13 +125,13 @@ test('Christmas is imposed until 3 January 2027 included, then the choices come 
   assert.deepEqual(firstPaint({ look: 'noel' }), { season: 'autumn', look: 'noel', decor: 'noel' });
 });
 
-test('raclette night is for « Les Skitcheurs » only, until 21 December 2026 included', () => {
+test('raclette night is for « Les Skitcheurs » only, until 20 December 2026 included', () => {
   const sunday = new Date(2026, 11, 20, 18);
   assert.equal(skyRaclette(['Les Skitcheurs'], sunday), true);
   assert.equal(skyRaclette(['Famille', ' les  skitcheurs '], sunday), true);
   assert.equal(skyRaclette(['Skitcheurs'], sunday), true);
   assert.equal(skyRaclette(['Famille'], sunday), false);
   assert.equal(skyRaclette([], sunday), false);
-  assert.equal(skyRaclette(['Les Skitcheurs'], new Date(2026, 11, 21, 23, 59)), true);
-  assert.equal(skyRaclette(['Les Skitcheurs'], new Date(2026, 11, 22, 0, 0)), false);
+  assert.equal(skyRaclette(['Les Skitcheurs'], new Date(2026, 11, 20, 23, 59)), true);
+  assert.equal(skyRaclette(['Les Skitcheurs'], new Date(2026, 11, 21, 0, 0)), false);
 });

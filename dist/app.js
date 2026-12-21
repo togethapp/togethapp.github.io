@@ -3336,7 +3336,7 @@ function skyImposedLook(date = new Date()) {
 return date >= new Date(2026, 11, 1) && date < new Date(2027, 0, 4) ? 'noel' : '';
 }
 function skyRaclette(names, date = new Date()) {
-if (date >= new Date(2026, 11, 22)) return false;
+if (date >= new Date(2026, 11, 21)) return false;
 const fold = (name) => String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 return names.some((name) => /^(les )?skitcheurs?$/.test(fold(name)));
 }

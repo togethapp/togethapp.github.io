@@ -1057,7 +1057,7 @@ a { color: inherit; }
     animation: santa-back 120s linear 50s infinite backwards, santa-bob 2.6s ease-in-out infinite alternate;
   }
 
-  /* Raclette night, for « Les Skitcheurs » only and until 21 December 2026
+  /* Raclette night, for « Les Skitcheurs » only and until 20 December 2026
      (data-raclette, set by view-look.js from src/sky.js): half-wheels of
      cheese drift across, turning as they go and melting on the way: the wheel
      goes soft (squashed a little more each second) while what runs off it
