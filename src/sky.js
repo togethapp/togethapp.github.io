@@ -79,11 +79,11 @@ export function skyImposedLook(date = new Date()) {
 /**
  * Raclette night: melting cheeses and wood fires among the Christmas
  * decorations, for the group « Les Skitcheurs » only (a device that holds it,
- * whatever the case or accents of its name) and until Monday 21 December
+ * whatever the case or accents of its name) and until Sunday 20 December
  * 2026 included. Gone from then on, for everyone.
  */
 export function skyRaclette(names, date = new Date()) {
-  if (date >= new Date(2026, 11, 22)) return false;
+  if (date >= new Date(2026, 11, 21)) return false;
   const fold = (name) => String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
   return names.some((name) => /^(les )?skitcheurs?$/.test(fold(name)));
 }
