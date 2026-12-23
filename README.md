@@ -886,9 +886,11 @@ quelqu'un qui frappe. Toucher la notification ouvre la bonne page.
   ouvert. » (les lignes et les sondages de sa chaîne) ; pour un séjour déjà
   commencé, ses activités du lendemain. Une fois par événement et par fuseau,
   pas pour une date annoncée il y a moins de douze heures. L'appareil donne
-  son fuseau en s'abonnant ; une tâche GitHub (`.github/workflows/rappels.yml`,
-  `tools/rappels.js`) demande tous les quarts d'heure à `notifier` ce qui est dû
-  (`marque_points_push_reminders`), et l'app à l'ouverture aussi, au cas où.
+  son fuseau en s'abonnant ; la base (`supabase/rappels.sql`, pg_cron et pg_net)
+  demande toutes les cinq minutes à `notifier` ce qui est dû
+  (`marque_points_push_reminders`) ; en secours, une tâche GitHub
+  (`.github/workflows/rappels.yml`, `tools/rappels.js`), que GitHub ne lance que
+  quelques fois par jour, et l'app à l'ouverture.
 - **Une heure avant** un événement ou une activité qui a une heure : « Dans
   moins d'une heure : Raclette à 20:00. » Une fois par heure de début et par
   fuseau, pas s'il a été annoncé il y a moins d'une heure. Réglages →

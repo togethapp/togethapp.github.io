@@ -3716,7 +3716,7 @@ Ce qu'une notification contient (le nom du groupe, le titre du document, la
 date) est chiffré pour l'appareil qui la reçoit : le service d'envoi
 (Apple, Google, Microsoft, Mozilla) ne la lit pas.
 
-### 4. Le rappel de la veille : rien à faire
+### 4. Les rappels : la veille, et une heure avant
 
 La veille d'un événement, **entre 18 h et 23 h à l'heure de chaque
 appareil**, ceux du groupe reçoivent « Demain : Raclette à 20:00. Reste à
@@ -3731,15 +3731,34 @@ s'il vient d'être annoncé. Chacun choisit sur son appareil les rappels qu'il
 veut (Réglages → Notifications : « La veille au soir », « Une heure avant ») ;
 les deux tant qu'il n'a rien dit.
 
-Quelqu'un doit demander, tous les quarts d'heure, s'il y a un rappel à
-envoyer : c'est **GitHub**, qui le fait tout seul (onglet **Actions** du dépôt →
-**Rappels**). Chaque course dit dans son journal ce que la
+Quelqu'un doit demander, régulièrement, s'il y a un rappel à envoyer : c'est la
+**base elle-même**, toutes les cinq minutes (extensions `pg_cron` et `pg_net`).
+À faire une fois : **SQL Editor → New query**, collez tout
+[`supabase/rappels.sql`](../supabase/rappels.sql) → **Run**. Attendu : une ligne,
+`together-rappels`, `*/5 * * * *`, `true`. Le fichier porte l'adresse et la clé
+publique de `src/config.js` : changez-les ensemble.
+
+Pour vérifier, cinq à dix minutes plus tard, dans une nouvelle requête :
+
+```sql
+select created, status_code, content, error_msg
+  from net._http_response order by id desc limit 3;
+```
+
+Attendu : `200` et `{"status":"ok","reminders":0,"sent":0}` (ou plus, s'il y
+avait un rappel à envoyer). `400` : la fonction `notifier` est à recoller
+(point 2) ; `401` : sa vérification du JWT est à désactiver ; `502` : la mise à
+jour SQL est à passer. Pour arrêter : `select cron.unschedule('together-rappels');`.
+
+**GitHub** demande aussi, en secours (onglet **Actions** du dépôt →
+**Rappels**), mais ne lance ses tâches que quelques fois par jour : trop peu, à
+lui seul, pour le rappel une heure avant. Chaque course dit dans son journal ce que la
 fonction a répondu (`"reminders":1,"sent":3`), ou ce qui manque : la fonction
 `notifier` à recoller (point 2), la mise à jour SQL à passer. Elle n'échoue
 jamais, pour ne pas vous envoyer un e-mail par heure. L'app, à l'ouverture,
 demande aussi : un rappel n'est envoyé qu'une fois, quel que soit qui demande.
 
-> **Si les rappels s'arrêtent** après deux mois sans aucun changement dans le
+> **Si la tâche de GitHub s'arrête** après deux mois sans aucun changement dans le
 > dépôt : GitHub met alors en pause les tâches à heure fixe. **Actions →
 > Rappels → Enable workflow** les relance.
 
@@ -3828,7 +3847,8 @@ psql "$SUPABASE_DB_URL" -f base/public.sql       # puis l'app : tables, fonction
 Dans un projet Supabase **neuf** (le même mot de passe ou un autre), les deux
 fichiers passent tels quels ; refaites ensuite les étapes 4 et 5 (nouvelle
 adresse et nouvelle clé dans l'app), 8 et 10 (les deux fonctions) et 9 (le
-modèle d'e-mail). Dans la base **existante**, il faut d'abord vider ce qui
+modèle d'e-mail), et repassez `supabase/rappels.sql` avec la nouvelle adresse
+et la nouvelle clé (étape 10, point 4). Dans la base **existante**, il faut d'abord vider ce qui
 s'y trouve : c'est là que l'aide de Claude compte. La copie contient tout le
 schéma `public` (tables, fonctions, droits, lignes) et les comptes
 (`auth.users`, `auth.identities`) ; pas les réglages de Supabase (modèle

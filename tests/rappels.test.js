@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 
+import { REMOTE } from '../src/config.js';
+import { normaliseUrl } from '../src/remote.js';
 import { remind } from '../tools/rappels.js';
 
 const CONFIG = { url: 'https://p.supabase.co/rest/v1/', key: 'cle-publique' };
@@ -29,4 +32,11 @@ test('without a database, an older notifier or the SQL update, it says so instea
   assert.match(await remind(CONFIG, notifier(502, { status: 'error', message: 'database unreachable' }).fetchImpl), /mise à jour SQL/);
   const offline = async () => { throw new Error('fetch failed'); };
   assert.match(await remind(CONFIG, offline), /Pas de réponse : fetch failed/);
+});
+
+test('the database’s own job calls the same notifier, with the same public key', async () => {
+  const sql = await readFile(new URL('../supabase/rappels.sql', import.meta.url), 'utf8');
+  assert.ok(sql.includes(`url := '${normaliseUrl(REMOTE.url)}/functions/v1/notifier'`), 'the address of src/config.js');
+  assert.ok(sql.includes(`(values ('${REMOTE.key}'))`), 'the key of src/config.js');
+  assert.match(sql, /body := '\{"action":"remind"\}'::jsonb/);
 });

@@ -1,4 +1,6 @@
-# Les rappels : tous les quarts d'heure, demande à la fonction « notifier »
+# Les rappels, en secours : la base les demande elle-même toutes les cinq
+# minutes (supabase/rappels.sql). GitHub, réglé sur tous les quarts d'heure, ne
+# lance cette tâche que toutes les 5 à 7 h. Elle demande à la fonction « notifier »
 # s'il y a un événement demain (rappel de la veille, entre 18 h et 23 h à
 # l'heure de chaque appareil) ou dans l'heure (rappel une heure avant). C'est
 # la base qui décide, et qui n'envoie chaque rappel qu'une fois.

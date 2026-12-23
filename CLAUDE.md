@@ -53,8 +53,9 @@ RPC `security definer` ; la table n'est jamais exposée.
   rebâtir pour voir un changement. Liste explicite `MODULES` : un nouveau
   module s'y ajoute (pas dans `SHELL` de `sw.js`, qui garde les fichiers de `dist/`). Pas d'import renommé (`as`), pas deux
   noms identiques au niveau supérieur de deux modules (tout finit dans une portée).
-- Rappels (la veille, une heure avant) : `.github/workflows/rappels.yml` (tous les quarts d'heure)
-  → `tools/rappels.js` → `notifier` → `marque_points_push_reminders`.
+- Rappels (la veille, une heure avant) : `supabase/rappels.sql` (pg_cron, toutes les 5 min, passé à la main)
+  → `notifier` → `marque_points_push_reminders` ; en secours `.github/workflows/rappels.yml` →
+  `tools/rappels.js` (GitHub ne le lance que toutes les 5 à 7 h).
 - Site en ligne : `.github/workflows/site.yml` (toutes les heures) ouvre le
   site et ses fichiers essentiels, rouge s'il ne répond pas ; lu par l'agent
   programmé du matin (tâche Claude, hors dépôt).

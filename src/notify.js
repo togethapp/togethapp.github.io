@@ -53,9 +53,9 @@ export function rememberTold(told, key, limit = 400) {
 
 /**
  * Whether this device, opened, asks for the reminders due (the eve's, the
- * hour before's) — once a quarter of an hour at most. They are asked every
- * quarter of an hour anyway, from GitHub (tools/rappels.js); this is for when
- * that run is late or paused. The database sends each reminder once,
+ * hour before's) — once a quarter of an hour at most. The database asks every
+ * five minutes anyway (supabase/rappels.sql); this is for when that job is
+ * not installed or stopped. The database sends each reminder once,
  * whoever asks.
  */
 export function mayAskReminders(lastAsked, now = new Date()) {
