@@ -1,6 +1,7 @@
 /**
- * The reminders, asked every quarter of an hour by .github/workflows/rappels.yml:
- * this tells the notifier function to look. The database says what is due —
+ * The reminders, asked by .github/workflows/rappels.yml as a fallback: the
+ * database asks by itself every five minutes (supabase/rappels.sql), GitHub
+ * runs this only every few hours. This tells the notifier function to look. The database says what is due —
  * an event tomorrow, at the evening of each device's own time zone, or a timed
  * one within the hour — and remembers what it sent, so asking twice sends
  * nothing twice.

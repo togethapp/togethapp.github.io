@@ -285,7 +285,7 @@ export async function syncPush() {
   askReminders();
 }
 
-/** Ask for the reminders due, in case the run every quarter of an hour is late. */
+/** Ask for the reminders due, in case the database's own job is not running. */
 function askReminders() {
   let last = 0;
   try {

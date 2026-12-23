@@ -408,7 +408,7 @@ async function sendPush(subscription, message, vapid, subject, fetchImpl = fetch
  *                                         or a board: the group hears them
  * POST { action: 'remind' }               the eve of tomorrow's events, and the
  *                                         hour before a timed one, asked
- *                                         every quarter hour (tools/rappels.js); the
+ *                                         every five minutes (supabase/rappels.sql); the
  *                                         database says what is due, once
  */
 
