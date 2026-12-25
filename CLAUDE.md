@@ -59,6 +59,9 @@ RPC `security definer` ; la table n'est jamais exposée.
 - Site en ligne : `.github/workflows/site.yml` (toutes les heures) ouvre le
   site et ses fichiers essentiels, rouge s'il ne répond pas ; lu par l'agent
   programmé du matin (tâche Claude, hors dépôt).
+- Contrôle des rappels : `.github/workflows/controle-rappels.yml` →
+  `tools/controle-rappels.sh` lit dans la base (secret `SUPABASE_DB_URL`) ce que
+  pg_cron a fait, rouge si c'est en panne ; lu par le même agent.
 - Sauvegarde nocturne : `.github/workflows/sauvegarde.yml` → `tools/sauvegarde.sh`
   (pg_dump chiffré, artefact 90 jours ; secrets `SUPABASE_DB_URL`,
   `BACKUP_PASSPHRASE` ; DEPLOIEMENT.md étape 12).

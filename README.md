@@ -890,7 +890,9 @@ quelqu'un qui frappe. Toucher la notification ouvre la bonne page.
   demande toutes les cinq minutes à `notifier` ce qui est dû
   (`marque_points_push_reminders`) ; en secours, une tâche GitHub
   (`.github/workflows/rappels.yml`, `tools/rappels.js`), que GitHub ne lance que
-  quelques fois par jour, et l'app à l'ouverture.
+  quelques fois par jour, et l'app à l'ouverture. Que la base les demande bien,
+  `.github/workflows/controle-rappels.yml` le vérifie (`tools/controle-rappels.sh`,
+  lecture seule), rouge sinon.
 - **Une heure avant** un événement ou une activité qui a une heure : « Dans
   moins d'une heure : Raclette à 20:00. » Une fois par heure de début et par
   fuseau, pas s'il a été annoncé il y a moins d'une heure. Réglages →

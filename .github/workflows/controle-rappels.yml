@@ -1,0 +1,33 @@
+# Les rappels partent-ils ? La base les demande elle-même toutes les cinq
+# minutes (supabase/rappels.sql) ; cette course lit ce qu'elle a fait, sans rien
+# envoyer ni modifier, et passe au rouge si la tâche est arrêtée ou si la
+# fonction « notifier » ne répond plus 200 : l'agent du matin le lit et le
+# signale. À ne pas confondre avec rappels.yml, le secours qui les demande.
+# Sans le secret SUPABASE_DB_URL (docs/DEPLOIEMENT.md, étape 12), elle le dit
+# et s'arrête sans échouer.
+name: Contrôle des rappels
+
+on:
+  schedule:
+    - cron: '29 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  controle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read what the database's own job did
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::notice::Pas de contrôle : il manque le secret SUPABASE_DB_URL (docs/DEPLOIEMENT.md, étape 12)."
+            exit 0
+          fi
+          command -v psql > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq postgresql-client > /dev/null; }
+          tools/controle-rappels.sh

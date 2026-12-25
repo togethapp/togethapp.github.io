@@ -3750,6 +3750,11 @@ avait un rappel à envoyer). `400` : la fonction `notifier` est à recoller
 (point 2) ; `401` : sa vérification du JWT est à désactiver ; `502` : la mise à
 jour SQL est à passer. Pour arrêter : `select cron.unschedule('together-rappels');`.
 
+Ensuite, c'est surveillé : avec le secret `SUPABASE_DB_URL` (étape 12), la
+course **Contrôle des rappels** (onglet **Actions**) lit plusieurs fois par jour
+ce que la base a fait, sans rien envoyer, et passe au rouge si la tâche est
+arrêtée ou si la fonction ne répond plus `200`.
+
 **GitHub** demande aussi, en secours (onglet **Actions** du dépôt →
 **Rappels**), mais ne lance ses tâches que quelques fois par jour : trop peu, à
 lui seul, pour le rappel une heure avant. Chaque course dit dans son journal ce que la
