@@ -40,3 +40,12 @@ test('the database’s own job calls the same notifier, with the same public key
   assert.ok(sql.includes(`(values ('${REMOTE.key}'))`), 'the key of src/config.js');
   assert.match(sql, /body := '\{"action":"remind"\}'::jsonb/);
 });
+
+test('the check looks at the very job the database runs', async () => {
+  const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
+  const [, job] = (await read('../supabase/rappels.sql')).match(/cron\.schedule\('([^']+)', '\*\/5/);
+  const check = await read('../supabase/controle-rappels.sql');
+  assert.ok(check.includes(`where jobname = '${job}'`));
+  assert.match(check, /^begin read only;$/m);
+  assert.ok(!/select[^;]*\bcontent\b/i.test(check.replace(/--.*/g, '')), 'the public log never shows what was answered');
+});
