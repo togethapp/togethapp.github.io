@@ -37,6 +37,7 @@ import { endNewsVisit } from './view-news.js';
 import { bindAccount, privacyView, syncAccount } from './view-account.js';
 import { bindInstall, startInstall } from './view-install.js';
 import { applyLook, applyRaclette, bindLook, refreshSky } from './view-look.js';
+import { resendUnsent } from './send.js';
 import { bindPullToRefresh, commitPendingDelete, swipeable } from './swipe.js';
 import { prefillOf, withoutPrefill } from './prefill.js';
 import { bindNotify, syncPush } from './view-notify.js';
@@ -1361,6 +1362,8 @@ function startTalking() {
     if (document.visibilityState === 'visible') void catchUpQuietly();
   });
   window.addEventListener('focus', () => void catchUpQuietly());
+  // The network is back: what waited for it goes up now.
+  window.addEventListener('online', () => void resendUnsent({ now: true }));
 
   // And while it stays open in front of someone: the answers to a poll left
   // on the list, or on the overview, arrive without anyone having to leave

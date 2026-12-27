@@ -118,6 +118,14 @@ check('coupé, il sort du groupe — et le compte ne l’y ramène pas', ((await
 const session = await neuf.evaluate(() => JSON.parse(localStorage.getItem('marque-points:account:v1') || 'null'));
 await neuf.goto(`${B}#/settings/account`);
 await neuf.waitForSelector('#account-out-all');
+// Hors ligne : pas fait, donc pas annoncé comme fait.
+await neuf.context().setOffline(true);
+await neuf.click('#account-out-all');
+await neuf.click('.dialog--ask [data-answer="yes"]');
+await neuf.waitForSelector('.banner--warn');
+check('hors ligne, « partout » n’est pas annoncé comme fait', /Pas fait/.test(await neuf.textContent('.banner--warn'))
+  && (await neuf.evaluate(() => localStorage.getItem('marque-points:account:v1') || 'null')) !== 'null');
+await neuf.context().setOffline(false);
 await neuf.click('#account-out-all');
 await neuf.click('.dialog--ask [data-answer="yes"]');
 await neuf.waitForSelector('#account-email');

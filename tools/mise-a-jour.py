@@ -103,6 +103,10 @@ out = "\n".join([
 --      chaque prénom, par jeu et par difficulté.
 --  18. le rappel une heure avant un événement qui a une heure, et le choix,
 --      sur chaque appareil, des rappels qu'il veut (la veille, une heure avant).
+--  19. deux votes arrivés au même instant sont gardés tous les deux ; ce
+--      qu'un visiteur envoie de mal formé, ou daté du futur, est ignoré ; le
+--      plafond d'essais d'un lot tient aussi contre des essais simultanés ; et
+--      l'adresse de l'agenda ne donne plus aucun identifiant de document.
 --
 -- Généré depuis docs/DEPLOIEMENT.md, étape 2 bis ; un test vérifie que les
 -- deux disent la même chose. Modifiez le guide, pas ce fichier seul.
@@ -129,6 +133,7 @@ function('marque_points_agenda'),
 function('marque_points_forget_calendar'),
 function('marque_points_put_set'),
 function('marque_points_forget_set'),
+function('marque_points_open_set'),
 "-- Les mêmes droits qu'avant, sur les nouvelles versions, rien de plus ;\n-- et la fonte des votes n'est qu'un outil de l'écriture, pas une porte.\n" + "\n".join(
     [grant(n) for n in ['marque_points_invite', 'marque_points_put', 'marque_points_delete', 'marque_points_group_docs', 'marque_points_agenda',
                          'marque_points_calendar', 'marque_points_forget_calendar', 'marque_points_put_set', 'marque_points_forget_set']]

@@ -620,3 +620,15 @@ test('ce qui a été payé ailleurs voyage avec la ligne', () => {
   assert.deepEqual(merged.lines[0].paidIn, { currency: 'GBP', amount: 3000, rate: 0.86 });
   assert.ok(isValidSpend(merged));
 });
+
+test('fusion : deux personnes ajoutées en même temps restent, si une dépense les nomme', () => {
+  const base = createSpend({ name: 'Week-end', names: ['Gui', 'Alice'] });
+  const here = addSpendPerson(base, 'Bob');
+  const withBob = addSpend(here, { text: 'Gîte', amount: 9000, by: idOf(here, 'Bob') });
+  const there = addSpendPerson({ ...base, updatedAt: base.updatedAt + 5 }, 'Chloé');
+  const withChloe = addSpend(there, { text: 'Courses', amount: 3000, by: idOf(there, 'Chloé') });
+  for (const merged of [mergeSpends(withBob, withChloe), mergeSpends(withChloe, withBob)]) {
+    assert.deepEqual(merged.people.map((p) => p.name).sort(), ['Alice', 'Bob', 'Chloé', 'Gui']);
+    assert.equal(balances(merged).reduce((sum, one) => sum + one.balance, 0), 0);
+  }
+});

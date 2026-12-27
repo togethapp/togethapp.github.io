@@ -100,6 +100,8 @@ check('la semaine : rien ne se recouvre', !(await overlaps()));
 await shoot('semaine');
 
 /* ---- un événement s'ouvre ---------------------------------------------- */
+// Le dimanche, demain est dans la semaine suivante.
+if (new Date().getDay() === 0) await page.click('[data-cal-step="1"]');
 await page.click(`.cal-grid [data-goto="#/poll/${seul.id}"]`);
 await page.waitForFunction((id) => location.hash === `#/poll/${id}`, seul.id);
 check('un événement s’ouvre d’un toucher', true);
@@ -108,6 +110,7 @@ check('un événement s’ouvre d’un toucher', true);
 await page.goto(`${APP}#/agenda`);
 await page.waitForSelector('[data-agenda-mode]');
 await page.click('[data-agenda-mode="day"]');
+if (await page.isEnabled('[data-cal-today]')) await page.click('[data-cal-today]');
 await page.waitForSelector('.cal-grid');
 const colours = await page.evaluate((id) => {
   const fond = (node) => getComputedStyle(node).backgroundColor;

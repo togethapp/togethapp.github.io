@@ -570,6 +570,7 @@
 'account.synced': 'Groupes ou sondages retrouvés depuis votre compte.',
 'account.upToDate': 'Tout est à jour.',
 'account.signOut': 'Se déconnecter',
+'account.signOutAllFailed': 'Pas fait : la base partagée n’a pas répondu. Vos appareils sont toujours connectés, réessayez.',
 'account.signOutAll': 'Se déconnecter de tous les appareils',
 'account.signOutAllConfirm': 'Déconnecter votre compte de tous les appareils, celui-ci compris ? Utile pour un téléphone perdu : faites aussi couper cet appareil dans le groupe (Groupes → Qui est dans le groupe → Couper). Ce qui est sur chaque appareil y reste.',
 'account.signedOutAll': 'Déconnecté de tous les appareils (d’ici une heure au plus pour ceux qui sont ouverts).',
@@ -1354,7 +1355,10 @@
 'share.text': '{title}\nLa partie en cours sur Together : {link}',
 'share.loading': 'Ouverture de la partie…',
 'share.pushFailed':
-'Enregistré ici, mais pas envoyé aux autres. Cela repartira à la prochaine modification.',
+'Enregistré ici, mais pas encore envoyé aux autres. Cela partira tout seul dès que la base partagée répondra.',
+'share.notSent': 'Pas envoyé : la base partagée n’a pas répondu. Réessayez une fois connecté.',
+'share.pushRefused':
+'Enregistré ici, mais la base partagée l’a refusé : les autres ne le verront pas. Êtes-vous toujours dans ce groupe ?',
 'share.deleted': '« {name} » a été supprimé par son auteur : il est retiré de cet appareil.',
 'home.storedShared': 'Tout est enregistré sur cet appareil. « Partager » l’envoie dans un groupe.',
 'action.copy': 'Copier',

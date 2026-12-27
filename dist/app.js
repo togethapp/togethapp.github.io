@@ -1157,6 +1157,10 @@ seen.add(key);
 return true;
 });
 }
+function arePeople(people) {
+return Array.isArray(people)
+&& people.every((person) => person && typeof person.id === 'string' && typeof person.name === 'string');
+}
 function hasPerson(document_, name, exceptId = null) {
 const key = sameName(name);
 return Boolean(key) && document_.people.some((person) => person.id !== exceptId && sameName(person.name) === key);
@@ -1482,7 +1486,7 @@ value &&
 typeof value === 'object' &&
 value.kind === 'list' &&
 typeof value.id === 'string' &&
-Array.isArray(value.people) &&
+arePeople(value.people) &&
 Array.isArray(value.items) &&
 value.items.every((item) => item && typeof item.id === 'string' && typeof item.text === 'string'),
 );
@@ -1785,7 +1789,7 @@ const options = [
 const votes = { ...older.votes };
 for (const [key, vote] of Object.entries(newer.votes)) {
 const held = votes[key];
-if (!held || (vote.at || 0) >= (held.at || 0)) votes[key] = vote;
+if (!held || (vote?.at || 0) >= (held.at || 0)) votes[key] = vote;
 }
 const live = new Set(options.map((option) => option.id));
 for (const key of Object.keys(votes)) {
@@ -1819,7 +1823,7 @@ value &&
 typeof value === 'object' &&
 value.kind === 'poll' &&
 typeof value.id === 'string' &&
-Array.isArray(value.people) &&
+arePeople(value.people) &&
 Array.isArray(value.options) &&
 value.options.every((option) => option && typeof option.id === 'string' && typeof option.text === 'string') &&
 value.votes &&
@@ -2342,7 +2346,10 @@ const lines = [
 (line) => byId.has(line.id) && !newer.lines.some((other) => other.id === line.id),
 ),
 ];
-const people = (newer.peopleAt || 0) >= (older.peopleAt || 0) ? newer.people : older.people;
+const [chosen, other] = (newer.peopleAt || 0) >= (older.peopleAt || 0) ? [newer.people, older.people] : [older.people, newer.people];
+const named = new Set(lines.flatMap((line) => [line.by, ...line.forWhom]));
+const missing = other.filter((person) => named.has(person.id) && !chosen.some((one) => one.id === person.id));
+const people = missing.length ? [...chosen, ...missing] : chosen;
 const sameLines =
 lines.length === newer.lines.length && lines.every((line, index) => line === newer.lines[index]);
 const sameRemoved = Object.keys(removed).length === Object.keys(newer.removed || {}).length;
@@ -2362,7 +2369,7 @@ value &&
 typeof value === 'object' &&
 value.kind === 'spend' &&
 typeof value.id === 'string' &&
-Array.isArray(value.people) &&
+arePeople(value.people) &&
 Array.isArray(value.lines) &&
 value.lines.every(
 (line) =>
@@ -4052,6 +4059,14 @@ function savePrefs(prefs) {
 const stored = loadPrefs();
 return write(PREFS_KEY, { ...stored, ...prefs });
 }
+const UNSENT_KEY = 'marque-points:unsent:v1';
+function loadUnsent() {
+const value = read(UNSENT_KEY, []);
+return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : [];
+}
+function saveUnsent(ids) {
+return write(UNSENT_KEY, ids);
+}
 const ACCOUNT_KEY = 'marque-points:account:v1';
 function loadAccount() {
 const value = read(ACCOUNT_KEY, null);
@@ -5218,6 +5233,80 @@ document.addEventListener('touchcancel', () => {
 start = null;
 hide();
 });
+}
+
+// ---- src/send.js -----------------------------------------------------
+const sending = new Map();
+function noteUnsent(id, waiting) {
+const held = loadUnsent();
+if (held.includes(id) === waiting) return;
+saveUnsent(waiting ? [...held, id] : held.filter((one) => one !== id));
+}
+function worthRetrying(error) {
+const status = error?.status;
+return !status || status >= 500 || status === 408 || status === 429;
+}
+async function pushMerged(changed, { valid, adopt, find }) {
+let outgoing = changed;
+try {
+const stored = await state.remote.get(changed.id);
+if (valid(stored) && adopt(stored)) {
+outgoing = find(changed.id) || changed;
+if (!isBusy()) render();
+}
+} catch {
+}
+await state.remote.put(outgoing, keyFor(outgoing), organiserSecret(outgoing.id));
+}
+function pushDocument(document_) {
+const kind = kindOf(document_);
+if (kind === 'poll') return pushPoll(document_);
+if (kind === 'board') return pushBoard(document_);
+if (kind === 'list') return pushMerged(document_, { valid: isValidList, adopt: adoptList, find: getList });
+if (kind === 'spend') return pushMerged(document_, { valid: isValidSpend, adopt: adoptSpend, find: getSpend });
+return pushMerged(document_, { valid: isValidGame, adopt: adoptGame, find: getGame });
+}
+async function send(changed, { quiet = false } = {}) {
+const { id } = changed;
+noteUnsent(id, true);
+if (sending.has(id)) {
+sending.set(id, true);
+return;
+}
+try {
+let next = changed;
+while (next) {
+sending.set(id, false);
+await pushDocument(next);
+next = sending.get(id) ? everything().find((one) => one.id === id) : null;
+}
+noteUnsent(id, false);
+} catch (error) {
+if (!worthRetrying(error)) noteUnsent(id, false);
+if (!quiet || wasDeleted(error)) pushFailed(changed)(error);
+} finally {
+sending.delete(id);
+}
+}
+function pushFailed(changed) {
+return (error) => {
+if (wasDeleted(error)) dropDeleted(changed.id);
+else flash(t(worthRetrying(error) ? 'share.pushFailed' : 'share.pushRefused'), 'error');
+};
+}
+const RESEND_EVERY = 20000;
+let resentAt = 0;
+async function resendUnsent({ now = false } = {}) {
+if (!state.remote || navigator.onLine === false) return;
+const waiting = loadUnsent();
+if (!waiting.length || (!now && Date.now() - resentAt < RESEND_EVERY)) return;
+resentAt = Date.now();
+for (const id of waiting) {
+if (sending.has(id)) continue;
+const held = everything().find((one) => one.id === id);
+if (held?.shared) await send(held, { quiet: true });
+else noteUnsent(id, false);
+}
 }
 
 // ---- src/routes.js ---------------------------------------------------
@@ -6668,24 +6757,6 @@ function keptElsewhere(changed, { store = false } = {}) {
 if (state.remote && changed?.shared) return true;
 return Boolean(store && state.store && changed);
 }
-async function pushMerged(changed, { valid, adopt, find }) {
-let outgoing = changed;
-try {
-const stored = await state.remote.get(changed.id);
-if (valid(stored) && adopt(stored)) {
-outgoing = find(changed.id) || changed;
-if (!isBusy()) render();
-}
-} catch {
-}
-await state.remote.put(outgoing, keyFor(outgoing), organiserSecret(outgoing.id));
-}
-function pushFailed(changed) {
-return (error) => {
-if (wasDeleted(error)) dropDeleted(changed.id);
-else flash(t('share.pushFailed'), 'error');
-};
-}
 async function whenAbsent(id) {
 const held = everything().find((one) => one.id === id);
 if (!held?.shared || !state.remote) return false;
@@ -6736,7 +6807,7 @@ const ok = savePolls(state.polls);
 if (!ok && !keptElsewhere(changed)) flash(t('home.storageWarning'), 'error');
 if (state.store && changed) void state.store.save(changed);
 if (state.remote && changed?.shared) {
-pushPoll(changed).catch(pushFailed(changed));
+void send(changed);
 }
 return ok;
 }
@@ -6762,7 +6833,7 @@ const ok = saveSpends(state.spends);
 if (!ok && !keptElsewhere(changed)) flash(t('home.storageWarning'), 'error');
 if (state.store && changed) void state.store.save(changed);
 if (state.remote && changed?.shared) {
-pushMerged(changed, { valid: isValidSpend, adopt: adoptSpend, find: getSpend }).catch(pushFailed(changed));
+void send(changed);
 }
 return ok;
 }
@@ -7790,14 +7861,14 @@ const ok = saveGames(state.games);
 if (!ok && !keptElsewhere(changed, { store: true })) flash(t('home.storageWarning'), 'error');
 if (state.store && changed) void state.store.save(changed);
 if (state.remote && changed?.shared) {
-pushMerged(changed, { valid: isValidGame, adopt: adoptGame, find: getGame }).catch(pushFailed(changed));
+void send(changed);
 }
 return ok;
 }
-function forget(id, game = null) {
+function forget(id) {
+state.games = state.games.filter((game) => game.id !== id);
 saveGames(state.games);
 if (state.store) void state.store.remove(id);
-if (state.remote) state.remote.remove(id, keyFor(game), organiserSecret(id)).catch(() => {});
 }
 function getGame(id) {
 return state.games.find((game) => game.id === id) || null;
@@ -7811,7 +7882,7 @@ const ok = saveLists(state.lists);
 if (!ok && !keptElsewhere(changed)) flash(t('home.storageWarning'), 'error');
 if (state.store && changed) void state.store.save(changed);
 if (state.remote && changed?.shared) {
-pushMerged(changed, { valid: isValidList, adopt: adoptList, find: getList }).catch(pushFailed(changed));
+void send(changed);
 }
 return ok;
 }
@@ -10561,7 +10632,7 @@ function persistBoard(changed) {
 const ok = saveBoards(state.boards);
 if (!ok && !keptElsewhere(changed)) flash(t('home.storageWarning'), 'error');
 if (state.store && changed) void state.store.save(changed);
-if (state.remote && changed?.shared) pushBoard(changed).catch(pushFailed(changed));
+if (state.remote && changed?.shared) void send(changed);
 return ok;
 }
 async function pushBoard(changed) {
@@ -11029,7 +11100,8 @@ const next = { ...document_, shared: true, groupId: group.id, updatedAt: Date.no
 try {
 await state.remote.put(next, group.key, organiserSecret(next.id));
 } catch (error) {
-pushFailed(next)(error);
+if (wasDeleted(error)) dropDeleted(next.id);
+else flash(t('share.notSent'), 'error');
 render();
 return;
 }
@@ -11129,7 +11201,7 @@ const copy = poll ? organise(fresh) : fresh;
 try {
 await state.remote.put(copy, group.key, organiserSecret(copy.id));
 } catch {
-flash(t('share.pushFailed'), 'error');
+flash(t('share.notSent'), 'error');
 render();
 return;
 }
@@ -11745,6 +11817,7 @@ people: fixedPeople(found), me: held.me || knownAs(found),
 return true;
 }
 async function catchUpAll() {
+await resendUnsent();
 let taken = 0;
 for (const group of groups()) {
 try {
@@ -11764,7 +11837,9 @@ return taken;
 const SYNC_EVERY = 20000;
 const SYNC_HEARD = 120000;
 async function catchUpQuietly() {
-if (!state.remote || !groups().length) return;
+if (!state.remote) return;
+await resendUnsent();
+if (!groups().length) return;
 const every = liveCoversGroups() ? SYNC_HEARD : SYNC_EVERY;
 if (state.syncedAt && Date.now() - state.syncedAt < every) return;
 const taken = await catchUpAll();
@@ -11776,7 +11851,7 @@ if (!state.remote) return 0;
 const rows = await state.remote.groupDocs(group.key);
 let taken = 0;
 for (const row of rows) {
-const held = getGame(row.id) || getList(row.id) || getPoll(row.id);
+const held = getGame(row.id) || getList(row.id) || getPoll(row.id) || getSpend(row.id) || getBoard(row.id);
 if (held && (row.updatedAt || 0) <= (held.updatedAt || 0)) continue;
 if (await pullAny(row.id)) taken += 1;
 }
@@ -13019,21 +13094,30 @@ return newsOf(everything().filter((one) => inGroup(one, group.id)), last, { me: 
 let awaiting = '';
 let lastSync = 0;
 let syncing = null;
+let refreshing = null;
 const RESYNC_MS = 10 * 60 * 1000;
 function account() {
 return loadAccount();
 }
-async function accountToken() {
+function accountToken() {
 const session = account();
-if (!session || !state.remote) return null;
-if (session.expires - Date.now() > 60 * 1000) return session.access;
+if (!session || !state.remote) return Promise.resolve(null);
+if (session.expires - Date.now() > 60 * 1000) return Promise.resolve(session.access);
+refreshing ||= refreshAccount(session).finally(() => {
+refreshing = null;
+});
+return refreshing;
+}
+async function refreshAccount(session) {
 try {
 const fresh = await state.remote.refreshSession(session.refresh);
 if (!fresh) throw new Error('no session');
 saveAccount({ ...fresh, email: fresh.email || session.email, sent: session.sent });
 return fresh.access;
 } catch (error) {
-if (error?.status >= 400 && error?.status < 500) saveAccount(null);
+const now = account();
+if (now && now.refresh !== session.refresh) return now.access;
+if (error?.status && !worthRetrying(error)) saveAccount(null);
 return null;
 }
 }
@@ -13263,8 +13347,21 @@ flash(t(answer?.status === 'partial' ? 'account.deletedPartly' : 'account.delete
 render();
 });
 const signOut = async (everywhere) => {
-const session = account();
-if (session?.access) await state.remote.signOut(session.access, everywhere).catch(() => null);
+let done = false;
+try {
+const token = await accountToken();
+if (token) {
+await state.remote.signOut(token, everywhere);
+done = true;
+}
+} catch {
+done = false;
+}
+if (everywhere && !done) {
+flash(t('account.signOutAllFailed'), 'error');
+render();
+return;
+}
 saveAccount(null);
 flash(t(everywhere ? 'account.signedOutAll' : 'account.signedOut'));
 render();
@@ -17123,7 +17220,7 @@ stopWatching();
 view.innerHTML = statsView();
 } else if (current.name === 'new') {
 stopWatching();
-const games = partHere(current, 'games', () => togetherPart('games', () => ({ PRESETS, PRESET_GROUPS, actionsHtml, addRound, archiveGame, ask, attachedHtml, backButtonHtml, cardCount, chainButtonsHtml, completingScore, createGame, dealerFor, destinationForNew, download, emptyHelperEntry, escapeHtml, eventLinkHtml, flash, flashHtml, forget, formatDate, gameStatus, gameTitle, getPreset, helperTotal, inGroupHtml, isEmptyEntry, landing, makeDialog, myName, myNameIn, navigate, parseIntOrNull, parseScore, persist, presetConfig, presetLabel, recentNames, removeRound, renamePlayer, render, replaceGame, replayGame, resetGroupChoice, rosterForNew, rosterName, roundScore, setFinished, shareBarHtml, shareLink, showCopyDialog, standings, startSharing, state, t, tapCard, toggleSwitch, totals, undoCard, updateRound, validateRound, view, willBeInHtml, withMeFirst, withoutMe })), '#/games');
+const games = partHere(current, 'games', () => togetherPart('games', () => ({ PRESETS, PRESET_GROUPS, actionsHtml, addRound, archiveGame, ask, attachedHtml, backButtonHtml, cardCount, chainButtonsHtml, completingScore, createGame, dealerFor, destinationForNew, download, emptyHelperEntry, escapeHtml, eventLinkHtml, flash, flashHtml, forget, formatDate, gameStatus, gameTitle, getPreset, helperTotal, inGroupHtml, isEmptyEntry, landing, makeDialog, myName, myNameIn, navigate, parseIntOrNull, parseScore, persist, presetConfig, presetLabel, recentNames, removeEverywhere, removeRound, renamePlayer, render, replaceGame, replayGame, resetGroupChoice, rosterForNew, rosterName, roundScore, setFinished, shareBarHtml, shareLink, showCopyDialog, standings, startSharing, state, t, tapCard, toggleSwitch, totals, undoCard, updateRound, validateRound, view, willBeInHtml, withMeFirst, withoutMe })), '#/games');
 if (games) {
 view.innerHTML = games.newGameView();
 games.bindNewGame();
@@ -17159,7 +17256,7 @@ watchGame(game.id);
 if (state.editingRoundId && !game.rounds.some((round) => round.id === state.editingRoundId)) {
 state.editingRoundId = null;
 }
-const games = partHere(current, 'games', () => togetherPart('games', () => ({ PRESETS, PRESET_GROUPS, actionsHtml, addRound, archiveGame, ask, attachedHtml, backButtonHtml, cardCount, chainButtonsHtml, completingScore, createGame, dealerFor, destinationForNew, download, emptyHelperEntry, escapeHtml, eventLinkHtml, flash, flashHtml, forget, formatDate, gameStatus, gameTitle, getPreset, helperTotal, inGroupHtml, isEmptyEntry, landing, makeDialog, myName, myNameIn, navigate, parseIntOrNull, parseScore, persist, presetConfig, presetLabel, recentNames, removeRound, renamePlayer, render, replaceGame, replayGame, resetGroupChoice, rosterForNew, rosterName, roundScore, setFinished, shareBarHtml, shareLink, showCopyDialog, standings, startSharing, state, t, tapCard, toggleSwitch, totals, undoCard, updateRound, validateRound, view, willBeInHtml, withMeFirst, withoutMe })), '#/games');
+const games = partHere(current, 'games', () => togetherPart('games', () => ({ PRESETS, PRESET_GROUPS, actionsHtml, addRound, archiveGame, ask, attachedHtml, backButtonHtml, cardCount, chainButtonsHtml, completingScore, createGame, dealerFor, destinationForNew, download, emptyHelperEntry, escapeHtml, eventLinkHtml, flash, flashHtml, forget, formatDate, gameStatus, gameTitle, getPreset, helperTotal, inGroupHtml, isEmptyEntry, landing, makeDialog, myName, myNameIn, navigate, parseIntOrNull, parseScore, persist, presetConfig, presetLabel, recentNames, removeEverywhere, removeRound, renamePlayer, render, replaceGame, replayGame, resetGroupChoice, rosterForNew, rosterName, roundScore, setFinished, shareBarHtml, shareLink, showCopyDialog, standings, startSharing, state, t, tapCard, toggleSwitch, totals, undoCard, updateRound, validateRound, view, willBeInHtml, withMeFirst, withoutMe })), '#/games');
 if (games) {
 view.innerHTML = games.gameView(game);
 games.bindGame(game);
@@ -17571,6 +17668,7 @@ document.addEventListener('visibilitychange', () => {
 if (document.visibilityState === 'visible') void catchUpQuietly();
 });
 window.addEventListener('focus', () => void catchUpQuietly());
+window.addEventListener('online', () => void resendUnsent({ now: true }));
 setInterval(() => {
 if (document.visibilityState === 'visible') void catchUpQuietly();
 }, 5000);

@@ -5,21 +5,21 @@
  * so the two may import each other.
  */
 
-import { flash, render, state, view, adoptGame, writtenNames, markTouched } from './app.js';
+import { flash, render, state, view, writtenNames, markTouched } from './app.js';
 import {
   askForText, flashHtml, groupChipsHtml, kindsHtml, attachedHtml, chainButtonsHtml, backButtonHtml, hintHtml, newButtonHtml, peopleHtml,
 } from './view-bits.js';
 import { escapeHtml, formatDate, formatDay, everything } from './format.js';
 import { navigate } from './routes.js';
 import {
-  actionsHtml, eventLinkHtml, eventTagHtml, keptElsewhere, openSignatureDialog, pushFailed, pushMerged, shareBarHtml, signed,
+  actionsHtml, eventLinkHtml, eventTagHtml, keptElsewhere, openSignatureDialog, shareBarHtml, signed,
   signedByHtml,
   whenAbsent,
 } from './view-polls.js';
 import { ask, makeDialog, showCopyDialog } from './view-share.js';
 import { sameName } from './stats.js';
 import {
-  hiddenByGroupHtml, inGroupHtml, keyFor, landing, myName, organiserSecret, resetGroupChoice,
+  hiddenByGroupHtml, inGroupHtml, landing, myName, resetGroupChoice,
   shownDocs, startSharing, willBeInHtml,
   removeEverywhere, peopleFieldsHtml, bindRosterPick, peopleForNew, rosterFor, myNameFor,
 } from './view-groups.js';
@@ -27,7 +27,7 @@ import { listFlowsHtml } from './view-flows.js';
 import { money } from './view-spends.js';
 import { accountsFor, estimateOf, paidLines } from './flows.js';
 import { showAmount, spendCurrency, priceCurrency } from './spends.js';
-import { recentNames, isValidGame } from './model.js';
+import { recentNames } from './model.js';
 import {
   createList, addItems, newLines, renameItem, assignItem, toggleItem, removeItem, reuseList, addListPerson,
   renameListPerson, removeListPerson, shareOut, progress, mergeLists, isValidList, setItemDue,
@@ -37,6 +37,7 @@ import { recentPeople, withMeFirst } from './people.js';
 import { isLive, isLate } from './dashboard.js';
 import { saveGames, saveLists } from './storage.js';
 import { listLink } from './remote.js';
+import { send } from './send.js';
 import { swipeHtml, swipeable, bindSwipes } from './swipe.js';
 import { t, getLanguage } from './i18n.js';
 
@@ -381,17 +382,17 @@ export function persist(changed) {
   // business landing in a database they never chose.
   if (state.remote && changed?.shared) {
     // A failure here must never cost the player their round: the local copy is
-    // already written, and the next change pushes again.
-    pushMerged(changed, { valid: isValidGame, adopt: adoptGame, find: getGame }).catch(pushFailed(changed));
+    // already written, and what did not go up is tried again (send.js).
+    void send(changed);
   }
   return ok;
 }
 
-/** `game` is the one just removed from the list: it says which group it was in. */
-export function forget(id, game = null) {
+/** Drop a game from this device, once the database has let go of it (removeEverywhere). */
+export function forget(id) {
+  state.games = state.games.filter((game) => game.id !== id);
   saveGames(state.games);
   if (state.store) void state.store.remove(id);
-  if (state.remote) state.remote.remove(id, keyFor(game), organiserSecret(id)).catch(() => {});
 }
 
 export function getGame(id) {
@@ -411,7 +412,7 @@ export function persistList(changed) {
   if (!ok && !keptElsewhere(changed)) flash(t('home.storageWarning'), 'error');
   if (state.store && changed) void state.store.save(changed);
   if (state.remote && changed?.shared) {
-    pushMerged(changed, { valid: isValidList, adopt: adoptList, find: getList }).catch(pushFailed(changed));
+    void send(changed);
   }
   return ok;
 }

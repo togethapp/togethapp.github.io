@@ -14,7 +14,8 @@ import {
 import { escapeHtml, formatDate } from './format.js';
 import { navigate } from './routes.js';
 import { docTopic } from './live.js';
-import { actionsHtml, eventLinkHtml, eventTagHtml, keptElsewhere, pushFailed, shareBarHtml, whenAbsent } from './view-polls.js';
+import { send } from './send.js';
+import { actionsHtml, eventLinkHtml, eventTagHtml, keptElsewhere, shareBarHtml, whenAbsent } from './view-polls.js';
 import { archivedHtml } from './view-lists.js';
 import { ask, makeDialog } from './view-share.js';
 import {
@@ -606,7 +607,7 @@ export function persistBoard(changed) {
   const ok = saveBoards(state.boards);
   if (!ok && !keptElsewhere(changed)) flash(t('home.storageWarning'), 'error');
   if (state.store && changed) void state.store.save(changed);
-  if (state.remote && changed?.shared) pushBoard(changed).catch(pushFailed(changed));
+  if (state.remote && changed?.shared) void send(changed);
   return ok;
 }
 
@@ -615,7 +616,7 @@ export function persistBoard(changed) {
  * keeps whatever it is sent, so a copy written straight away would erase the
  * cards and strokes someone else added since this device last looked.
  */
-async function pushBoard(changed) {
+export async function pushBoard(changed) {
   let outgoing = changed;
   try {
     const stored = await state.remote.get(changed.id);

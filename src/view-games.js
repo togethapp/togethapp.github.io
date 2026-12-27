@@ -14,6 +14,7 @@ import { actionsHtml, eventLinkHtml, shareBarHtml } from './view-polls.js';
 import { forget, persist, replaceGame } from './view-lists.js';
 import {
   inGroupHtml, landing, myName, resetGroupChoice, startSharing, willBeInHtml, destinationForNew, myNameIn, rosterForNew, rosterName,
+  removeEverywhere,
 } from './view-groups.js';
 import { PRESETS, PRESET_GROUPS, getPreset, presetConfig } from './games.js';
 import {
@@ -1142,8 +1143,8 @@ export function bindGame(game) {
 
   view.querySelector('#delete-game')?.addEventListener('click', async () => {
     if (!(await ask(t('game.confirmDeleteGame'), { confirmLabel: t('action.delete'), danger: true }))) return;
-    state.games = state.games.filter((item) => item.id !== game.id);
-    forget(game.id, game);
+    if (!(await removeEverywhere(game))) return;
+    forget(game.id);
     navigate('#/games');
   });
 }

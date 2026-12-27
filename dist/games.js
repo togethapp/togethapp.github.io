@@ -1,5 +1,5 @@
 // Généré par tools/bundle.js — modifiez les sources, pas ce fichier.
-(globalThis.TOGETHER_PARTS ||= {}).games = ({ PRESETS, PRESET_GROUPS, actionsHtml, addRound, archiveGame, ask, attachedHtml, backButtonHtml, cardCount, chainButtonsHtml, completingScore, createGame, dealerFor, destinationForNew, download, emptyHelperEntry, escapeHtml, eventLinkHtml, flash, flashHtml, forget, formatDate, gameStatus, gameTitle, getPreset, helperTotal, inGroupHtml, isEmptyEntry, landing, makeDialog, myName, myNameIn, navigate, parseIntOrNull, parseScore, persist, presetConfig, presetLabel, recentNames, removeRound, renamePlayer, render, replaceGame, replayGame, resetGroupChoice, rosterForNew, rosterName, roundScore, setFinished, shareBarHtml, shareLink, showCopyDialog, standings, startSharing, state, t, tapCard, toggleSwitch, totals, undoCard, updateRound, validateRound, view, willBeInHtml, withMeFirst, withoutMe }) => {
+(globalThis.TOGETHER_PARTS ||= {}).games = ({ PRESETS, PRESET_GROUPS, actionsHtml, addRound, archiveGame, ask, attachedHtml, backButtonHtml, cardCount, chainButtonsHtml, completingScore, createGame, dealerFor, destinationForNew, download, emptyHelperEntry, escapeHtml, eventLinkHtml, flash, flashHtml, forget, formatDate, gameStatus, gameTitle, getPreset, helperTotal, inGroupHtml, isEmptyEntry, landing, makeDialog, myName, myNameIn, navigate, parseIntOrNull, parseScore, persist, presetConfig, presetLabel, recentNames, removeEverywhere, removeRound, renamePlayer, render, replaceGame, replayGame, resetGroupChoice, rosterForNew, rosterName, roundScore, setFinished, shareBarHtml, shareLink, showCopyDialog, standings, startSharing, state, t, tapCard, toggleSwitch, totals, undoCard, updateRound, validateRound, view, willBeInHtml, withMeFirst, withoutMe }) => {
 // ---- src/tarot.js ----------------------------------------------------
 const THRESHOLDS = { 0: 56, 1: 51, 2: 41, 3: 36 };
 const TOTAL_POINTS = 91;
@@ -1293,8 +1293,8 @@ render();
 });
 view.querySelector('#delete-game')?.addEventListener('click', async () => {
 if (!(await ask(t('game.confirmDeleteGame'), { confirmLabel: t('action.delete'), danger: true }))) return;
-state.games = state.games.filter((item) => item.id !== game.id);
-forget(game.id, game);
+if (!(await removeEverywhere(game))) return;
+forget(game.id);
 navigate('#/games');
 });
 }

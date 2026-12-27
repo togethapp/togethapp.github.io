@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { withMeFirst, withoutMe, distinctNames, addPerson, renamePerson, hasPerson } from '../src/people.js';
-import { createList } from '../src/lists.js';
-import { createPoll } from '../src/polls.js';
-import { createSpend } from '../src/spends.js';
+import { withMeFirst, withoutMe, distinctNames, addPerson, renamePerson, hasPerson, arePeople } from '../src/people.js';
+import { createList, isValidList } from '../src/lists.js';
+import { createPoll, isValidPoll, mergePolls } from '../src/polls.js';
+import { createSpend, isValidSpend } from '../src/spends.js';
 
 test('an empty form offers me as its first person', () => {
   assert.deepEqual(withMeFirst(['', ''], 'Gui'), ['Gui', '']);
@@ -64,4 +64,22 @@ test('a document never has the same person twice, however the name is written', 
   assert.equal(renamePerson(list, gui.id, 'GUI').people[0].name, 'GUI');
   assert.equal(hasPerson(list, 'alice'), true);
   assert.equal(hasPerson(list, 'alice', alice.id), false);
+});
+
+test('un document dont une personne n’en est pas une est refusé, il arrêtait l’app', () => {
+  assert.equal(arePeople([{ id: 'a', name: 'Gui' }]), true);
+  for (const people of [null, [null], [{ id: 'a' }], [{ name: 'Gui' }], ['Gui']]) {
+    assert.equal(arePeople(people), false);
+    assert.equal(isValidList({ ...createList({ name: 'Courses', names: ['Gui'] }), people }), false);
+    assert.equal(isValidPoll({ ...createPoll({ question: 'Quand ?', names: ['Gui'], options: ['Samedi'] }), people }), false);
+    assert.equal(isValidSpend({ ...createSpend({ name: 'Week-end', names: ['Gui'] }), people }), false);
+  }
+  assert.equal(isValidList(createList({ name: 'Courses', names: ['Gui'] })), true);
+  assert.equal(isValidPoll(createPoll({ question: 'Quand ?', names: ['Gui'], options: ['Samedi'] })), true);
+  assert.equal(isValidSpend(createSpend({ name: 'Week-end', names: ['Gui'] })), true);
+});
+
+test('une case de vote vide n’arrête pas la fusion', () => {
+  const poll = createPoll({ question: 'Quand ?', names: ['Gui'], options: ['Samedi'] });
+  assert.doesNotThrow(() => mergePolls(poll, { ...poll, updatedAt: poll.updatedAt + 1, votes: { 'x|y': null } }));
 });
