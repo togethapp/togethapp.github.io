@@ -10,7 +10,9 @@
 import { flash, pullAny, render, state } from './app.js';
 import { isBusy, liveCoversGroups } from './watch.js';
 import { showsGate } from './view-join.js';
-import { getPoll, pullPoll } from './view-polls.js';
+import { getPoll, getSpend, pullPoll } from './view-polls.js';
+import { getBoard } from './view-ideas.js';
+import { resendUnsent } from './send.js';
 import { getGame, getList } from './view-lists.js';
 import { savePrefs } from './storage.js';
 import { t } from './i18n.js';
@@ -238,6 +240,7 @@ export async function refreshGroup(group) {
  * the other when neither has the document open.
  */
 export async function catchUpAll() {
+  await resendUnsent();
   let taken = 0;
   for (const group of groups()) {
     try {
@@ -271,7 +274,10 @@ const SYNC_HEARD = 120000;
  * front — which on a phone is what "I switched from Safari to the app" means.
  */
 export async function catchUpQuietly() {
-  if (!state.remote || !groups().length) return;
+  if (!state.remote) return;
+  // What this device could not send goes first — a visitor's vote included.
+  await resendUnsent();
+  if (!groups().length) return;
   // Every group heard as it changes: asking is only a net, in case an
   // announcement was lost.
   const every = liveCoversGroups() ? SYNC_HEARD : SYNC_EVERY;
@@ -291,7 +297,7 @@ export async function catchUpWith(group) {
   const rows = await state.remote.groupDocs(group.key);
   let taken = 0;
   for (const row of rows) {
-    const held = getGame(row.id) || getList(row.id) || getPoll(row.id);
+    const held = getGame(row.id) || getList(row.id) || getPoll(row.id) || getSpend(row.id) || getBoard(row.id);
     if (held && (row.updatedAt || 0) <= (held.updatedAt || 0)) continue;
     if (await pullAny(row.id)) taken += 1;
   }

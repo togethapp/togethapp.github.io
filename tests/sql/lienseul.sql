@@ -27,7 +27,7 @@ begin
   -- 3. l'agenda du groupe ne le porte pas
   v_token := public.marque_points_calendar(v_key)->>'token';
   v_agenda := public.marque_points_agenda(v_token);
-  if jsonb_array_length(v_agenda->'docs') = 1 and v_agenda->'docs'->0->>'id' = 'v_famille_0001' then
+  if jsonb_array_length(v_agenda->'docs') = 1 and v_agenda->'docs'->0->>'question' like '%raclette%' then
     raise notice 'OK 3 : l''agenda du groupe (FamilyWall) ne le porte pas';
   else raise notice 'ÉCHEC 3 : %', v_agenda; end if;
 

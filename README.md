@@ -1178,6 +1178,7 @@ src/dashboard.js  ce que tient un groupe, et le dossier d'une personne
 src/search.js     la recherche : des mots trouvés sans accents ni majuscules
 src/spends.js     les comptes de dépenses : parts, soldes, remboursements
 src/swipe.js      glisser vers la gauche pour supprimer, partout pareil
+src/send.js       envoi vers la base : dans l'ordre, et repris au retour du réseau
 src/ideas.js      les tableaux d'idées : notes, croquis en traits, fusion
 src/ics.js        l'écriture des fichiers .ics (iCalendar, à la main)
 supabase/functions/agenda/  la fonction qui sert l'agenda d'un groupe

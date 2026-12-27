@@ -20,6 +20,7 @@ import { ask } from './view-share.js';
 import { CONTACT } from './config.js';
 import { deviceLabel, groups, myName, rememberGroup, setMyName } from './view-groups.js';
 import { catchUpQuietly } from './view-knock.js';
+import { worthRetrying } from './send.js';
 import { t } from './i18n.js';
 import { loadAccount, saveAccount, savePrefs } from './storage.js';
 
@@ -29,6 +30,8 @@ let awaiting = '';
 let lastSync = 0;
 /** One sync at a time. */
 let syncing = null;
+/** And one renewal of the session at a time. */
+let refreshing = null;
 
 const RESYNC_MS = 10 * 60 * 1000;
 
@@ -42,19 +45,32 @@ export function account() {
  * signed out — or when the account can no longer be refreshed, which signs
  * this device out rather than fail at every call.
  */
-export async function accountToken() {
+export function accountToken() {
   const session = account();
-  if (!session || !state.remote) return null;
-  if (session.expires - Date.now() > 60 * 1000) return session.access;
+  if (!session || !state.remote) return Promise.resolve(null);
+  if (session.expires - Date.now() > 60 * 1000) return Promise.resolve(session.access);
+  // A refresh token serves once: two calls at the same moment share one.
+  refreshing ||= refreshAccount(session).finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+}
+
+async function refreshAccount(session) {
   try {
     const fresh = await state.remote.refreshSession(session.refresh);
     if (!fresh) throw new Error('no session');
     saveAccount({ ...fresh, email: fresh.email || session.email, sent: session.sent });
     return fresh.access;
   } catch (error) {
+    // Another tab refreshed it first, and spent the token: its session is the
+    // good one.
+    const now = account();
+    if (now && now.refresh !== session.refresh) return now.access;
     // Refused (the account was removed, the refresh token spent): out. No
-    // answer at all (offline): keep the session, and try again later.
-    if (error?.status >= 400 && error?.status < 500) saveAccount(null);
+    // answer (offline) or too many asked at once: keep the session, and try
+    // again later.
+    if (error?.status && !worthRetrying(error)) saveAccount(null);
     return null;
   }
 }
@@ -322,8 +338,23 @@ export function bindAccount() {
     render();
   });
   const signOut = async (everywhere) => {
-    const session = account();
-    if (session?.access) await state.remote.signOut(session.access, everywhere).catch(() => null);
+    // A token still good: with one that has run out, the database refuses, and
+    // a lost phone would stay signed in while this page said otherwise.
+    let done = false;
+    try {
+      const token = await accountToken();
+      if (token) {
+        await state.remote.signOut(token, everywhere);
+        done = true;
+      }
+    } catch {
+      done = false;
+    }
+    if (everywhere && !done) {
+      flash(t('account.signOutAllFailed'), 'error');
+      render();
+      return;
+    }
     saveAccount(null);
     flash(t(everywhere ? 'account.signedOutAll' : 'account.signedOut'));
     render();

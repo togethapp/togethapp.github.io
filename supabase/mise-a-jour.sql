@@ -55,6 +55,10 @@
 --      chaque prénom, par jeu et par difficulté.
 --  18. le rappel une heure avant un événement qui a une heure, et le choix,
 --      sur chaque appareil, des rappels qu'il veut (la veille, une heure avant).
+--  19. deux votes arrivés au même instant sont gardés tous les deux ; ce
+--      qu'un visiteur envoie de mal formé, ou daté du futur, est ignoré ; le
+--      plafond d'essais d'un lot tient aussi contre des essais simultanés ; et
+--      l'adresse de l'agenda ne donne plus aucun identifiant de document.
 --
 -- Généré depuis docs/DEPLOIEMENT.md, étape 2 bis ; un test vérifie que les
 -- deux disent la même chose. Modifiez le guide, pas ce fichier seul.
@@ -143,8 +147,12 @@ as $$
            end), '{}'::jsonb)
     from (
       select coalesce(s.key, i.key) as key, s.value as stored, i.value as incoming
-        from jsonb_each(case when jsonb_typeof(p_stored) = 'object' then p_stored else '{}'::jsonb end) s
-        full join jsonb_each(case when jsonb_typeof(p_incoming) = 'object' then p_incoming else '{}'::jsonb end) i
+        from (select e.key, e.value
+                from jsonb_each(case when jsonb_typeof(p_stored) = 'object' then p_stored else '{}'::jsonb end) e
+               where jsonb_typeof(e.value) = 'object') s
+        full join (select e.key, e.value
+                from jsonb_each(case when jsonb_typeof(p_incoming) = 'object' then p_incoming else '{}'::jsonb end) e
+               where jsonb_typeof(e.value) = 'object') i
           on s.key = i.key
     ) cells;
 $$;
@@ -202,6 +210,10 @@ declare
   v_unlock jsonb;
   v_drop jsonb;
   v_next jsonb;
+  -- L'heure la plus tardive qu'un visiteur puisse donner : demain. Une heure
+  -- venue d'un futur lointain rendrait « en retard » tout ce que
+  -- l'organisateur change ensuite, et le sondage serait figé pour tous.
+  v_latest numeric := floor(extract(epoch from now()) * 1000) + 86400000;
 begin
   if p_id is null or length(p_id) < 8 or length(p_id) > 128 then
     raise exception 'identifiant invalide';
@@ -214,9 +226,12 @@ begin
   v_unlock := p_data->'unlock';
   p_data := p_data - 'unlock';
 
+  -- La ligne est retenue le temps d'écrire : deux votes arrivés au même
+  -- instant liraient sinon la même copie, et le second effacerait le premier.
   select data, owner_hash into v_stored, v_owner
     from public.marque_points_games
-   where id = p_id and code_hash is null;
+   where id = p_id and code_hash is null
+     for update;
 
   -- FOUND, et non une variable remplie par la requête : quand aucune ligne ne
   -- revient, SELECT … INTO met toutes ses variables à NULL, la témoin comprise.
@@ -291,20 +306,21 @@ begin
     v_next := v_stored || jsonb_build_object(
       'reacts', public.marque_points_merge_votes(v_stored->'reacts', p_data->'reacts'),
       'comments', public.marque_points_merge_votes(v_stored->'comments', p_data->'comments'),
-      'updatedAt', greatest(coalesce((v_stored->>'updatedAt')::numeric, 0),
-                            coalesce((p_data->>'updatedAt')::numeric, 0)));
+      'updatedAt', least(v_latest, greatest(coalesce((v_stored->>'updatedAt')::numeric, 0),
+                            coalesce((p_data->>'updatedAt')::numeric, 0))));
     if v_stored->>'fixed' = 'true' and jsonb_typeof(p_data->'people') = 'array' then
       v_next := v_next || jsonb_build_object(
         'people', coalesce(v_stored->'people', '[]'::jsonb) || coalesce((
           select jsonb_agg(n.value)
             from jsonb_array_elements(p_data->'people') n
-           where jsonb_typeof(n.value) = 'object'
+           where jsonb_typeof(n.value->'id') = 'string'
+             and jsonb_typeof(n.value->'name') = 'string'
              and not exists (
              select 1 from jsonb_array_elements(coalesce(v_stored->'people', '[]'::jsonb)) o
               where o.value->>'id' = n.value->>'id')
         ), '[]'::jsonb),
-        'peopleAt', greatest(coalesce((v_stored->>'peopleAt')::numeric, 0),
-                             coalesce((p_data->>'peopleAt')::numeric, 0)));
+        'peopleAt', least(v_latest, greatest(coalesce((v_stored->>'peopleAt')::numeric, 0),
+                            coalesce((p_data->>'peopleAt')::numeric, 0))));
     end if;
     if v_next = v_stored then
       return;
@@ -340,8 +356,11 @@ begin
                                  then v_stored->'removed' else '{}'::jsonb end) || v_drop,
                 'people', coalesce(v_stored->'people', '[]'::jsonb) || coalesce((
                   select jsonb_agg(n.value)
-                    from jsonb_array_elements(coalesce(p_data->'people', '[]'::jsonb)) n
-                   where not exists (
+                    from jsonb_array_elements(case when jsonb_typeof(p_data->'people') = 'array'
+                                                   then p_data->'people' else '[]'::jsonb end) n
+                   where jsonb_typeof(n.value->'id') = 'string'
+                     and jsonb_typeof(n.value->'name') = 'string'
+                     and not exists (
                      select 1 from jsonb_array_elements(coalesce(v_stored->'people', '[]'::jsonb)) o
                       where o.value->>'id' = n.value->>'id')
                 ), '[]'::jsonb),
@@ -353,10 +372,10 @@ begin
                                where not v_drop ? (o.value->>'id')),
                              p_data->'options',
                              coalesce(v_stored->'removed', '{}'::jsonb) || v_drop),
-                'peopleAt', greatest(coalesce((v_stored->>'peopleAt')::numeric, 0),
-                                     coalesce((p_data->>'peopleAt')::numeric, 0)),
-                'updatedAt', greatest(coalesce((v_stored->>'updatedAt')::numeric, 0),
-                                      coalesce((p_data->>'updatedAt')::numeric, 0)));
+                'peopleAt', least(v_latest, greatest(coalesce((v_stored->>'peopleAt')::numeric, 0),
+                            coalesce((p_data->>'peopleAt')::numeric, 0))),
+                'updatedAt', least(v_latest, greatest(coalesce((v_stored->>'updatedAt')::numeric, 0),
+                            coalesce((p_data->>'updatedAt')::numeric, 0))));
   -- Ce qu'apporte un visiteur s'ajoute à ce qui est là : la limite vaut pour
   -- le tout, sinon des envois répétés enfleraient le sondage sans fin, jusqu'à
   -- ce que son organisateur lui-même ne puisse plus l'enregistrer.
@@ -448,12 +467,35 @@ begin
     'status', 'ok',
     'name', v_group.name,
     'docs', coalesce((
-      select jsonb_agg(g.data)
+      select jsonb_agg(jsonb_build_object(
+               'id', md5(g.id || '|agenda'), 'kind', g.data->'kind',
+               'name', g.data->'name', 'question', g.data->'question', 'title', g.data->'title',
+               'date', g.data->'date', 'at', g.data->'at', 'until', g.data->'until',
+               'archivedAt', g.data->'archivedAt', 'template', g.data->'template',
+               -- Une heure que l'agenda sait écrire, ou celle de la base.
+               'updatedAt', case when g.data->>'updatedAt' ~ '^\d{1,13}$' then g.data->'updatedAt'
+                                 else to_jsonb(floor(extract(epoch from g.updated_at) * 1000)) end,
+               'people', coalesce((
+                 select jsonb_agg(jsonb_build_object('id', p.value->'id', 'name', p.value->'name') order by p.ord)
+                   from jsonb_array_elements(case when jsonb_typeof(g.data->'people') = 'array'
+                                                  then g.data->'people' else '[]'::jsonb end) with ordinality p(value, ord)
+                  where jsonb_typeof(p.value->'name') = 'string'), '[]'::jsonb),
+               'items', coalesce((
+                 select jsonb_agg(jsonb_build_object('id', md5((i.value->>'id') || '|agenda'), 'text', i.value->'text',
+                                    'due', i.value->'due', 'done', i.value->'done', 'who', i.value->'who',
+                                    'updatedAt', case when i.value->>'updatedAt' ~ '^\d{1,13}$' then i.value->'updatedAt'
+                                                      else to_jsonb(floor(extract(epoch from g.updated_at) * 1000)) end)
+                                  order by i.ord)
+                   from jsonb_array_elements(case when jsonb_typeof(g.data->'items') = 'array'
+                                                  then g.data->'items' else '[]'::jsonb end) with ordinality i(value, ord)
+                  where i.value->>'due' ~ '^\d{4}-\d{2}-\d{2}$'
+                    and i.value->'done' is distinct from 'true'::jsonb), '[]'::jsonb)))
         from public.marque_points_games g
        where g.group_id = v_group.id
          and g.code_hash is null
          and g.listed
-         and g.data->>'kind' in ('list', 'poll')
+         and (g.data->>'kind' = 'list'
+              or (g.data->>'kind' = 'poll' and coalesce(g.data->>'date', '') <> ''))
     ), '[]'::jsonb));
 end;
 $$;
@@ -574,6 +616,37 @@ begin
     return jsonb_build_object('status', 'unknown');
   end if;
   return jsonb_build_object('status', 'ok');
+end;
+$$;
+
+create or replace function public.marque_points_open_set(p_id text, p_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_row public.marque_points_games;
+begin
+  -- Retenue le temps de répondre : cent essais lancés ensemble liraient sinon
+  -- tous le même compteur, et le plafond n'en serait plus un.
+  select * into v_row from public.marque_points_games
+   where id = p_id and code_hash is not null
+     for update;
+
+  if not found then
+    return jsonb_build_object('status', 'unknown');
+  end if;
+  if v_row.tries >= 10 then
+    return jsonb_build_object('status', 'locked');
+  end if;
+  if v_row.code_hash <> md5(coalesce(p_code, '') || v_row.code_salt) then
+    update public.marque_points_games set tries = tries + 1 where id = p_id;
+    return jsonb_build_object('status', 'wrong', 'left', 9 - v_row.tries);
+  end if;
+
+  update public.marque_points_games set tries = 0 where id = p_id;
+  return jsonb_build_object('status', 'ok', 'set', v_row.data);
 end;
 $$;
 

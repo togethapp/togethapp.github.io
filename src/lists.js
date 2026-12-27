@@ -15,7 +15,7 @@
 
 import { uid } from './model.js';
 import { later, touch, prune } from './stamp.js';
-import { addPerson, renamePerson, removePerson, distinctNames } from './people.js';
+import { addPerson, renamePerson, removePerson, distinctNames, arePeople } from './people.js';
 
 /** A new list. `names` are the people it is shared between; it can be nobody. */
 export function createList({ name = '', names = [], shared = false, groupId = null } = {}) {
@@ -298,7 +298,7 @@ export function isValidList(value) {
       typeof value === 'object' &&
       value.kind === 'list' &&
       typeof value.id === 'string' &&
-      Array.isArray(value.people) &&
+      arePeople(value.people) &&
       Array.isArray(value.items) &&
       value.items.every((item) => item && typeof item.id === 'string' && typeof item.text === 'string'),
   );

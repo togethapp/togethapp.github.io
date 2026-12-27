@@ -51,6 +51,7 @@ import {
 import { saveGames, saveLists, savePolls, saveSpends, saveBoards, savePrefs } from './storage.js';
 import { pollLink, wasDeleted } from './remote.js';
 import { bindTalk, talkHtml, talkSumHtml } from './view-reacts.js';
+import { send } from './send.js';
 import { swipeable } from './swipe.js';
 import { t, getLanguage } from './i18n.js';
 import { eventNewsHtml } from './view-news.js';
@@ -911,40 +912,6 @@ export function keptElsewhere(changed, { store = false } = {}) {
 }
 
 /**
- * What to do when a write does not go through. Most often it is the network:
- * the copy here stays, and goes up with the next change. But when the
- * database answers that the thing was deleted, keeping it would only fail
- * again at every change — so it leaves this device too, and the page says why.
- */
-/**
- * Send a list, an account of spends or a game — after taking in what the
- * database already has. It keeps whatever it is sent, so a copy written
- * straight away would erase the lines someone else added since this device
- * last looked. `adopt` merges a stored copy in and says whether it brought
- * anything; `find` hands back the merged one.
- */
-export async function pushMerged(changed, { valid, adopt, find }) {
-  let outgoing = changed;
-  try {
-    const stored = await state.remote.get(changed.id);
-    if (valid(stored) && adopt(stored)) {
-      outgoing = find(changed.id) || changed;
-      if (!isBusy()) render();
-    }
-  } catch {
-    // Unreadable just now: this copy goes up, and the next look merges.
-  }
-  await state.remote.put(outgoing, keyFor(outgoing), organiserSecret(outgoing.id));
-}
-
-export function pushFailed(changed) {
-  return (error) => {
-    if (wasDeleted(error)) dropDeleted(changed.id);
-    else flash(t('share.pushFailed'), 'error');
-  };
-}
-
-/**
  * The database has nothing under an id this device holds as shared. Reading
  * cannot tell « deleted » from « never arrived » — only a write is answered
  * « document supprimé ». So: a poll someone else organises came from the
@@ -1005,7 +972,7 @@ export function persistPoll(changed) {
   if (!ok && !keptElsewhere(changed)) flash(t('home.storageWarning'), 'error');
   if (state.store && changed) void state.store.save(changed);
   if (state.remote && changed?.shared) {
-    pushPoll(changed).catch(pushFailed(changed));
+    void send(changed);
   }
   return ok;
 }
@@ -1021,7 +988,7 @@ export function persistPoll(changed) {
  * same on its side, for the moment between this read and that write, and
  * for any app not yet up to date.
  */
-async function pushPoll(changed) {
+export async function pushPoll(changed) {
   let outgoing = changed;
   try {
     const stored = await state.remote.get(changed.id);
@@ -1048,7 +1015,7 @@ export function persistSpend(changed) {
   if (!ok && !keptElsewhere(changed)) flash(t('home.storageWarning'), 'error');
   if (state.store && changed) void state.store.save(changed);
   if (state.remote && changed?.shared) {
-    pushMerged(changed, { valid: isValidSpend, adopt: adoptSpend, find: getSpend }).catch(pushFailed(changed));
+    void send(changed);
   }
   return ok;
 }

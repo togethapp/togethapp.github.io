@@ -13,7 +13,7 @@
 
 import { uid } from './model.js';
 import { later, touch, prune } from './stamp.js';
-import { addPerson, renamePerson, removePerson, distinctNames } from './people.js';
+import { addPerson, renamePerson, removePerson, distinctNames, arePeople } from './people.js';
 import { mergedTalk, sameTalk } from './reacts.js';
 
 export const VALUES = ['yes', 'maybe', 'no'];
@@ -508,7 +508,7 @@ export function mergePolls(a, b) {
   const votes = { ...older.votes };
   for (const [key, vote] of Object.entries(newer.votes)) {
     const held = votes[key];
-    if (!held || (vote.at || 0) >= (held.at || 0)) votes[key] = vote;
+    if (!held || (vote?.at || 0) >= (held.at || 0)) votes[key] = vote;
   }
   // An answer to a choice nobody offers any more is not an answer.
   const live = new Set(options.map((option) => option.id));
@@ -551,7 +551,7 @@ export function isValidPoll(value) {
       typeof value === 'object' &&
       value.kind === 'poll' &&
       typeof value.id === 'string' &&
-      Array.isArray(value.people) &&
+      arePeople(value.people) &&
       Array.isArray(value.options) &&
       value.options.every((option) => option && typeof option.id === 'string' && typeof option.text === 'string') &&
       value.votes &&

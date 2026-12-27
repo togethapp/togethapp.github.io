@@ -19,7 +19,7 @@
 
 import { uid } from './model.js';
 import { later, touch, prune } from './stamp.js';
-import { addPerson, renamePerson, removePerson, distinctNames } from './people.js';
+import { addPerson, renamePerson, removePerson, distinctNames, arePeople } from './people.js';
 
 /** Un compte neuf. `names` sont les personnes qu'il concerne. */
 export function createSpend({ name = '', names = [], shared = false, groupId = null, currency = 'EUR' } = {}) {
@@ -688,7 +688,15 @@ export function mergeSpends(a, b) {
     ),
   ];
 
-  const people = (newer.peopleAt || 0) >= (older.peopleAt || 0) ? newer.people : older.people;
+  // Whoever touched the people last is right about them — except about someone
+  // an expense still names. Two phones each adding a person at once kept only
+  // one of them, and what the other had paid counted for nobody. Taking
+  // someone out never leaves such a line (canRemovePerson), so whoever is
+  // named was added, not removed.
+  const [chosen, other] = (newer.peopleAt || 0) >= (older.peopleAt || 0) ? [newer.people, older.people] : [older.people, newer.people];
+  const named = new Set(lines.flatMap((line) => [line.by, ...line.forWhom]));
+  const missing = other.filter((person) => named.has(person.id) && !chosen.some((one) => one.id === person.id));
+  const people = missing.length ? [...chosen, ...missing] : chosen;
 
   const sameLines =
     lines.length === newer.lines.length && lines.every((line, index) => line === newer.lines[index]);
@@ -712,7 +720,7 @@ export function isValidSpend(value) {
       typeof value === 'object' &&
       value.kind === 'spend' &&
       typeof value.id === 'string' &&
-      Array.isArray(value.people) &&
+      arePeople(value.people) &&
       Array.isArray(value.lines) &&
       value.lines.every(
         (line) =>

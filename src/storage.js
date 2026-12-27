@@ -103,6 +103,18 @@ export function savePrefs(prefs) {
   return write(PREFS_KEY, { ...stored, ...prefs });
 }
 
+/** The ids of what changed here and has not reached the shared database yet (send.js). */
+const UNSENT_KEY = 'marque-points:unsent:v1';
+
+export function loadUnsent() {
+  const value = read(UNSENT_KEY, []);
+  return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : [];
+}
+
+export function saveUnsent(ids) {
+  return write(UNSENT_KEY, ids);
+}
+
 /**
  * The signed-in account's session, apart from the preferences: nothing that
  * copies or exports those should ever carry it.

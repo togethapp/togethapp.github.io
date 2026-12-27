@@ -9,7 +9,7 @@
 import { flash, lookForUpdate, render, state, view } from './app.js';
 import { appLink, documentTitle, escapeHtml, formatDate, formatDay } from './format.js';
 import { navigate } from './routes.js';
-import { getPoll, getSpend, persistPoll, persistSpend, pushFailed, replacePoll, replaceSpend } from './view-polls.js';
+import { dropDeleted, getPoll, getSpend, persistPoll, persistSpend, replacePoll, replaceSpend } from './view-polls.js';
 import { getGame, getList, persist, persistList, replaceGame, replaceList } from './view-lists.js';
 import { getBoard, persistBoard, replaceBoard } from './view-ideas.js';
 import {
@@ -22,6 +22,7 @@ import { sameName } from './stats.js';
 import { inGroup, upcomingEvents } from './dashboard.js';
 import { eventName } from './ics.js';
 import { saveGames, saveLists, savePolls, saveSpends, saveBoards, savePrefs } from './storage.js';
+import { wasDeleted } from './remote.js';
 import { bindSwipes } from './swipe.js';
 import { t } from './i18n.js';
 import { syncAccount } from './view-account.js';
@@ -664,7 +665,9 @@ export async function putInGroup(id) {
   try {
     await state.remote.put(next, group.key, organiserSecret(next.id));
   } catch (error) {
-    pushFailed(next)(error);
+    // Not in the group: nothing here changed, and nothing waits to go up.
+    if (wasDeleted(error)) dropDeleted(next.id);
+    else flash(t('share.notSent'), 'error');
     render();
     return;
   }
@@ -806,7 +809,7 @@ export async function copyToGroup(id) {
   try {
     await state.remote.put(copy, group.key, organiserSecret(copy.id));
   } catch {
-    flash(t('share.pushFailed'), 'error');
+    flash(t('share.notSent'), 'error');
     render();
     return;
   }

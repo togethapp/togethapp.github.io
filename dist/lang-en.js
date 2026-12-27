@@ -570,6 +570,7 @@
 'account.synced': 'Groups or polls brought back from your account.',
 'account.upToDate': 'Everything is up to date.',
 'account.signOut': 'Sign out',
+'account.signOutAllFailed': 'Not done: the shared database did not answer. Your devices are still signed in, try again.',
 'account.signOutAll': 'Sign out of every device',
 'account.signOutAllConfirm': 'Sign your account out of every device, this one included? Useful for a lost phone: have that device cut from the group too (Groups → Who is in the group → Cut off). What is on each device stays there.',
 'account.signedOutAll': 'Signed out of every device (within an hour at most for those open right now).',
@@ -1346,7 +1347,10 @@
 'share.text': '{title}\nThe game so far on Together: {link}',
 'share.loading': 'Opening the game…',
 'share.pushFailed':
-'Saved here, but not sent to the others. It will go up with the next change.',
+'Saved here, but not sent to the others yet. It will go up by itself once the shared database answers.',
+'share.notSent': 'Not sent: the shared database did not answer. Try again once you are connected.',
+'share.pushRefused':
+'Saved here, but the shared database refused it: the others will not see it. Are you still in this group?',
 'share.deleted': '“{name}” was deleted by whoever made it: it has been removed from this device.',
 'home.storedShared': 'Everything is stored on this device. “Share” sends it to a group.',
 'action.copy': 'Copy',

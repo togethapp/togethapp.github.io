@@ -256,11 +256,14 @@ const server = createServer(async (req, res) => {
       });
       return send(204);
     }
+    // Une personne abîmée n'entre pas, comme dans le SQL.
+    const isPerson = (person) => typeof person?.id === 'string' && typeof person?.name === 'string';
     // Les votes fondus case par case, comme marque_points_merge_votes.
     const mergeVotes = (stored = {}, incoming = {}) => {
       const out = { ...stored };
       for (const [key, vote] of Object.entries(incoming || {})) {
         const was = out[key];
+        if (!vote || typeof vote !== 'object') continue; // pas une case, comme dans le SQL
         if (!was || (vote?.at || 0) >= (was?.at || 0)) out[key] = vote;
       }
       return out;
@@ -305,7 +308,7 @@ const server = createServer(async (req, res) => {
           comments: mergeVotes(held.data.comments, at.p_data?.comments),
           // Et du monde en plus à un événement, sans retirer personne.
           people: [...(held.data.people || []), ...(held.data.fixed && Array.isArray(at.p_data?.people) ? at.p_data.people : [])
-            .filter((person) => person && typeof person === 'object' && !(held.data.people || []).some((old) => old.id === person.id))],
+            .filter((person) => isPerson(person) && !(held.data.people || []).some((old) => old.id === person.id))],
           peopleAt: held.data.fixed ? Math.max(held.data.peopleAt || 0, at.p_data?.peopleAt || 0) : held.data.peopleAt,
           updatedAt: Math.max(held.data.updatedAt || 0, at.p_data?.updatedAt || 0),
         },
@@ -332,7 +335,7 @@ const server = createServer(async (req, res) => {
         reacts: mergeVotes(held.data.reacts, at.p_data?.reacts),
         comments: mergeVotes(held.data.comments, at.p_data?.comments),
         removed,
-        people: [...(held.data.people || []), ...(at.p_data?.people || []).filter((person) => !known.has(person.id))],
+        people: [...(held.data.people || []), ...(at.p_data?.people || []).filter((person) => isPerson(person) && !known.has(person.id))],
         options: addOptions((held.data.options || []).filter((option) => !drop[option.id]), at.p_data?.options, removed),
         peopleAt: Math.max(held.data.peopleAt || 0, at.p_data?.peopleAt || 0),
         updatedAt: Math.max(held.data.updatedAt || 0, at.p_data?.updatedAt || 0),

@@ -31,6 +31,16 @@ export function distinctNames(names) {
     });
 }
 
+/**
+ * A document's people, each with an id and a name. Checked on whatever comes
+ * from outside: one entry that is not a person stopped every screen that
+ * names people, at each opening of the app.
+ */
+export function arePeople(people) {
+  return Array.isArray(people)
+    && people.every((person) => person && typeof person.id === 'string' && typeof person.name === 'string');
+}
+
 /** Whether someone of that name is already among the document's people. */
 export function hasPerson(document_, name, exceptId = null) {
   const key = sameName(name);
