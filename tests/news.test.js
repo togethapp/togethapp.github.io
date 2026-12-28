@@ -134,6 +134,8 @@ test('the last visits: one key per page, the oldest forgotten past two hundred',
 test('made since, and used since: new, and what came after its making', () => {
   const since = mark();
   let list = addItems(createList({ name: 'Courses' }), 'Pain\nLait');
+  // Made in one go: the clock may tick between the list and its first lines.
+  list = { ...list, createdAt: Math.max(...list.items.map((item) => item.createdAt)) };
   mark();
   list = toggleItem(addItems(list, 'Vin'), list.items[0].id);
   const found = factsOf(list, since);
